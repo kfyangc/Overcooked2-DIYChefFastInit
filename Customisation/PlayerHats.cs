@@ -11,9 +11,23 @@ namespace OC2DIYChef
     {
         internal User User;
         internal bool DefaultOnly;
+        // The bound user selected a DIY chef this machine does not have, so the rendered
+        // avatar is that user's default chef: its hat follows that user's prefer.txt
+        // entry and must ignore the per-player slot override.
+        internal bool DefaultFallback;
         internal GameObject AppliedModel;
         internal string AppliedHat;
         internal HatMeshVisibility.VisState DefaultState = HatMeshVisibility.VisState.Fancy;
+    }
+
+    // Everything a viewer needs to render a peer's hats: the slot override plus the
+    // peer's prefer.txt resolutions for the chef they currently render and for their
+    // default chef, which stands in wherever that chef is missing on this machine.
+    internal sealed class PeerHats
+    {
+        public string Slot = PlayerHats.Inherit;
+        public string Chef = "";
+        public string Default = "";
     }
 
     internal static class PlayerHats
@@ -22,7 +36,7 @@ namespace OC2DIYChef
         static ConfigFile config;
         static bool applying;
         static readonly Dictionary<string, ConfigEntry<string>> preferences = new Dictionary<string, ConfigEntry<string>>();
-        static readonly Dictionary<string, string> remote = new Dictionary<string, string>();
+        static readonly Dictionary<string, PeerHats> remote = new Dictionary<string, PeerHats>();
         static readonly List<PlayerHatOwner> owners = new List<PlayerHatOwner>();
 
         internal static void Configure(ConfigFile file) { config = file; }
@@ -43,29 +57,30 @@ namespace OC2DIYChef
         {
             if (user == null) return Inherit;
             if (user.IsLocal && config != null) return Preference(user).Value;
-            string hat;
-            return remote.TryGetValue(Key(user), out hat) ? hat : Inherit;
+            PeerHats peer;
+            return remote.TryGetValue(Key(user), out peer) ? peer.Slot : Inherit;
         }
 
         internal static void Set(User user, string hat, bool send = true)
         {
             if (user == null || !user.IsLocal || !Available(hat)) return;
             if (config != null) Preference(user).Value = hat;
-            remote[Key(user)] = hat;
+            remote[Key(user)] = new PeerHats { Slot = hat };
             Invalidate();
             if (send) PlayerHatNetwork.Send(user);
         }
 
-        internal static void Receive(User user, string hat)
+        internal static void Receive(User user, string slot, string chef, string defaultHat)
         {
-            Receive(user.Machine, user.Engagement, user.Split, hat);
+            Receive(user.Machine, user.Engagement, user.Split, slot, chef, defaultHat);
         }
 
-        internal static void Receive(User.MachineID machine, EngagementSlot slot, User.SplitStatus split, string hat)
+        internal static void Receive(User.MachineID machine, EngagementSlot slot, User.SplitStatus split,
+            string slotHat, string chefHat, string defaultHat)
         {
             // Preserve unknown names for forwarding: the host may not own a hat
             // that two other clients have installed. Resolve handles local fallback.
-            remote[Key(machine, slot, split)] = hat;
+            remote[Key(machine, slot, split)] = new PeerHats { Slot = slotHat, Chef = chefHat, Default = defaultHat };
             Invalidate();
         }
 
@@ -95,15 +110,75 @@ namespace OC2DIYChef
             return DIYChefCustomisation.diyHats.Exists(item => item.HatName == "Hat_" + hat);
         }
 
-        internal static string Resolve(GameObject actor, string head)
+        // The outgoing view of a user's hats: local users report fresh resolutions,
+        // peers forward what they last reported.
+        internal static PeerHats Compose(User user)
         {
-            var owner = actor.GetComponent<PlayerHatOwner>();
-            string hat = owner == null || owner.DefaultOnly ? Inherit : Get(owner.User);
-            if (hat != Inherit && Available(hat)) return hat;
+            if (user == null) return new PeerHats();
+            if (!user.IsLocal)
+            {
+                PeerHats stored;
+                return remote.TryGetValue(Key(user), out stored) ? stored : new PeerHats();
+            }
+            string head = SelectedChefHead(user);
+            return new PeerHats
+            {
+                Slot = Get(user),
+                Chef = head == "" ? "" : Prefer(head),
+                Default = DIYChefCustomisation.defaultChefHead == "" ? "" : Prefer(DIYChefCustomisation.defaultChefHead),
+            };
+        }
+
+        static string SelectedChefHead(User user)
+        {
+            int player = ClientUserSystem.m_Users.FindIndex(x => x == user);
+            if (player >= 0 && player < DIYChefCustomisation.userDIYChefID.Length)
+            {
+                var chef = DIYChefCustomisation.diyChefs.Find(x => x.id == DIYChefCustomisation.userDIYChefID[player]);
+                if (chef != null) return chef.HeadName;
+            }
+            var data = user.SelectedChefData;
+            return data == null || data.Character == null ? "" : data.Character.HeadName;
+        }
+
+        // A selected DIY chef missing on this machine renders that user's default chef.
+        static bool MissingSelectedDIYChef(User user)
+        {
+            int player = ClientUserSystem.m_Users.FindIndex(x => x == user);
+            if (player < 0 || player >= DIYChefCustomisation.userDIYChefID.Length) return false;
+            byte id = DIYChefCustomisation.userDIYChefID[player];
+            return id != 255 && DIYChefCustomisation.diyChefs.Find(x => x.id == id) == null;
+        }
+
+        static string Prefer(string head)
+        {
             var pairs = DIYChefCustomisation.preferredChefs;
             if (pairs != null)
                 foreach (var pair in pairs) if (pair.Key == head) return pair.Value;
             return "";
+        }
+
+        // A peer's resolution applies as-is; a hat missing here shows the game's
+        // remembered default state instead of this viewer's prefer.txt. Until the
+        // peer's first packet arrives, the local preference still stands, as before.
+        static string PeerHat(User user, bool defaultChef, string fallbackHead)
+        {
+            PeerHats peer;
+            if (!remote.TryGetValue(Key(user), out peer)) return Prefer(fallbackHead);
+            string hat = defaultChef ? peer.Default : peer.Chef;
+            return hat != "" && Available(hat) ? hat : "";
+        }
+
+        internal static string Resolve(GameObject actor, string head)
+        {
+            var owner = actor.GetComponent<PlayerHatOwner>();
+            if (owner == null || owner.DefaultOnly) return Prefer(head);
+            User user = owner.User;
+            if (owner.DefaultFallback)
+                return user != null && !user.IsLocal ? PeerHat(user, true, head) : Prefer(head);
+            string hat = Get(user);
+            if (hat != Inherit && Available(hat)) return hat;
+            return user != null && !user.IsLocal ? PeerHat(user, false, head) : Prefer(head);
         }
 
         internal static void Bind(GameObject actor, User user, bool defaultOnly = false)
@@ -112,6 +187,7 @@ namespace OC2DIYChef
             if (owner == null) { owner = actor.AddComponent<PlayerHatOwner>(); owners.Add(owner); }
             owner.User = user;
             owner.DefaultOnly = defaultOnly;
+            owner.DefaultFallback = !defaultOnly && user != null && MissingSelectedDIYChef(user);
         }
 
         internal static void RememberDefault(GameObject actor, HatMeshVisibility.VisState state)

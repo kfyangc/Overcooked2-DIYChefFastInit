@@ -11,6 +11,8 @@ namespace OC2DIYChef
     {
         static uint initialChefID = 127U;
         static byte initialDIYChefID = 255;
+        // HeadName of defaultChefID, kept for hat resolution and network reporting.
+        internal static string defaultChefHead = "";
         static readonly MethodInfo selectChefAvatar = AccessTools.Method("ClientMessenger:ChefAvatar");
 
         // Resolve after registration, when invalid custom resources have been removed
@@ -19,6 +21,7 @@ namespace OC2DIYChef
         {
             defaultChefID = initialChefID = 127U;
             initialDIYChefID = 255;
+            defaultChefHead = "";
             if (!hasPreferences) return;
 
             var all = progress.AvatarDirectory.Avatars;
@@ -40,6 +43,7 @@ namespace OC2DIYChef
             }
 
             initialChefID = defaultChefID;
+            defaultChefHead = all[defaultChefID].HeadName;
             foreach (var pair in preferredChefs)
             {
                 var custom = diyChefs.Find(x => x.HeadName == pair.Key);
@@ -74,6 +78,7 @@ namespace OC2DIYChef
                 userDIYChefID[i] = initialDIYChefID;
                 selectChefAvatar.Invoke(null, new object[] { initialChefID, user });
                 SendClientDIYChefMessage(initialDIYChefID, user);
+                PlayerHatNetwork.Send(user);
             }
         }
     }

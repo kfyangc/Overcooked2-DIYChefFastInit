@@ -49,6 +49,7 @@ namespace OC2DIYChef
                 while (chefs.MoveNext()) { }
                 ConfigureChefDefaults(progress, document.Chefs.Length != 0);
                 PreferenceRevision++;
+                PlayerHatNetwork.Refresh();
                 DIYChefPlugin.Log("Reloaded prefer.txt entries=" + preferredChefs.Length + " (existing chefs and resource caches preserved)");
             }
             catch (Exception error)

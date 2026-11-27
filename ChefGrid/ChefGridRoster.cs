@@ -98,7 +98,10 @@ namespace OC2DIYChef
             selection.SetValue(view, Array.IndexOf((ChefAvatarData[])unlockedField.GetValue(view), all[entry.OfficialID]));
             sendAvatar.Invoke(null, new object[] { entry.OfficialID, user });
             if (DIYChefCustomisation.Enabled && DIYChefCustomisation.localClient != null)
+            {
                 DIYChefCustomisation.SendClientDIYChefMessage(entry.CustomID, user);
+                PlayerHatNetwork.Send(user);
+            }
             if (ClientUserSystem.usersChanged != null) ClientUserSystem.usersChanged();
             return true;
         }
