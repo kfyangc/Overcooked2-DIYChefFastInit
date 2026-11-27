@@ -264,4 +264,9 @@ namespace OC2DIYChef
         public static object localClient;
         public static void SendClientDIYChefMessage(byte id, User user) { TestMessenger.Events.Add("custom:" + id); }
     }
+    static class PlayerHatNetwork
+    {
+        public static readonly List<string> Events = new List<string>();
+        public static void Send(User user) { Events.Add("hat:" + user.SelectedChefAvatar); }
+    }
 }

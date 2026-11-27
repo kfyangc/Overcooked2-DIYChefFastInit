@@ -96,11 +96,14 @@ namespace Team17.Online
         public MachineID Machine;
         public EngagementSlot Engagement;
         public SplitStatus Split;
+        public GameSession.SelectedChefData SelectedChefData;
     }
     public sealed class UserList
     {
         public User[] _items = new User[0];
         public int Count { get { return _items.Length; } }
+        public int FindIndex(Func<User, bool> match)
+        { for (int i = 0; i < _items.Length; i++) if (match(_items[i])) return i; return -1; }
     }
     public static class ClientUserSystem { public static UserList m_Users = new UserList(); public static Action usersChanged; }
     public static class ServerUserSystem { public static UserList m_Users = new UserList(); }
@@ -153,10 +156,18 @@ namespace OC2DIYChef
         public PlayerHatMessage Last;
         public void BroadcastMessageToAll(Team17.Online.Multiplayer.Messaging.MessageType type, PlayerHatMessage message, bool reliable) { Last = message; }
     }
+    public sealed class DIYChefAvatarData
+    {
+        public byte id = 255;
+        public string HeadName = "";
+    }
     public static class DIYChefCustomisation
     {
         public static KeyValuePair<string, string>[] preferredChefs = { new KeyValuePair<string, string>("Chef_Fox", "Fancy") };
         public static readonly List<HatData> diyHats = new List<HatData>();
+        public static readonly List<DIYChefAvatarData> diyChefs = new List<DIYChefAvatarData>();
+        public static byte[] userDIYChefID = { 255, 255, 255, 255 };
+        public static string defaultChefHead = "";
         public static Client localClient;
         public static Server localServer;
     }

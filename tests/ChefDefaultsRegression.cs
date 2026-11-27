@@ -207,4 +207,9 @@ namespace OC2DIYChef
         static void ShowWarningDialog(string text) { Warnings.Add(text); }
         public static void SendClientDIYChefMessage(byte id, User user) { Sent.Add(new Selection { ID = id, User = user }); }
     }
+    internal static class PlayerHatNetwork
+    {
+        internal static readonly List<User> Sent = new List<User>();
+        internal static void Send(User user) { Sent.Add(user); }
+    }
 }
