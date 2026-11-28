@@ -2,7 +2,7 @@
 
 [中文说明](README-zh.md)
 
-**Current version: 2.4.0** · [Release notes](docs/releases/2.4.0.md#english)
+**Current version: 2.5.0** · [Release notes](docs/releases/2.5.0.md#english)
 
 The grid now shows live animated chefs on a transparent background, with body heading fixed at −21.64° and horizontal head direction aligned to the body. Thumbnails use the default hats from `prefer.txt`. The file is checked every five seconds; changes refresh the grid order and affected thumbnails. Loading portraits display a spinner.
 
@@ -10,7 +10,7 @@ Press the player's chop/interact binding once to cycle hats; the panel shows the
 
 Hats are saved in the BepInEx `[PlayerHats]` configuration without editing `prefer.txt`. Network hat sync requires the same mod version on the host and clients. Each client also reports its `prefer.txt` resolutions for the chef it currently renders and for its default chef: a peer whose selected DIY chef is missing on this machine renders that peer's default chef wearing the peer's own default-chef hat, and a synced hat missing locally shows the game's default hat state. Angle settings and `UnselectedDimOpacity` have been removed; old values are ignored and unselected portraits retain their original brightness.
 
-Use **CHEF GRID: ON/OFF** below the original **CHOOSE CHEF** action in the main menu's Chef tab. The setting is saved automatically. Turning it off restores the original chef selection and hides the lobby grid entry; turn it on again to restore the grid.
+The grid menu is controlled by the BepInEx config entry `[ChefSelection] GridEnabled`, enabled by default; the **CHEF GRID: ON/OFF** button in the main menu's Chef tab has been removed in 2.5.0. Setting it to `false` restores the original chef selection and hides the lobby grid entry.
 
 This project builds on [Overcooked2-DIYChef by gua248](https://github.com/gua248/Overcooked2-DIYChef) to reduce startup waits when many custom chefs and hats are installed, and to speed up loading previously cached resources. Existing chef resources, `prefer.txt` and BepInEx configuration remain compatible.
 
