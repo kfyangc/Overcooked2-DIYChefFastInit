@@ -22,7 +22,6 @@ namespace OC2DIYChef
             patcher.PatchAll(typeof(Patch));
             patcher.PatchAll(typeof(Patch.FrontendChefCustomisationPatch));
             patcher.PatchAll(typeof(ChefGridPatches));
-            patcher.PatchAll(typeof(ChefGridTogglePatches));
             patcher.PatchAll(typeof(FrontendCancelTrace));
             patcher.PatchAll(typeof(ChefGridFrontendUpdate));
             patcher.PatchAll(typeof(ChefGridLobbyPatches));

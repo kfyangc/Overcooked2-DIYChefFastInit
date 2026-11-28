@@ -427,7 +427,6 @@ namespace OC2DIYChef
     {
         internal static object Active;
         internal static bool Enabled = true;
-        internal static void SetEnabled(bool enabled) { Enabled = enabled; }
     }
     static class ChefGridPlayerContext
     {

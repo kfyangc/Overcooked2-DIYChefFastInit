@@ -13,7 +13,6 @@ namespace OC2DIYChef
     public sealed class ChefGridMenu : MonoBehaviour
     {
         static ConfigEntry<bool> configured;
-        static ConfigFile configuration;
         static readonly MethodInfo fixedValue = AccessTools.Method(typeof(PlayerInputLookup), "GetFixedValue",
             new[] { typeof(PlayerInputLookup.LogicalValueID), typeof(PlayerGameInput) });
         internal static ChefGridMenu Active;
@@ -95,17 +94,8 @@ namespace OC2DIYChef
 
         internal static void Configure(ConfigFile config)
         {
-            configuration = config;
             configured = config.Bind("ChefSelection", "GridEnabled", true,
                 "Show independent horizontal player panels with scrolling chef grids. Disable to use the original carousel.");
-        }
-
-        internal static void SetEnabled(bool enabled)
-        {
-            if (configured == null || configured.Value == enabled) return;
-            configured.Value = enabled;
-            configuration.Save();
-            DIYChefPlugin.Log("Chef grid " + (enabled ? "enabled" : "disabled"));
         }
 
         internal static void Show(FrontendChefMenu menu)
