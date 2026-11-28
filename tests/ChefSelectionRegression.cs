@@ -148,6 +148,11 @@ namespace OC2DIYChef
         public static readonly List<byte> Sent = new List<byte>();
         public static void SendClientDIYChefMessage(byte id, User user) { Sent.Add(id); }
     }
+    static class PlayerHatNetwork
+    {
+        public static readonly List<object> Sent = new List<object>();
+        public static void Send(object user) { Sent.Add(user); }
+    }
     static class ChefLoading
     {
         public static readonly List<ChefMeshReplacer> Cancelled = new List<ChefMeshReplacer>();

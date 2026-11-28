@@ -8,7 +8,7 @@ The grid now shows live animated chefs on a transparent background, with body he
 
 Press the player's chop/interact binding once to cycle hats; the panel shows the actual binding. You can also use the hat arrows, or click the hat name to restore the `prefer.txt` default. Each player can wear a different hat on the same chef. Confirm to keep changes; cancel to restore the original hats.
 
-Hats are saved in the BepInEx `[PlayerHats]` configuration without editing `prefer.txt`. Network hat sync requires 2.4.0 on the host and clients. Missing DIY hat resources fall back to the author's default on the receiving machine. Angle settings and `UnselectedDimOpacity` have been removed; old values are ignored and unselected portraits retain their original brightness.
+Hats are saved in the BepInEx `[PlayerHats]` configuration without editing `prefer.txt`. Network hat sync requires the same mod version on the host and clients. Each client also reports its `prefer.txt` resolutions for the chef it currently renders and for its default chef: a peer whose selected DIY chef is missing on this machine renders that peer's default chef wearing the peer's own default-chef hat, and a synced hat missing locally shows the game's default hat state. Angle settings and `UnselectedDimOpacity` have been removed; old values are ignored and unselected portraits retain their original brightness.
 
 Use **CHEF GRID: ON/OFF** below the original **CHOOSE CHEF** action in the main menu's Chef tab. The setting is saved automatically. Turning it off restores the original chef selection and hides the lobby grid entry; turn it on again to restore the grid.
 

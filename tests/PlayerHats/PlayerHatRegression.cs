@@ -73,9 +73,9 @@ static class PlayerHatRegression
             "input-slot preferences survive service recreation and new User instances");
         var remote = new User { Machine = User.MachineID.Two, Engagement = EngagementSlot.One };
         var remoteActor = Actor(remote);
-        PlayerHats.Receive(remote, "PeerOnlyHat");
-        Check(PlayerHats.Get(remote) == "PeerOnlyHat" && PlayerHats.Resolve(remoteActor, "Chef_Fox") == "Fancy",
-            "missing peer resource falls back locally while preserving its name for forwarding");
+        PlayerHats.Receive(remote, "PeerOnlyHat", "", "");
+        Check(PlayerHats.Get(remote) == "PeerOnlyHat" && PlayerHats.Resolve(remoteActor, "Chef_Fox") == "",
+            "an unavailable slot override is preserved for forwarding and renders the game default state");
         DIYChefCustomisation.localClient = new Client(); PlayerHatNetwork.Send(p1);
         var clientPacket = Roundtrip(DIYChefCustomisation.localClient.Last);
         Check(!clientPacket.ServerSnapshot && clientPacket.Hats[0] == "巫师帽" && clientPacket.Users[0].m_Machine == User.MachineID.One,
@@ -98,6 +98,62 @@ static class PlayerHatRegression
         var invalid = new BitStreamWriter(); invalid.Write(false); invalid.Write(7, 3);
         Check(!new PlayerHatMessage().Deserialise(new BitStreamReader(invalid)), "invalid roster size is rejected");
         PlayerHats.Remove(remote); Check(PlayerHats.Get(remote) == PlayerHats.Inherit, "departing remote identity releases its old hat");
+        // --- default-chef fallback and peer hat resolutions ---
+        ClientUserSystem.m_Users._items = new[] { p1, remote };
+        var defaultActor = Actor(remote);
+        DIYChefCustomisation.userDIYChefID[1] = 7; // a DIY chef this machine does not have
+        PlayerHats.Bind(defaultActor, remote);
+        PlayerHats.Receive(remote, "None", "", "Santa");
+        Check(defaultActor.GetComponent<PlayerHatOwner>().DefaultFallback &&
+            PlayerHats.Resolve(defaultActor, "Chef_Snowman") == "Santa",
+            "a missing peer chef renders the peer's default chef wearing the peer's default hat, ignoring the slot override");
+        PlayerHats.Receive(remote, "None", "", "PeerOnlyHat");
+        Check(PlayerHats.Resolve(defaultActor, "Chef_Snowman") == "",
+            "a peer default hat missing locally shows the game default instead of the viewer's prefer.txt");
+        DIYChefCustomisation.userDIYChefID[1] = 255;
+        PlayerHats.Bind(defaultActor, remote);
+        PlayerHats.Receive(remote, "@default", "Santa", "");
+        Check(PlayerHats.Resolve(defaultActor, "Chef_Fox") == "Santa",
+            "an unset slot renders the peer's current-chef resolution rather than the viewer's prefer.txt");
+        PlayerHats.Receive(remote, "@default", "PeerOnlyHat", "");
+        Check(PlayerHats.Resolve(defaultActor, "Chef_Fox") == "",
+            "a peer current-chef hat missing locally shows the game default as well");
+        PlayerHats.Receive(remote, "Baseballcap", "Santa", "");
+        Check(PlayerHats.Resolve(defaultActor, "Chef_Fox") == "Baseballcap",
+            "an explicit slot override still wins for a chef both machines own");
+        PlayerHats.Remove(remote);
+        Check(PlayerHats.Resolve(defaultActor, "Chef_Fox") == "Fancy",
+            "before any peer packet arrives the local preference still stands");
+        var localFallback = Actor(p1);
+        DIYChefCustomisation.userDIYChefID[0] = 7;
+        PlayerHats.Bind(localFallback, p1);
+        DIYChefCustomisation.preferredChefs = new[] {
+            new System.Collections.Generic.KeyValuePair<string, string>("Chef_Snowman", "Santa") };
+        Check(PlayerHats.Resolve(localFallback, "Chef_Snowman") == "Santa",
+            "a locally missing selected chef falls back to the viewer's own default-chef preference, not the slot override");
+        DIYChefCustomisation.userDIYChefID[0] = 255;
+        PlayerHats.Bind(localFallback, p1);
+        DIYChefCustomisation.preferredChefs = new[] {
+            new System.Collections.Generic.KeyValuePair<string, string>("Chef_Fox", "Fancy"),
+            new System.Collections.Generic.KeyValuePair<string, string>("Chef_Snowman", "Santa") };
+        DIYChefCustomisation.defaultChefHead = "Chef_Snowman";
+        p1.SelectedChefData = new GameSession.SelectedChefData { Character = new ChefAvatarData { HeadName = "Chef_Fox" } };
+        PlayerHatNetwork.Send(p1);
+        var reported = Roundtrip(DIYChefCustomisation.localClient.Last);
+        Check(reported.Hats[0] == "巫师帽" && reported.ChefHats[0] == "Fancy" && reported.DefaultHats[0] == "Santa",
+            "a local report carries the slot override plus fresh prefer.txt resolutions for the current and default chef");
+        PlayerHats.Receive(remote, "@default", "Santa", "Santa");
+        DIYChefCustomisation.localServer = new Server();
+        ServerUserSystem.m_Users._items = new[] { p1, remote, p2, split };
+        PlayerHatNetwork.Broadcast();
+        var forwarded = Roundtrip(DIYChefCustomisation.localServer.Last);
+        Check(forwarded.Hats[1] == "@default" && forwarded.ChefHats[1] == "Santa" && forwarded.DefaultHats[1] == "Santa",
+            "server snapshots forward the peer's stored resolutions unchanged");
+        DIYChefCustomisation.localServer = null;
+        PlayerHatNetwork.Refresh();
+        var reloaded = Roundtrip(DIYChefCustomisation.localClient.Last);
+        Check(reloaded.Hats[0] == "巫师帽" && reloaded.ChefHats[0] == "Fancy" && reloaded.DefaultHats[0] == "Santa",
+            "a prefer.txt refresh re-reports local resolutions without a hat menu change");
         Console.WriteLine("PASS: " + checks + " player-hat persistence, transaction, resource and network checks.");
     }
 }

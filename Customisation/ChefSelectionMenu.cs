@@ -55,7 +55,10 @@ namespace OC2DIYChef
             if (DIYChefCustomisation.localClient != null)
                 for (int i = 0; i < users.Count && i < DIYChefCustomisation.userDIYChefID.Length; i++)
                     if (users._items[i].IsLocal)
+                    {
                         DIYChefCustomisation.SendClientDIYChefMessage(DIYChefCustomisation.userDIYChefID[i], users._items[i]);
+                        PlayerHatNetwork.Send(users._items[i]);
+                    }
             // Re-run the normal display path, which replaces stale requests in other views as well.
             if (ClientUserSystem.usersChanged != null) ClientUserSystem.usersChanged();
         }

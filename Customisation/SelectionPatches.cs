@@ -55,6 +55,7 @@ namespace OC2DIYChef
             DIYChefCustomisation.localClient.SendMessageToServer(MessageType.ChefAvatar, m_ChefAvatar, true);
             DIYChefCustomisation.userDIYChefID[player] = uDIYAvatarID;
             DIYChefCustomisation.SendClientDIYChefMessage(uDIYAvatarID, user);
+            PlayerHatNetwork.Send(user);
             ClientUserSystem.usersChanged();
         }
 
@@ -130,6 +131,7 @@ namespace OC2DIYChef
                 __instance.set_m_chefSelection(newIndex - step);
                 DIYChefCustomisation.userDIYChefID[player] = uDIYAvatarID;
                 DIYChefCustomisation.SendClientDIYChefMessage(uDIYAvatarID, users._items[player]);
+                PlayerHatNetwork.Send(users._items[player]);
                 ClientUserSystem.usersChanged();
             }
         }
