@@ -12,6 +12,7 @@ namespace OC2DIYChef
         internal uint OfficialID;
         internal byte CustomID = 255;
         internal string Hat;
+        internal bool Locked;
         string label;
         internal string Label { get { return label ?? (label = Avatar.HeadName.Replace("Chef_", "").Replace('_', ' ')); } }
     }
@@ -34,7 +35,7 @@ namespace OC2DIYChef
                 }
                 return result;
             }
-            // Use the same filtered order and unlock policy as the existing switcher.
+            // Keep preferred official chefs visible even when the game has not unlocked them.
             foreach (var pair in DIYChefCustomisation.preferredChefs)
             {
                 var custom = DIYChefCustomisation.diyChefs.Find(x => x.HeadName == pair.Key);
@@ -43,25 +44,31 @@ namespace OC2DIYChef
                         CustomID = custom.id, Hat = pair.Value });
                 else
                 {
-                    int id = Array.FindIndex(all, x => x.HeadName == pair.Key && Array.IndexOf(unlocked, x) >= 0);
-                    if (id >= 0) result.Add(new ChefGridEntry { Avatar = all[id], OfficialID = (uint)id, Hat = pair.Value });
+                    int id = Array.FindIndex(all, x => x.HeadName == pair.Key);
+                    if (id >= 0) result.Add(new ChefGridEntry { Avatar = all[id], OfficialID = (uint)id,
+                        Hat = pair.Value, Locked = Array.IndexOf(unlocked, all[id]) < 0 });
                 }
             }
             return result;
+        }
+
+        internal static int FirstSelectable(List<ChefGridEntry> entries)
+        {
+            return entries.FindIndex(x => !x.Locked);
         }
 
         internal static int Find(List<ChefGridEntry> entries, int player)
         {
             var user = ClientUserSystem.m_Users._items[player];
             byte custom = DIYChefCustomisation.userDIYChefID[player];
-            return entries.FindIndex(x => custom != 255 ? x.CustomID == custom :
-                x.CustomID == 255 && x.OfficialID == user.SelectedChefAvatar);
+            return entries.FindIndex(x => !x.Locked && (custom != 255 ? x.CustomID == custom :
+                x.CustomID == 255 && x.OfficialID == user.SelectedChefAvatar));
         }
 
         internal static int Find(List<ChefGridEntry> entries, ChefGridEntry previous)
         {
-            return entries.FindIndex(x => previous.CustomID != 255 ? x.CustomID == previous.CustomID :
-                x.CustomID == 255 && x.Avatar.HeadName == previous.Avatar.HeadName);
+            return entries.FindIndex(x => !x.Locked && (previous.CustomID != 255 ? x.CustomID == previous.CustomID :
+                x.CustomID == 255 && x.Avatar.HeadName == previous.Avatar.HeadName));
         }
 
         internal static List<ChefGridEntry> Refresh(List<ChefGridEntry> previous, ChefAvatarData[] all, ChefAvatarData[] unlocked)
@@ -71,9 +78,9 @@ namespace OC2DIYChef
             {
                 var incoming = result[i];
                 var existing = previous.Find(x => x.Avatar == incoming.Avatar && x.CustomID == incoming.CustomID);
-                // A new identity invalidates only thumbnails whose default hat changed.
+                // Invalidate thumbnails when the default hat or unlock state changes.
                 // Selection matching still uses the stable chef ID below.
-                if (existing == null || existing.Hat != incoming.Hat) continue;
+                if (existing == null || existing.Hat != incoming.Hat || existing.Locked != incoming.Locked) continue;
                 existing.OfficialID = incoming.OfficialID;
                 result[i] = existing; // Preserve thumbnail/cache identity across reordering.
             }
@@ -82,6 +89,7 @@ namespace OC2DIYChef
 
         internal static bool Select(ChefGridEntry entry, int player, FrontendChefCustomisation view)
         {
+            if (entry.Locked) return false;
             var users = ClientUserSystem.m_Users;
             if (player < 0 || player >= users.Count || player >= DIYChefCustomisation.userDIYChefID.Length ||
                 !users._items[player].IsLocal || !view.IsActive()) return false;

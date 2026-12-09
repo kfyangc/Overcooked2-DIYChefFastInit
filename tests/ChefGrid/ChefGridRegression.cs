@@ -105,20 +105,30 @@ static class ChefGridRegression
             new KeyValuePair<string, string>(official.HeadName, "None"),
             new KeyValuePair<string, string>("missing", "") };
         var entries = ChefGridRoster.Build(all, unlocked);
-        Check(entries.Count == 2, "locked and missing entries excluded");
-        Check(entries[0].Avatar == custom && entries[1].Avatar == official, "preference order preserved");
+        Check(entries.Count == 3, "locked entry retained, missing entry excluded");
+        Check(entries[0].Avatar == custom && entries[1].Avatar == locked && entries[2].Avatar == official, "preference order preserved");
         Check(entries[0].OfficialID == 2 && entries[0].CustomID == 23 && entries[0].Hat == "Fancy", "custom fallback and hat preserved");
-        Check(entries[1].OfficialID == 0 && entries[1].CustomID == 255, "official identity is directory index");
+        Check(entries[2].OfficialID == 0 && entries[2].CustomID == 255, "official identity is directory index");
         Check(entries[0].Label == "Extra", "chef label");
+        Check(entries[1].Locked && !entries[0].Locked && !entries[2].Locked && entries[1].Label == "Locked", "locked status and label preserved");
+        Check(ChefGridRoster.FirstSelectable(entries) == 0 && ChefGridRoster.FirstSelectable(new List<ChefGridEntry> { entries[1] }) == -1, "all-locked roster has no initial selection");
+        Check(ChefGridRoster.FirstSelectable(new List<ChefGridEntry> { entries[1], entries[2] }) == 1, "initial selection skips leading locked slot");
+        Check(ChefGridRoster.Find(entries, entries[1]) == -1, "locked previous entry cannot restore selection");
+        Check(ChefGridNavigation.MoveSelectable(-1, 3, 3, 1, 0, i => false) == -1 &&
+            ChefGridNavigation.MoveSelectable(-1, 3, 3, 1, 0, i => i == 2) == 2, "navigation handles missing initial selection");
+        Check(ChefGridNavigation.MoveSelectable(0, 3, 3, 1, 0, i => !entries[i].Locked) == 2 && ChefGridNavigation.MoveSelectable(2, 3, 3, -1, 0, i => !entries[i].Locked) == 0, "horizontal navigation skips locked cells");
+        Check(ChefGridNavigation.MoveSelectable(0, 5, 2, 0, 1, i => i != 2) == 4 && ChefGridNavigation.MoveSelectable(0, 3, 2, 0, 1, i => i != 2) == 0, "vertical navigation skips locked rows and stops at edge");
+        var newlyUnlocked = ChefGridRoster.Refresh(entries, all, all);
+        Check(!newlyUnlocked[1].Locked && newlyUnlocked[1] != entries[1], "unlock transition invalidates portrait identity");
 
         var savedPreferences = DIYChefCustomisation.preferredChefs;
         DIYChefCustomisation.preferredChefs = new[] {
             new KeyValuePair<string, string>(official.HeadName, "Santa"),
             new KeyValuePair<string, string>(custom.HeadName, "None") };
         var reloaded = ChefGridRoster.Refresh(entries, all, unlocked);
-        Check(reloaded[0] != entries[1] && reloaded[1] != entries[0] && reloaded[1].Avatar == custom,
+        Check(reloaded[0] != entries[2] && reloaded[1] != entries[0] && reloaded[1].Avatar == custom,
             "changed default hats invalidate thumbnails while reusing registered custom avatars");
-        Check(ChefGridRoster.Find(reloaded, entries[0]) == 1 && ChefGridRoster.Find(reloaded, entries[1]) == 0 &&
+        Check(ChefGridRoster.Find(reloaded, entries[0]) == 1 && ChefGridRoster.Find(reloaded, entries[2]) == 0 &&
             reloaded[0].Hat == "Santa" && reloaded[1].Hat == "None", "live preference edits preserve selections by identity and update author hats");
         var unchanged = ChefGridRoster.Refresh(reloaded, all, unlocked);
         Check(unchanged[0] == reloaded[0] && unchanged[1] == reloaded[1], "unchanged default hats retain existing thumbnail identities");
@@ -140,7 +150,7 @@ static class ChefGridRegression
         DIYChefCustomisation.localClient = new object();
         var events = TestMessenger.Events;
         ClientUserSystem.usersChanged = delegate { events.Add("refresh:" + DIYChefCustomisation.userDIYChefID[0]); };
-        Check(ChefGridRoster.Find(entries, 0) == 1, "initial official cursor");
+        Check(ChefGridRoster.Find(entries, 0) == 2, "initial official cursor");
         Check(ChefGridRoster.Select(entries[0], 0, view), "custom cell selects directly");
         Check(events[0] == "avatar:2:custom:23" && events[1] == "custom:23" && events[2] == "refresh:23",
             "custom ID installed before official message and final display refresh");
@@ -149,9 +159,11 @@ static class ChefGridRegression
         Check(view.GetCurrentSelection().Character == fallback && view.Selection == 1, "vanilla state remains valid fallback");
         Check(ChefGridRoster.Find(entries, 0) == 0, "custom cursor uses custom ID rather than fallback");
         events.Clear();
-        Check(ChefGridRoster.Select(entries[1], 0, view), "official cell selects directly");
+        Check(!ChefGridRoster.Select(entries[1], 0, view) && events.Count == 0 && local.SelectedChefAvatar == 2 && DIYChefCustomisation.userDIYChefID[0] == 23, "locked selection sends no messages and preserves player state");
+        Check(view.GetCurrentSelection().Character == fallback && view.Selection == 1, "locked selection leaves native view untouched");
+        Check(ChefGridRoster.Select(entries[2], 0, view), "official cell selects directly");
         Check(events[0] == "avatar:0:custom:255" && events[1] == "custom:255", "official selection clears custom ID first");
-        Check(local.SelectedChefAvatar == 0 && ChefGridRoster.Find(entries, 0) == 1,
+        Check(local.SelectedChefAvatar == 0 && ChefGridRoster.Find(entries, 0) == 2,
             "explicit official selection is immediately reflected in the local cursor");
         Check(view.GetCurrentSelection().Character == official && view.Selection == 0, "official state restored");
         events.Clear();

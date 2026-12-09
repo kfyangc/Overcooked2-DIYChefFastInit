@@ -21,6 +21,23 @@ namespace OC2DIYChef
             return (int)((Math.Max(0L, count) + ChefGridLayout.Columns - 1) / ChefGridLayout.Columns);
         }
 
+        internal static int MoveSelectable(int index, int count, int columns, int dx, int dy, Predicate<int> selectable)
+        {
+            if (index < 0)
+            {
+                for (int i = 0; i < count; i++) if (selectable(i)) return i;
+                return -1;
+            }
+            int candidate = index;
+            while (true)
+            {
+                int next = Move(candidate, count, columns, dx, dy);
+                if (next < 0 || next == candidate) return index;
+                if (selectable(next)) return next;
+                candidate = next;
+            }
+        }
+
         internal static int LastFirstRow(int count)
         {
             return Math.Max(0, RowCount(count) - ChefGridLayout.Rows);

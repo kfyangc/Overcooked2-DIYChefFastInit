@@ -75,6 +75,7 @@ See the [loading and build guide](docs/LOADING.md) for build instructions, cache
 - Online players who cannot display your DIY chef see the first unlocked official chef in `prefer.txt`. If the list has no available official chef, the mod shows "Invalid default chef" and uses `Chef_Snowman` as the online fallback.
 
 - This mod does not change the unlocked status of chefs, including chefs that need to be unlocked by beating levels or purchasing DLCs.
+- Locked official chefs listed in `prefer.txt` keep their grid positions, displaying only "LOCKED" without loading portraits or allowing selection.
 
 - Other players' (non-DIY) chefs will still be shown normally, even if you have hidden it.
 

@@ -43,6 +43,7 @@ namespace OC2DIYChef
             internal RawImage Portrait;
             internal ChefGridLoadingIndicator Loading;
             internal Text Failure;
+            internal Text Locked;
             internal bool Selected;
         }
 
@@ -164,7 +165,7 @@ namespace OC2DIYChef
                 if (cursor == null)
                 {
                     int index = ChefGridRoster.Find(entries, i);
-                    cursor = new Cursor { Key = key, Index = Math.Max(0, index), Chosen = index >= 0 };
+                    cursor = new Cursor { Key = key, Index = index >= 0 ? index : ChefGridRoster.FirstSelectable(entries), Chosen = index >= 0 };
                     cursors.Add(cursor);
                     hatEdits.Capture(user);
                 }
@@ -276,12 +277,18 @@ namespace OC2DIYChef
                         {
                             int dx = input.Direction == 0 ? -1 : input.Direction == 1 ? 1 : 0;
                             int dy = input.Direction == 2 ? -1 : input.Direction == 3 ? 1 : 0;
-                            Select(cursor, ChefGridNavigation.Move(cursor.Index, entries.Count, cursor.Layout.Columns, dx, dy));
+                            Select(cursor, ChefGridNavigation.MoveSelectable(cursor.Index, entries.Count, cursor.Layout.Columns, dx, dy, IsSelectable));
                         }
                         if (!ready.IsConfirmed(cursor.Key) && KeyboardUtils.IsKeyboard(cursor.Input) && cursor.Input.Side == PadSide.Both)
                         {
                             int rows = Input.GetKeyDown(KeyCode.PageUp) ? -3 : Input.GetKeyDown(KeyCode.PageDown) ? 3 : 0;
-                            if (rows != 0) Select(cursor, Math.Max(0, Math.Min(entries.Count - 1, cursor.Index + rows * cursor.Layout.Columns)));
+                            if (rows != 0)
+                            {
+                                int target = Math.Max(0, Math.Min(entries.Count - 1, cursor.Index + rows * cursor.Layout.Columns));
+                                if (!IsSelectable(target)) target = ChefGridNavigation.MoveSelectable(cursor.Index, entries.Count,
+                                    cursor.Layout.Columns, 0, rows, IsSelectable);
+                                Select(cursor, target);
+                            }
                         }
                         if (input.Accept) Accept(cursor);
                     }
@@ -307,13 +314,13 @@ namespace OC2DIYChef
             if (updated.Count == 0) { CloseGrid(); return; }
             foreach (var cursor in cursors)
             {
-                int index = ChefGridRoster.Find(updated, previous[cursor.Index]);
+                int index = cursor.Index < 0 ? -1 : ChefGridRoster.Find(updated, previous[cursor.Index]);
                 if (index < 0)
                 {
                     cursor.Chosen = false;
                     ready.Reopen(cursor.Key);
                 }
-                cursor.Index = Math.Max(0, index);
+                cursor.Index = index >= 0 ? index : ChefGridRoster.FirstSelectable(updated);
                 cursor.Layout.EndScroll();
                 cursor.FirstRow = cursor.Layout.Follow(cursor.FirstRow, cursor.Index, updated.Count);
             }
@@ -360,30 +367,30 @@ namespace OC2DIYChef
                 wanted.Clear();
                 var selected = new List<ChefGridEntry>();
                 foreach (var cursor in cursors)
-                    if (!selected.Contains(entries[cursor.Index])) selected.Add(entries[cursor.Index]);
+                    if (IsSelectable(cursor.Index) && !selected.Contains(entries[cursor.Index])) selected.Add(entries[cursor.Index]);
                 wanted.AddRange(selected);
                 foreach (var cursor in cursors)
                 {
                     int start = cursor.FirstRow * cursor.Layout.Columns;
                     for (int i = start; i < Math.Min(entries.Count, start + cursor.Layout.VisibleCount); i++)
-                        if (!wanted.Contains(entries[i])) wanted.Add(entries[i]);
+                        if (IsSelectable(i) && !wanted.Contains(entries[i])) wanted.Add(entries[i]);
                 }
                 portraits.Tick(wanted);
             }
             foreach (var cursor in cursors)
-                if (cursor.Preview != null)
+                if (cursor.Preview != null && IsSelectable(cursor.Index))
                     cursor.Preview.Select(entries[cursor.Index].Avatar, ClientUserSystem.m_Users._items[cursor.Player]);
         }
 
         internal void RenderPreviews()
         {
             if (!open) return;
-            foreach (var cursor in cursors) if (cursor.Preview != null) cursor.Preview.Render();
+            foreach (var cursor in cursors) if (cursor.Preview != null && IsSelectable(cursor.Index)) cursor.Preview.Render();
         }
 
         void ChangeHat(Cursor cursor, int step)
         {
-            if (ready.IsConfirmed(cursor.Key)) return;
+            if (ready.IsConfirmed(cursor.Key) || !IsSelectable(cursor.Index)) return;
             PlayerHats.Cycle(ClientUserSystem.m_Users._items[cursor.Player], step);
         }
 
@@ -394,9 +401,11 @@ namespace OC2DIYChef
             button.ClaimReleaseEvent();
         }
 
+        bool IsSelectable(int index) { return index >= 0 && index < entries.Count && !entries[index].Locked; }
+
         bool Select(Cursor cursor, int index, bool follow = true)
         {
-            if (cursor == null || ready.IsConfirmed(cursor.Key) || index < 0 || index >= entries.Count) return false;
+            if (cursor == null || ready.IsConfirmed(cursor.Key) || !IsSelectable(index)) return false;
             cursor.Layout.EndScroll();
             if (follow) cursor.FirstRow = cursor.Layout.Follow(cursor.FirstRow, index, entries.Count);
             if (cursor.Index == index && cursor.Chosen) return true;
@@ -462,7 +471,7 @@ namespace OC2DIYChef
                 var layout = cursor.Layout;
                 if (x < layout.Left || x >= layout.Left + layout.Width) continue;
                 if (click && layout.Confirm.Contains(x, y)) { Accept(cursor); return; }
-                if (click && !ready.IsConfirmed(cursor.Key))
+                if (click && !ready.IsConfirmed(cursor.Key) && IsSelectable(cursor.Index))
                 {
                     int action = layout.HatAction(x, y);
                     if (action >= 0)
@@ -566,6 +575,9 @@ namespace OC2DIYChef
                     cell.Loading.raycastTarget = false;
                     cell.Failure = Label(cell.Root.transform, "Portrait unavailable", "!", 0, 0, side, side, 22, Ink);
                     cell.Failure.enabled = false;
+                    cell.Locked = Label(cell.Root.transform, "Locked chef", "", 2, 2, side - 4, side - 4, 14, Ink);
+                    cell.Locked.resizeTextForBestFit = true; cell.Locked.resizeTextMinSize = 8; cell.Locked.resizeTextMaxSize = 14;
+                    cell.Locked.enabled = false;
                     const float stroke = 5;
                     cell.Highlight = new[] {
                         Box(cell.Root.transform, "Selected top", -stroke, -stroke, side + stroke * 2, stroke, Ink),
@@ -598,34 +610,37 @@ namespace OC2DIYChef
                     var cell = ui.Cells[slot]; int index = cursor.FirstRow * l.Columns + slot;
                     cell.Root.SetActive(index < entries.Count);
                     if (index >= entries.Count) continue;
-                    var texture = portraits == null ? null : portraits.Get(entries[index]);
+                    var entry = entries[index];
+                    var texture = entry.Locked || portraits == null ? null : portraits.Get(entry);
                     cell.Portrait.texture = texture; cell.Portrait.enabled = texture != null;
-                    bool unavailable = portraits == null || portraits.Failed(entries[index]);
-                    cell.Loading.gameObject.SetActive(texture == null && !unavailable);
-                    cell.Failure.enabled = texture == null && unavailable;
-                    cell.Selected = index == cursor.Index;
-                    cell.Background.color = cell.Selected ? playerColour : ChefGridTheme.Cell;
+                    bool unavailable = portraits == null || portraits.Failed(entry);
+                    cell.Loading.gameObject.SetActive(!entry.Locked && texture == null && !unavailable);
+                    cell.Failure.enabled = !entry.Locked && texture == null && unavailable;
+                    cell.Locked.enabled = entry.Locked;
+                    if (entry.Locked) cell.Locked.text = L("未解锁", "LOCKED");
+                    cell.Selected = !entry.Locked && index == cursor.Index;
+                    cell.Background.color = cell.Selected ? playerColour : entry.Locked ? new Color(0.38f, 0.42f, 0.44f, 0.25f) : ChefGridTheme.Cell;
                     foreach (var edge in cell.Highlight) { edge.enabled = cell.Selected; edge.color = playerColour; }
                     if (cell.Selected) cell.Root.transform.SetAsLastSibling();
                 }
-                var selected = entries[cursor.Index];
-                var detail = cursor.Preview == null ? null : cursor.Preview.Image;
+                var selected = IsSelectable(cursor.Index) ? entries[cursor.Index] : null;
+                var detail = selected == null || cursor.Preview == null ? null : cursor.Preview.Image;
                 if (detail != ui.Detail.texture) ui.ReadyAt = Time.unscaledTime;
                 ui.Detail.texture = detail; ui.Detail.enabled = detail != null;
                 if (detail != null) ui.Detail.color = new Color(1, 1, 1, Mathf.Clamp01((Time.unscaledTime - ui.ReadyAt) / 0.15f));
                 ui.Status.enabled = detail == null;
-                ui.Status.text = cursor.Preview == null || cursor.Preview.Failed ? L("预览失败", "FAILED") : L("加载预览…", "LOADING…");
-                ui.Name.text = selected.Label;
-                ui.Kind.text = selected.CustomID == 255 ? L("官方厨师", "ORIGINAL") : L("额外厨师", "CUSTOM");
+                ui.Status.text = selected == null ? L("没有可选厨师", "NO AVAILABLE CHEFS") : cursor.Preview == null || cursor.Preview.Failed ? L("预览失败", "FAILED") : L("加载预览…", "LOADING…");
+                ui.Name.text = selected == null ? "" : selected.Label;
+                ui.Kind.text = selected == null ? "" : selected.CustomID == 255 ? L("官方厨师", "ORIGINAL") : L("额外厨师", "CUSTOM");
                 ui.Position.text = (cursor.Index + 1) + " / " + entries.Count;
                 string hat = PlayerHats.Get(ClientUserSystem.m_Users._items[cursor.Player]);
-                ui.Hat.text = HatLabel(hat);
+                ui.Hat.text = selected == null ? "" : HatLabel(hat);
                 string button = ChefGridButtonPrompts.Describe(cursor.Input, cursor.Customize);
-                ui.Hint.text = L("按 ", "Press ") + button + L(" 换帽子", " to cycle hats");
+                ui.Hint.text = selected == null ? "" : L("按 ", "Press ") + button + L(" 换帽子", " to cycle hats");
                 float height = l.ThumbHeight(entries.Count);
                 ui.Scroll.sizeDelta = new Vector2(6, height);
                 ui.Scroll.anchoredPosition = new Vector2(l.ScrollLeft + 3, -l.ThumbTop(cursor.FirstRow, entries.Count) - height / 2);
-                ui.Accept.text = confirmed ? L("重新选择", "EDIT") : L("确认", "READY");
+                ui.Accept.text = selected == null ? L("不可选择", "UNAVAILABLE") : confirmed ? L("重新选择", "EDIT") : L("确认", "READY");
                 ui.Prompts.Refresh(cursor.Input, cursor.Buttons[4], cursor.Buttons[5]);
                 ShowPrompt(ui.Icon, ui.Key, ui.Prompts.Accept);
             }
