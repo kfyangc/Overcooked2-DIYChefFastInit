@@ -72,7 +72,7 @@ namespace OC2DIYChef
         Font font;
         Image backIcon;
         Text backKey;
-        Text heading;
+        Text heading, backLabel;
         readonly ChefGridButtonPrompts backPrompts = new ChefGridButtonPrompts();
         ChefGridControls backControls = new ChefGridControls();
         PlayerGameInput backInput;
@@ -88,8 +88,6 @@ namespace OC2DIYChef
         ExitRequest exitRequest;
         bool open, failed, ownsFont;
         readonly PlayerHatTransaction hatEdits = new PlayerHatTransaction();
-        bool Chinese { get { return Localization.GetLanguage() == SupportedLanguages.Chinese; } }
-        string L(string zh, string en) { return Chinese ? zh : en; }
         internal bool IsOpen { get { return open; } }
         internal static bool Enabled { get { return configured != null && configured.Value; } }
 
@@ -500,8 +498,7 @@ namespace OC2DIYChef
         {
             var loadingArtwork = ChefGridLoadingIndicator.FindArtwork();
             // Use a readable body font: the game's decorative font loses detail in small names.
-            font = Font.CreateDynamicFontFromOSFont(Chinese ?
-                new[] { "Microsoft YaHei", "SimHei", "Arial" } : new[] { "Segoe UI", "Arial" }, 24);
+            font = Font.CreateDynamicFontFromOSFont(I18n.GetUiOsFontCandidates(I18n.CurrentLanguage), 24);
             ownsFont = true;
             canvasObject = new GameObject("DIYChef grid", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             // Keep this a root canvas. A canvas below the original menu inherits its transform scale
@@ -543,6 +540,7 @@ namespace OC2DIYChef
                 ui.PlayerBackground = Box(frame, "Player strip", l.Left + 3, 108, l.Width - 6, 28, PlayerColour(cursor));
                 ui.Player = Label(frame, "Player", "P" + (cursor.Player + 1), l.Left + 10, 108, l.Width - 20, 28, 21, Color.black);
                 ui.Player.alignByGeometry = true;
+                ui.Player.resizeTextForBestFit = true; ui.Player.resizeTextMinSize = 12; ui.Player.resizeTextMaxSize = 21;
                 float imageSize = l.DetailImageSize, textX = l.DetailLeft + imageSize + 8, detailY = l.DetailTop;
                 ui.Detail = Rect(frame, "Selected portrait", l.DetailLeft, detailY, imageSize, imageSize).gameObject.AddComponent<RawImage>();
                 ui.Detail.raycastTarget = false;
@@ -552,11 +550,13 @@ namespace OC2DIYChef
                 ui.Name = Label(frame, "Chef name", "", textX, l.DetailTextTop, l.DetailTextWidth, ChefGridPanelLayout.NameHeight, 22, Ink);
                 ui.Name.resizeTextForBestFit = true; ui.Name.resizeTextMinSize = 16; ui.Name.resizeTextMaxSize = 22;
                 ui.Kind = Label(frame, "Chef kind", "", textX, l.KindTop, l.DetailTextWidth, ChefGridPanelLayout.InfoRowHeight, 15, Ink);
+                ui.Kind.resizeTextForBestFit = true; ui.Kind.resizeTextMinSize = 11; ui.Kind.resizeTextMaxSize = 15;
                 ui.Position = Label(frame, "Position", "", textX, l.PositionTop, l.DetailTextWidth, ChefGridPanelLayout.InfoRowHeight, 15, Ink);
                 ui.Hat = DetailControl("Hat", textX, l.HatTop, l.DetailTextWidth);
                 ui.Hint = Label(frame, "Customize hint", "", textX, l.HintTop, l.DetailTextWidth, ChefGridPanelLayout.HintHeight, 11, Ink);
                 ui.Hint.resizeTextForBestFit = true; ui.Hint.resizeTextMinSize = 9; ui.Hint.resizeTextMaxSize = 11;
                 ui.Status = Label(frame, "Preview status", "", l.DetailLeft, detailY + (imageSize - 48) / 2, imageSize, 48, 16, Ink);
+                ui.Status.resizeTextForBestFit = true; ui.Status.resizeTextMinSize = 11; ui.Status.resizeTextMaxSize = 16;
                 ui.Grid = Rect(frame, "Grid", 0, 0, 1280, 720);
                 ui.Cells = new Cell[l.VisibleCount];
                 for (int slot = 0; slot < ui.Cells.Length; slot++)
@@ -590,21 +590,21 @@ namespace OC2DIYChef
                 ui.Scroll = (RectTransform)Box(frame, "Scroll thumb", trackX, l.GridTop, 6, l.GridHeight, Ink).transform;
                 ActionButton("Confirm", l.Confirm, out ui.Accept, out ui.Icon, out ui.Key);
             }
-            Text backLabel;
             ActionButton("Back", ChefGridPanelLayout.Back, out backLabel, out backIcon, out backKey);
-            backLabel.text = L("返回 P1", "BACK P1");
+            backLabel.text = I18n.Get(TextKey.GridBack);
         }
 
         void Refresh()
         {
-            heading.text = L("选择厨师 · ", "CHEFS · ") + entries.Count + L(" 位厨师", "");
+            heading.text = I18n.Format(TextKey.GridTitle, entries.Count);
+            if (backLabel != null) backLabel.text = I18n.Get(TextKey.GridBack);
             foreach (var cursor in cursors)
             {
                 var ui = cursor.UI; var l = cursor.Layout;
                 var playerColour = PlayerColour(cursor);
                 ui.PlayerBackground.color = playerColour;
                 bool confirmed = ready.IsConfirmed(cursor.Key);
-                ui.Player.text = "P" + (cursor.Player + 1) + (confirmed ? L(" 已确认", " READY") : L(" 选择中", " SELECTING"));
+                ui.Player.text = I18n.Format(confirmed ? TextKey.GridPlayerReady : TextKey.GridPlayerSelecting, cursor.Player + 1);
                 for (int slot = 0; slot < ui.Cells.Length; slot++)
                 {
                     var cell = ui.Cells[slot]; int index = cursor.FirstRow * l.Columns + slot;
@@ -617,7 +617,7 @@ namespace OC2DIYChef
                     cell.Loading.gameObject.SetActive(!entry.Locked && texture == null && !unavailable);
                     cell.Failure.enabled = !entry.Locked && texture == null && unavailable;
                     cell.Locked.enabled = entry.Locked;
-                    if (entry.Locked) cell.Locked.text = L("未解锁", "LOCKED");
+                    if (entry.Locked) cell.Locked.text = I18n.Get(TextKey.GridLocked);
                     cell.Selected = !entry.Locked && index == cursor.Index;
                     cell.Background.color = cell.Selected ? playerColour : entry.Locked ? new Color(0.38f, 0.42f, 0.44f, 0.25f) : ChefGridTheme.Cell;
                     foreach (var edge in cell.Highlight) { edge.enabled = cell.Selected; edge.color = playerColour; }
@@ -629,18 +629,18 @@ namespace OC2DIYChef
                 ui.Detail.texture = detail; ui.Detail.enabled = detail != null;
                 if (detail != null) ui.Detail.color = new Color(1, 1, 1, Mathf.Clamp01((Time.unscaledTime - ui.ReadyAt) / 0.15f));
                 ui.Status.enabled = detail == null;
-                ui.Status.text = selected == null ? L("没有可选厨师", "NO AVAILABLE CHEFS") : cursor.Preview == null || cursor.Preview.Failed ? L("预览失败", "FAILED") : L("加载预览…", "LOADING…");
+                ui.Status.text = I18n.Get(selected == null ? TextKey.GridNoAvailableChefs : cursor.Preview == null || cursor.Preview.Failed ? TextKey.GridPreviewFailed : TextKey.GridPreviewLoading);
                 ui.Name.text = selected == null ? "" : selected.Label;
-                ui.Kind.text = selected == null ? "" : selected.CustomID == 255 ? L("官方厨师", "ORIGINAL") : L("额外厨师", "CUSTOM");
+                ui.Kind.text = selected == null ? "" : I18n.Get(selected.CustomID == 255 ? TextKey.GridKindOriginal : TextKey.GridKindCustom);
                 ui.Position.text = (cursor.Index + 1) + " / " + entries.Count;
                 string hat = PlayerHats.Get(ClientUserSystem.m_Users._items[cursor.Player]);
                 ui.Hat.text = selected == null ? "" : HatLabel(hat);
                 string button = ChefGridButtonPrompts.Describe(cursor.Input, cursor.Customize);
-                ui.Hint.text = selected == null ? "" : L("按 ", "Press ") + button + L(" 换帽子", " to cycle hats");
+                ui.Hint.text = selected == null ? "" : I18n.Format(TextKey.GridHintCycleHat, button);
                 float height = l.ThumbHeight(entries.Count);
                 ui.Scroll.sizeDelta = new Vector2(6, height);
                 ui.Scroll.anchoredPosition = new Vector2(l.ScrollLeft + 3, -l.ThumbTop(cursor.FirstRow, entries.Count) - height / 2);
-                ui.Accept.text = selected == null ? L("不可选择", "UNAVAILABLE") : confirmed ? L("重新选择", "EDIT") : L("确认", "READY");
+                ui.Accept.text = I18n.Get(selected == null ? TextKey.GridAcceptUnavailable : confirmed ? TextKey.GridAcceptEdit : TextKey.GridAcceptReady);
                 ui.Prompts.Refresh(cursor.Input, cursor.Buttons[4], cursor.Buttons[5]);
                 ShowPrompt(ui.Icon, ui.Key, ui.Prompts.Accept);
             }
@@ -665,11 +665,11 @@ namespace OC2DIYChef
         {
             switch (hat)
             {
-                case PlayerHats.Inherit: return L("默认帽子", "DEFAULT HAT");
-                case "None": return L("无帽子", "NO HAT");
-                case "Fancy": return L("厨师帽", "CHEF HAT");
-                case "Santa": return L("圣诞帽", "SANTA");
-                case "Baseballcap": return L("棒球帽", "BASEBALL");
+                case PlayerHats.Inherit: return I18n.Get(TextKey.GridHatDefault);
+                case "None": return I18n.Get(TextKey.GridHatNone);
+                case "Fancy": return I18n.Get(TextKey.GridHatFancy);
+                case "Santa": return I18n.Get(TextKey.GridHatSanta);
+                case "Baseballcap": return I18n.Get(TextKey.GridHatBaseballcap);
                 default: return hat;
             }
         }
@@ -687,6 +687,7 @@ namespace OC2DIYChef
         void DestroyUI()
         {
             if (canvasObject != null) { canvasObject.SetActive(false); Object.Destroy(canvasObject); canvasObject = null; }
+            heading = null; backLabel = null;
             if (ownsFont && font != null) Object.Destroy(font);
             ownsFont = false; font = null;
         }
@@ -730,7 +731,7 @@ namespace OC2DIYChef
             var background = Box(frame, name, rect.X, rect.Y, rect.Width, rect.Height, ChefGridTheme.Control);
             label = Label(background.transform, "Label", "", 6, 0, rect.Width - 66, rect.Height, 17, Color.white);
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 14;
+            label.resizeTextMinSize = 10;
             label.resizeTextMaxSize = 17;
             key = Label(background.transform, "Key", "", rect.Width - 56, 0, 50, rect.Height, 13, Color.white);
             key.resizeTextForBestFit = true;

@@ -87,6 +87,9 @@ static class ChefGridPlayerMenuRegression
         Localization.Language = SupportedLanguages.English;
         ChefGridPlayerMenu.Refresh(root);
         Check(chef.GetComponent<T17Text>().text == "CHANGE CHEF", "The independent action follows language refresh");
+        Localization.Language = SupportedLanguages.Japanese;
+        ChefGridPlayerMenu.Refresh(root);
+        Check(chef.GetComponent<T17Text>().text == "シェフ変更", "The independent action supports additional game languages");
         Localization.Language = SupportedLanguages.Chinese;
     }
 

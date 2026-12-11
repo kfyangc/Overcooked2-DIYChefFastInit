@@ -68,7 +68,7 @@ namespace OC2DIYChef
         static readonly MethodInfo navigation = AccessTools.Method(typeof(UIPlayerMenuBehaviour), "UpdateNavigation");
         static readonly HashSet<UIPlayerMenuBehaviour> started = new HashSet<UIPlayerMenuBehaviour>();
         static readonly Dictionary<UIPlayerMenuBehaviour, Item> items = new Dictionary<UIPlayerMenuBehaviour, Item>();
-        static string Label { get { return Localization.GetLanguage() == SupportedLanguages.Chinese ? "切换厨师" : "CHANGE CHEF"; } }
+        static string Label { get { return I18n.Get(TextKey.LobbyChangeChef); } }
 
         sealed class Item
         {

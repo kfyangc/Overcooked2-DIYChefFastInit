@@ -21,7 +21,6 @@ namespace OC2DIYChef
         public static List<DIYChefAvatarData> diyChefs = new List<DIYChefAvatarData>();
         public static List<HatData> diyHats = new List<HatData>();
         public static byte[] userDIYChefID = Enumerable.Repeat((byte)255, 4).ToArray();
-        private static Dictionary<string, string> dialogText;
         public static bool enableLobbySwitchChef = false;
         public static ChefAvatarData defaultTemplate;
 
@@ -36,23 +35,6 @@ namespace OC2DIYChef
 
         public static void OnAwake(MetaGameProgress metaGameProgress)
         {
-            dialogText = Localization.GetLanguage() == SupportedLanguages.Chinese ?
-                new Dictionary<string, string>()
-                {
-                    {"DefaultInvalid", "默认厨师不可用" },
-                    {"MissingINFO", "缺失 INFO 文件" },
-                    {"MissingTexture", "缺失主贴图" },
-                    {"IDConflict", "ID 冲突" },
-                    {"HatInvalid", "帽子不可用" },
-                } :
-                new Dictionary<string, string>()
-                {
-                    {"DefaultInvalid", "Invalid default chef" },
-                    {"MissingINFO", "Missing INFO file" },
-                    {"MissingTexture", "Missing main texture" },
-                    {"IDConflict", "ID conflict" },
-                    {"HatInvalid", "Invalid hat" },
-                };
             if (registered) return;
             var timer = System.Diagnostics.Stopwatch.StartNew();
             defaultTemplate = metaGameProgress.AvatarDirectory.Avatars[15];
@@ -138,7 +120,7 @@ namespace OC2DIYChef
                 {
                     if (!HatData.originalHats.Contains(pair.Value) && !diyHats.Any(x => x.HatName == "Hat_" + pair.Value))
                     {
-                        conflictMessage += $"{dialogText["HatInvalid"]}: {pair.Value}\n";
+                        conflictMessage += I18n.Format(TextKey.DialogHatInvalid, pair.Value) + "\n";
                         newPreferredChefs.Add(new KeyValuePair<string, string>(pair.Key, ""));
                     }
                     else
@@ -152,13 +134,13 @@ namespace OC2DIYChef
                     continue;
                 if (!File.Exists(path + "/INFO"))
                 {
-                    conflictMessage += $"{dialogText["MissingINFO"]}: {pair.Key}\n";
+                    conflictMessage += I18n.Format(TextKey.DialogMissingInfo, pair.Key) + "\n";
                     continue;
                 }
 
                 if (!File.Exists(path + "/t_Head.png") || !File.Exists(path + "/m_Head.txt"))
                 {
-                    conflictMessage += $"{dialogText["MissingTexture"]}: {pair.Key}\n";
+                    conflictMessage += I18n.Format(TextKey.DialogMissingTexture, pair.Key) + "\n";
                     continue;
                 }
 
@@ -168,7 +150,7 @@ namespace OC2DIYChef
                     string hat = pair.Value;
                     if (!HatData.originalHats.Contains(hat) && !diyHats.Any(x => x.HatName == "Hat_" + hat))
                     {
-                        conflictMessage += $"{dialogText["HatInvalid"]}: {hat}\n";
+                        conflictMessage += I18n.Format(TextKey.DialogHatInvalid, hat) + "\n";
                         hat = "";
                     }
                     if (!newPreferredChefs.Any(x => x.Key == existing.HeadName))
@@ -185,9 +167,9 @@ namespace OC2DIYChef
                 }
                 var conflictChef = diyChefs.Find(x => x.id == id);
                 if (id == 255)
-                    conflictMessage += $"{dialogText["IDConflict"]}: {pair.Key}, 255\n";
+                    conflictMessage += I18n.Format(TextKey.DialogIdConflict, pair.Key, 255) + "\n";
                 else if (conflictChef != null)
-                    conflictMessage += $"{dialogText["IDConflict"]}: {conflictChef.name}, {pair.Key}\n";
+                    conflictMessage += I18n.Format(TextKey.DialogIdConflict, conflictChef.name, pair.Key) + "\n";
                 else
                 {
                     DIYChefAvatarData avatar;
@@ -201,7 +183,7 @@ namespace OC2DIYChef
                     diyChefs.Add(avatar);
                     if (!HatData.originalHats.Contains(pair.Value) && !diyHats.Any(x => x.HatName == "Hat_" + pair.Value))
                     {
-                        conflictMessage += $"{dialogText["HatInvalid"]}: {pair.Value}\n";
+                        conflictMessage += I18n.Format(TextKey.DialogHatInvalid, pair.Value) + "\n";
                         newPreferredChefs.Add(new KeyValuePair<string, string>(avatar.HeadName, ""));
                     }
                     else

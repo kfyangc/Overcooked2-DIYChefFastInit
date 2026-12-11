@@ -68,6 +68,11 @@ static class ChefDefaultsRegression
         Check(DIYChefCustomisation.defaultChefID == 1, "custom-only list falls back to snowman by name");
         Check(DIYChefCustomisation.Warnings.SequenceEqual(new[] { "默认厨师不可用" }),
             "missing official fallback produces the requested warning once");
+        Localization.Language = SupportedLanguages.Japanese;
+        Configure(true, custom.HeadName, custom2.HeadName);
+        Check(DIYChefCustomisation.Warnings.SequenceEqual(new[] { "デフォルトシェフが無効です" }),
+            "missing official fallback warning tracks current game language");
+        Localization.Language = SupportedLanguages.Chinese;
         Check(DIYChefCustomisation.preferredChefs.Length == 2 &&
             DIYChefCustomisation.preferredChefs[1].Key == custom2.HeadName,
             "snowman is not inserted into a valid custom-only selection list");
@@ -188,6 +193,28 @@ static class ClientMessenger
     }
 }
 
+public enum SupportedLanguages
+{
+    English,
+    French,
+    Italian,
+    German,
+    Spanish,
+    Russian,
+    Chinese,
+    ChineseTraditional,
+    Japanese,
+    Korean,
+    Polish,
+    Brazilian
+}
+
+public static class Localization
+{
+    public static SupportedLanguages Language = SupportedLanguages.Chinese;
+    public static SupportedLanguages GetLanguage() { return Language; }
+}
+
 namespace OC2DIYChef
 {
     public sealed class DIYChefAvatarData : ChefAvatarData { public byte id; }
@@ -198,9 +225,6 @@ namespace OC2DIYChef
         public static List<DIYChefAvatarData> diyChefs;
         public static byte[] userDIYChefID;
         public static bool Enabled { get { return defaultChefID != 127; } }
-        static readonly Dictionary<string, string> dialogText = new Dictionary<string, string> {
-            { "DefaultInvalid", "默认厨师不可用" }
-        };
         internal sealed class Selection { public byte ID; public User User; }
         internal static readonly List<Selection> Sent = new List<Selection>();
         internal static readonly List<string> Warnings = new List<string>();

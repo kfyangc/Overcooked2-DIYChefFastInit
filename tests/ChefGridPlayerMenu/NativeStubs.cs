@@ -283,7 +283,21 @@ public sealed class T17EventSystem
     public void SetSelectedGameObject(GameObject value) { Pending = value; }
     public bool IsDisabled() { return Disabled; }
 }
-public enum SupportedLanguages { Chinese, English }
+public enum SupportedLanguages
+{
+    English,
+    French,
+    Italian,
+    German,
+    Spanish,
+    Russian,
+    Chinese,
+    ChineseTraditional,
+    Japanese,
+    Korean,
+    Polish,
+    Brazilian
+}
 public static class Localization
 {
     public static SupportedLanguages Language = SupportedLanguages.Chinese;

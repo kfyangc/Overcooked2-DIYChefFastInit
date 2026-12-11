@@ -39,7 +39,7 @@ namespace OC2DIYChef
                 int snowman = Array.FindIndex(all, x => x.HeadName == "Chef_Snowman");
                 if (snowman < 0) throw new InvalidOperationException("Game avatar directory has no Chef_Snowman.");
                 defaultChefID = (uint)snowman;
-                ShowWarningDialog(dialogText["DefaultInvalid"]);
+                ShowWarningDialog(I18n.Get(TextKey.DialogDefaultInvalid));
             }
 
             initialChefID = defaultChefID;
