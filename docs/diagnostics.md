@@ -1,0 +1,83 @@
+# 日志、性能测量与验证指南
+
+本文档用于开发调试、性能分析和实机回归验证。
+
+## 日志文件位置
+
+| 日志 | 路径 | 用途 |
+| --- | --- | --- |
+| BepInEx 主日志 | `<GameDir>/BepInEx/LogOutput.log` | 插件版本、补丁注册、缓存后端、加载/压缩分段、`Diagnostics` 采样与错误告警（检索 `DIYChef`） |
+| Unity 原生输出日志 | `%USERPROFILE%/AppData/LocalLow/Team17/Overcooked2/output_log.txt` | 原生渲染、Shader、纹理上载错误与原生崩溃栈（部分底层报错仅出现在此处） |
+
+## 关键日志关键字
+
+### 启动、配置与热刷新
+
+- `Version <ver>; <assemblyLocation>` / `Patched: <method>`：核对实际加载的 DLL 路径、版本与 Harmony 补丁清单。
+- `Register chefs=<n> hats=<n> elapsedMs=<ms> (metadata only)`：读档后轻量元数据登记耗时；失败时输出 `Registration failed <path>: <ex>`。
+- `Reloaded prefer.txt entries=<n> (existing chefs and resource caches preserved)`：5 秒轮询触发热刷新成功；文件被占用或解析异常时输出 `prefer.txt read will retry: ...` 或 `prefer.txt refresh kept the previous configuration: ...`。
+- `ModelTest particle compatibility enabled: <pluginId>` / `ModelTest particle compatibility disabled; chef loading continues. ...`：ModelTest 兼容层状态（未安装时保持静默）。
+
+### 磁盘缓存与后台 LZ4HC 压缩
+
+- `Disk cache checksum backend=<windows-native|managed>`：SHA-256 校验后端；回退时输出 `Native SHA-256 unavailable; using managed fallback: ...`。
+- `Texture cache compression=LZ4HC level=9; native=x86` / `LZ4 unavailable; keeping raw texture cache: ...`：原生 LZ4 1.9.4 初始化状态。
+- `Compressed texture cache <file> codec=<LZ4HC|raw> pixelBytes=<n> storedBytes=<n>`：后台单文件无损压缩完成记录（无收益时记 `codec=raw`）。
+- `Disk cache fallback <path>: ...` / `Portrait cache write failed <path>: ...`：缓存未命中、损坏重建或写入失败降级。
+
+### 按需加载、切换耗时与内存回收
+
+- `Import <name> readParseMs=... meshDiskHits=... textureDiskHits=... textureReadMs=... meshReadMs=... materialReadMs=... meshSourceReadHashMs=... cacheReadMs=... payloadHashMs=... textureDecodeMs=... meshDecodeMs=... workerCpuMs=... collections=... files=... hashContexts=... nativeHashes=... nativePixelBytes=...`：后台工作线程完整分段统计。
+- `Texture <name>/<key> source=<disk-lz4|disk-pixels|png> decodeUploadMs=...`：单张贴图来源（LZ4 缓存 / 原始像素缓存 / 原 PNG 解码）及主线程解码上载耗时。
+- `Ready <name>/<type> prepareMs=... cacheBytes=...` / `PrepareCost <name>/<type> mainThreadMs=...`：资源就绪总耗时与主线程累计分片耗时。
+- `Apply <head>/<type> inputToApplyMs=...` / `InGame synchronous compatibility waitMs=...`：前端切换应用延迟与关卡内同步等待耗时。
+- `Evict <name> bytes=<n> reason=cache-budget`：超预算回收闲置缓存。
+- `Loading failed chef=<name> ...` / `Apply failed <head>: ...`：单厨师加载或应用失败（会话内锁存）。
+
+### 厨师网格、预览与 `[CancelTrace]`
+
+- `Chef grid opened entries=<n> layout=horizontal-panels parallelPlayers=<n>` / `Chef grid opened from own player name menu`：前端与街机大厅网格打开记录。
+- `Chef grid unavailable; original menu retained: ...` / `Chef grid closed after an error; original menu retained: ...` / `Portrait studio unavailable; ...` / `Live preview unavailable: ...`：网格或预览降级告警。
+- `[CancelTrace] Restoring missing native FrontendRootMenu.Update after chef grid.`：关闭主菜单网格后检测到原版根菜单停摆并自动补调。
+- `[CancelTrace] frame=... <reason> focus=... dialogs=... grid=... lobbyBlocking=... stack={...}`：由 [Diagnostics/FrontendCancelTrace.cs](../Diagnostics/FrontendCancelTrace.cs) 输出的前端取消链只读诊断（**注**：当前版本在正式构建中始终启用，不受 `Diagnostics` 开关控制）。
+
+### 开启 `[Loading] Diagnostics = true` 时的附加指标
+
+- `Bind <res>/<part> vertices=<n> bones=<n> readable=<bool>`：各部件绑定细节。
+- `ApplyCost <head> elapsedMs=<ms>` / `FirstCameraRender <chef> inputToRenderMs=<ms> frame=<n>`：单次应用耗时与首个相机绘制帧回调延迟。
+- 每 5 秒输出一次 `Sample`：
+  `Sample frames=<n> p95Ms=<ms> maxMs=<ms> privateBytes=<n> workingSet=<n> cacheBytes=<n> temporaryBytes=<n> nativePixelBytes=<n> pinned=<n> budgetBlockedByPins=<bool> pending=<n> active=<name|->`
+
+## 性能与 32 位进程内存测量方法
+
+- **Windows 原生内存采样**：游戏自带 x86 Mono 下 `Process.PrivateMemorySize64` 返回 `0`，因此 [Diagnostics/ProcessMemory.cs](../Diagnostics/ProcessMemory.cs) 通过 `psapi.dll!GetProcessMemoryInfo` 采集真实 `privateBytes` 与 `workingSet`。评估 32 位地址空间压力时，需在**主菜单冷启、连续浏览网格、进入关卡、返回大厅**等明确状态下同步记录 `privateBytes`、`workingSet` 与 `cacheBytes`。
+- **解读计时数据时必须遵守的边界**：
+  1. **禁止累加嵌套子项或独立中位数**：`Import` 行中的 `meshSourceReadHashMs`、`cacheReadMs`、`payloadHashMs`、`textureDecodeMs`、`meshDecodeMs` 均嵌套在 `textureReadMs` / `meshReadMs` 之内，不可重复相加。
+  2. **离线 x86 Mono 探针不等于游戏实测帧耗时**：`tools/research/` 探针运行在热 OS 页缓存上，不加载 UnityPlayer、不创建 Unity 对象、不执行 GPU 上传，也不反映主线程帧竞争与 GC 停顿；现代 `.NET 10/11` 基准同样不能代表游戏内旧 x86 Mono（CLR 2.0）表现。
+  3. **采样口径局限**：`FirstCameraRender` 仅表示 Unity 相机完成该帧绘制回调，不代表显示器扫描输出或 GPU 硬件耗时；`collections` 为全进程 GC 次数而非单次导入因果证明；`workerCpuMs` 受 Windows 线程 CPU 计时粒度限制；`LZ4HC` 压缩显著降低磁盘体积（实测约 91%），但在部分贴图上解压时间可能略高于原始像素读取。
+
+## 离线诊断与基准工具
+
+均不启动游戏，也不修改游戏原资源：
+
+| 工具 | 入口 | 用途 |
+| --- | --- | --- |
+| 缓存与校验探针 | `tools/research/chef-cache-probe/Run-Probe.ps1` | 在游戏 x86 Mono 下实测 CryptoAPI vs 托管 SHA-256、网格批量解码与导入循环耗时 |
+| 网格格式探针 | `tools/research/cache-formats/Run-MeshFormatProbe.ps1` | 对比 `.obj` 原解析与 `.mesh` 缓存的体积、耗时与逐顶点一致性（见其 [README](../tools/research/cache-formats/README.md)） |
+| 头像缓存探针 | `tools/research/portrait-cache-formats/Run-PortraitCacheProbe.ps1` | 对比 PNG（GDI+ 代理）与 `.texture` Schema 1/2 体积与读取耗时（见其 [README](../tools/research/portrait-cache-formats/README.md)） |
+| 纹理压缩对比 | `tools/research/texture-compression/Run-Probe.ps1` | 评估 Raw / LZ4 / LZ4HC / Zstd / Deflate 等编解码器在 x86 Mono 下的速度与压缩率 |
+| 离线纹理压缩器 | `tools/Compress-TextureCache.ps1` | 离线批量压缩缓存根目录顶层的 Schema 1 `*.texture`（不含 `portraits/`） |
+
+## 实机回归验证清单
+
+离线托管与 Mono 回归（见 [tests/README.md](../tests/README.md)）无法覆盖 Unity 渲染管线、原生 UI 布局、真实设备输入与双人 Steam 联机。发布或改动原生边界前，按影响范围核对以下实机项，并在汇报中严格区分“已实测项”与“未实测项”：
+
+- [ ] **读档启动与冷/热缓存**：冷启清空 `BepInEx/cache/DIYChefFastInit/` 与二次热启，核对 `Disk cache checksum backend=windows-native`、`Texture cache compression=LZ4HC level=9` 及后台压缩无报错
+- [ ] **主菜单网格布局与 1–4 人并行选人**：验证 15/7/4/3 列布局、蓝色餐具背景、玩家围巾色边框、悬停/单击确认、再确认重编、仅 P1 返回取消还原、副玩家不被 `Esc`/`B` 踢出，以及关闭网格后故事/设置页返回键正常
+- [ ] **未解锁官方厨师占位**：`prefer.txt` 包含未解锁 DLC/关卡厨师时，原位显示“未解锁”/“LOCKED”、不加载头像、鼠标不可点且方向键/翻页自动跳过
+- [ ] **实时预览与 128×128 缩略图**：核对透明背景无黑边/白边、固定朝向 −21.64° 且头部水平对齐、眨眼/眼睛/眼镜无穿模、缩略图加载旋转动画与二次打开缓存命中
+- [ ] **`prefer.txt` 5 秒热刷新与自定义默认厨师**：修改排序与 `HAT=` 后 5 秒内自动刷新网格与受影响小图；将 DIY 厨师放首位进游戏/加本地玩家自动选用；纯 DIY 列表无多余雪人且联机回退 `Chef_Snowman`
+- [ ] **独立换帽与持久化**：同厨师多人戴不同帽子，按键/箭头循环、点帽名还原默认、取消回滚、确认后写入 `[PlayerHats]` 并在主菜单/大厅/关卡内保持一致
+- [ ] **街机大厅与世界地图入口**：街机本地玩家名字栏出现“切换厨师”且不影响原版导航；世界地图暂停界面“更换厨师”确认返回地图、取消保留暂停；`GridEnabled=false` 正确恢复原版轮播并隐藏大厅网格入口
+- [ ] **双人 Steam 联机（同版本）**：双方均有/单方缺失 DIY 厨师与自定义帽子时的外观与帽子双层回退（缺失 DIY 厨师时使用对方联机替代官方厨师及其 `prefer.txt` 默认帽，不串用槽位覆盖）
+- [ ] **ModelTest 兼容与资源释放**：安装 ModelTest 时首次加载、缓存命中切换、销毁餐车厨师后粒子特效正常且无紫块材质丢失；长时间切换下 `Diagnostics=true` 内存曲线稳定回落

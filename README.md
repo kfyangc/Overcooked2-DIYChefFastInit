@@ -1,221 +1,115 @@
 # DIYChef FastInit
 
-[中文说明](README-zh.md)
+On-demand loading, caching, and chef-selection optimization for [Overcooked2-DIYChef](https://github.com/gua248/Overcooked2-DIYChef) in *Overcooked! 2*.
 
-**Current version: 2.5.0** · [Release notes](docs/releases/2.5.0.md#english)
+[中文说明](README_CN.md) · [Release Notes](docs/releases/) · [Authoring Guide](docs/authoring.md) · [Developer Docs](docs/development.md)
 
-The grid now shows live animated chefs on a transparent background, with body heading fixed at −21.64° and horizontal head direction aligned to the body. Thumbnails use the default hats from `prefer.txt`. The file is checked every five seconds; changes refresh the grid order and affected thumbnails. Loading portraits display a spinner.
+## Requirements
 
-Press the player's chop/interact binding once to cycle hats; the panel shows the actual binding. You can also use the hat arrows, or click the hat name to restore the `prefer.txt` default. Each player can wear a different hat on the same chef. Confirm to keep changes; cancel to restore the original hats.
+- *Overcooked! 2* (Windows Steam x86) with **BepInEx 5 x86**
+- Optional integrations supported automatically when installed: **ModelTest** (any plugin whose ID contains `modeltest`, case-insensitive — particle effects are reapplied after chef replacement without modifying the ModelTest DLL)
 
-Hats are saved in the BepInEx `[PlayerHats]` configuration without editing `prefer.txt`. Network hat sync requires the same mod version on the host and clients. Each client also reports its `prefer.txt` resolutions for the chef it currently renders and for its default chef: a peer whose selected DIY chef is missing on this machine renders that peer's default chef wearing the peer's own default-chef hat, and a synced hat missing locally shows the game's default hat state. Angle settings and `UnselectedDimOpacity` have been removed; old values are ignored and unselected portraits retain their original brightness.
+Existing `Resources`, `prefer.txt`, and BepInEx configuration (`dev.gua.overcooked.diychef.cfg`) remain fully compatible.
 
-The grid menu is controlled by the BepInEx config entry `[ChefSelection] GridEnabled`, enabled by default; the **CHEF GRID: ON/OFF** button in the main menu's Chef tab has been removed in 2.5.0. Setting it to `false` restores the original chef selection and hides the lobby grid entry.
+## Features
 
-This project builds on [Overcooked2-DIYChef by gua248](https://github.com/gua248/Overcooked2-DIYChef) to reduce startup waits when many custom chefs and hats are installed, and to speed up loading previously cached resources. Existing chef resources, `prefer.txt` and BepInEx configuration remain compatible.
+- **On-demand loading & memory budget**: Registers `INFO`, `BODY`, selection order, hats, and resource paths after loading a save, and loads OBJ geometry and textures only when a chef or hat is actually used. Active, pending, and referenced resources stay pinned while idle entries are reclaimed according to `[Loading]` memory and chef-count budgets.
+- **Persistent disk cache with lossless LZ4HC compression**: Saves parsed meshes (`.mesh`), decoded textures (`.texture`), and 128×128 chef thumbnails (`portraits/*.texture`) under `BepInEx/cache/DIYChefFastInit/`. Changed source files automatically rebuild their cache entries. Textures are compressed losslessly in the background with LZ4HC (preserving pixels, alpha, and mipmaps).
+- **Parallel chef selection grid & live previews**: Supports 1–4 local players side by side in independent horizontal panels (4 rows; 15 / 7 / 4 / 3 columns for 1 / 2 / 3 / 4 players), each with a 512×512 live animated transparent preview (fixed body heading −21.64°, horizontal head aligned to body), player-colored borders, and independent confirmation. Unselected thumbnails stay at full brightness, and locked official chefs remain visible in place as unselectable `LOCKED` slots without loading portraits.
+- **Per-player hats & multiplayer synchronization**: Each local player can choose a different hat on the same chef via their chop/interact key or panel controls; choices persist in `[PlayerHats]` without modifying `prefer.txt`. In multiplayer (when host and clients run the same mod version), peers sync both slot overrides and `prefer.txt` resolutions for their active chef and online fallback official chef.
+- **Custom default chefs & `prefer.txt` hot reload**: Allows placing a custom DIY chef first in `prefer.txt` as the automatic default while choosing the online fallback official chef separately. `prefer.txt` is checked every 5 seconds to refresh grid order and affected thumbnails automatically.
+- **Arcade lobby & world map chef switching**: Opens the same grid from each local player's name menu (**CHANGE CHEF**) in the arcade lobby (standalone implementation with zero HostUtilities dependency) and from the game's pause-menu **CHANGE CHEF** button on the world map.
+- **ModelTest particle compatibility**: Automatically reapplies ModelTest particle effects after chef swaps and isolates per-renderer materials so shared prefab particle materials are never destroyed.
 
-## Improvements
+## Installation, Upgrade & Rollback
 
-- **Load on demand:** Register resource information at startup, then load models and textures when a chef or hat is used.
-- **Reuse resources in memory:** Cache recently used resources and reclaim idle entries according to the cache budget.
-- **Persistent disk cache:** Reuse processed meshes and textures after a game restart or memory cache eviction. Changed source files automatically rebuild their cache entries.
-- **Lossless texture compression:** Compress texture caches with LZ4HC in the background, reducing disk usage while preserving pixels, image quality and mipmaps.
-- **ModelTest particle compatibility:** Reapply particle effects after chef replacement without modifying the ModelTest DLL. The bridge stays inactive when ModelTest is absent.
-- **Custom default chefs:** Put a custom chef first to select it automatically when entering the game or adding a local player. The official online fallback is selected separately. This feature has not been tested in-game, and online behavior has not been verified.
-- **Chef selection panels:** Up to four local players select simultaneously in one horizontal row, each with a four-row grid, live preview and details, and bottom-right confirmation. Unselected portraits retain their original brightness; selection backgrounds and exterior highlights use bright player neckerchief colours. A single player sees 15 columns. Hover selects; one click confirms. Confirm again to edit only that player's choice. Only P1 can cancel using the bottom-left back action. Device prompts follow actual bindings. A full-width blue cutlery background and vertically centred black player labels complete the layout. See the [usage guide](docs/CHEF_GRID.md) (Chinese).
+### Install
 
-## Installation and upgrades
+1. Install **BepInEx 5 x86** for Windows Steam x86 *Overcooked! 2*: download the x86 release from [GitHub](https://github.com/BepInEx/BepInEx/releases) or [Baidu Netdisk](https://pan.baidu.com/s/1G81rpJNwVsJplJi6fD2jPA?pwd=lobe), extract it, and copy the three items below into the game root directory.
 
-The current version is built and verified for the Windows Steam x86 game and requires BepInEx 5 x86.
+   ![](assets/bepinex.png)
+   [View full image](assets/bepinex.png)
 
-Exit the game, back up the old plugin DLL outside `BepInEx/plugins`, and place **`DIYChefFastInit.dll`** in the existing plugin directory. Keep `Resources`, `prefer.txt` and other resource files alongside it. The plugin ID and configuration filename remain unchanged.
+2. Download `DIYChefFastInit.dll` from [Releases](../../releases), create `BepInEx/plugins/OC2DIYChef/` in the game directory, and copy `DIYChefFastInit.dll` into it.
 
-Disk caches are stored in **`BepInEx/cache/DIYChefFastInit`**. The first use still needs to generate cache entries; subsequent loads can reuse them. Deleted caches are generated again automatically. Keep the original chef resources installed.
+### Upgrade
 
-See the [loading and build guide](docs/LOADING.md) for build instructions, cache settings and diagnostics, and the [third-party notices](docs/THIRD_PARTY_NOTICES.md) for component details. Both documents are in Chinese.
+1. Close *Overcooked! 2*.
+2. Back up any existing `OC2DIYChef.dll` or `DIYChefFastInit.dll` **outside** `BepInEx/plugins/` (never leave two copies with the same plugin GUID inside `BepInEx/plugins/`).
+3. Copy the new `DIYChefFastInit.dll` into `BepInEx/plugins/OC2DIYChef/`, keeping your existing `Resources/`, `prefer.txt`, and `official-all.txt` alongside it.
 
----
+### Rollback & cache cleanup
 
-# Overcooked! 2 - DIY Chef MOD
+Close the game and restore your backed-up DLL (or remove `DIYChefFastInit.dll`). Disk caches live in `BepInEx/cache/DIYChefFastInit/`; you may safely delete that folder while the game is closed to clear stale entries and rebuild caches on next use. Always keep your original chef files in `Resources/`.
 
-## Installation
+## Usage
 
-1. Install BepInEx 5 x86 for the Windows Steam x86 game:
+### Hiding, sorting & choosing default chefs (`prefer.txt`)
 
-   Download the x86 release from [GitHub](https://github.com/BepInEx/BepInEx/releases) or [Baidu Netdisk](https://pan.baidu.com/s/1G81rpJNwVsJplJi6fD2jPA?pwd=lobe).
+- Copy `OC2DIYChef/official-all.txt` to `OC2DIYChef/prefer.txt` (`prefer.txt.txt` is also accepted) and edit it to keep only the chefs you want, in the order you prefer. Lines starting with `#` or `//` are ignored.
 
-   Extract the archive and copy its contents into the game directory (the three selected items below).
+  ![](assets/chef_name.png)
+  [View full image](assets/chef_name.png)
 
-   ![BepInEx files to copy into the game directory](assets/bepinex.png)
+  *Official chef name chart compiled by 糯米糍.*
 
-2. Download `DIYChefFastInit.dll` from this repository's [Releases](../../releases), create a folder `BepInEx/plugins/OC2DIYChef` in the game's directory and copy the DLL into it. When upgrading, back up the previous `OC2DIYChef.dll` or `DIYChefFastInit.dll` outside `BepInEx/plugins`, then install the new DLL alongside the existing `Resources` and `prefer.txt`.
+- **Default chef vs. online fallback**:
+  - The **first valid, available chef** in `prefer.txt` is your **default chef** (it may be a DIY chef) and is selected automatically when entering the game or adding a local player.
+  - The **online fallback official chef** (shown to remote players who do not have your DIY chef installed) is the **first unlocked official chef** in `prefer.txt`. If the list contains no unlocked official chef, the mod shows **Invalid default chef** and uses `Chef_Snowman` as the online fallback without inserting it into a valid DIY-only selection list.
+- **Locked chefs**: This mod does not unlock DLC or campaign chefs. Locked official chefs listed in `prefer.txt` keep their grid positions as `LOCKED` slots (unselectable, no portrait loaded). Other players' chefs still render normally even if you hid them.
+- **Live refresh**: `prefer.txt` is polled every 5 seconds; editing the order or default hats updates the grid and regenerates only affected thumbnails.
 
-> ### Compiling
->
-> Install the .NET SDK, run `./tools/Fetch-Lz4.ps1`, then `dotnet build -c Release "-p:GameDir=<game directory>"`. The build references the game's Managed and BepInEx assemblies directly and produces `bin/Release/DIYChefFastInit.dll`.
->
-> The current build targets the Steam x86 game with .NET Framework 3.5. See [loading and build documentation](docs/LOADING.md) for configuration, caching and verification.
+### Adding DIY chefs & hats
 
+- **DIY chefs**: Copy the chef resource folder into `OC2DIYChef/Resources/` and add its folder name to `prefer.txt`. DIY chefs not listed in `prefer.txt` are not loaded. Some AYCE chef packs are available on [Baidu Netdisk](https://pan.baidu.com/s/1EWneQ8k8-P0v49UKs5UpRg?pwd=iu9i).
+- **Default hats (`HAT=xxx`)**: Append `HAT=<name>` after a chef name in `prefer.txt` (separated by spaces or tabs). Built-in values are `None`, `Santa` (alias `Festive`), `Fancy`, and `Baseballcap` (alias `Baseball`).
+- **DIY hats**: Copy the hat folder into `OC2DIYChef/Resources/HATS/` and reference it by folder name.
+- **Multiplayer display**:
+  - When the host has this mod installed and a peer also has the same DIY chef installed, that peer sees the DIY chef; otherwise the peer sees your online fallback official chef.
+  - For hats (once the peer's hat sync packet arrives, with host and clients on the same version): peers render hats from the sender's reported `prefer.txt` / slot choices rather than their own `prefer.txt`. If a peer lacks your DIY chef, they see your online fallback official chef wearing your `prefer.txt` hat for that fallback chef (ignoring your active slot override). If a synced slot hat is missing locally, it falls back to the peer's reported `prefer.txt` hat for that chef first, and then to the game's default hat state.
 
+### Using the chef grid, hats & lobby/map switching
 
-## How to use
-
-### Hiding some of the chefs
-
-- Copy `OC2DIYChef/official-all.txt` to `OC2DIYChef/prefer.txt`, then edit it and remove the names of the chefs you don't want to use. The names of all the chefs are shown below.
-
-  ![names of all chefs](assets/chef_name.png)
-
-  <div align="right" style="font-size:14pt;font-weight:bold">Compiled by 糯米糍</div>
-  
-- You can sort the chefs in `prefer.txt`. 
-
-  The first valid, available chef is the default chef and can be a DIY chef. It is automatically chosen when entering the game or adding a local player.
-
-- Online players who cannot display your DIY chef see the first unlocked official chef in `prefer.txt`. If the list has no available official chef, the mod shows "Invalid default chef" and uses `Chef_Snowman` as the online fallback.
-
-- This mod does not change the unlocked status of chefs, including chefs that need to be unlocked by beating levels or purchasing DLCs.
-- Locked official chefs listed in `prefer.txt` keep their grid positions, displaying only "LOCKED" without loading portraits or allowing selection.
-
-- Other players' (non-DIY) chefs will still be shown normally, even if you have hidden it.
-
-### Adding DIY chefs
-
-- Copy the DIY Chef resource folder released by the modeler into the `OC2DIYChef/Resources` folder and add the DIY chef resource folder name to `prefer.txt`. 
-
-- DIY chefs that are in the `OC2DIYChef/Resources` folder but not added to `prefer.txt` will not be loaded.
-
-- DIY chefs can be used as the default chef by putting them first in `prefer.txt`. A valid list containing only DIY chefs does not get a snowman entry added to its selection order.
-
-- How DIY chefs are shown to other online players: 
-
-  When the host has this mod installed and another player has added the same DIY chef, the DIY chef will be shown to the player. Otherwise, the official online fallback described above is shown.
-
-- Some AYCE chef resources are available on [Baidu Netdisk](https://pan.baidu.com/s/1EWneQ8k8-P0v49UKs5UpRg?pwd=iu9i).
-
-
-### Specifying hat styles
-
-After each chef in `prefer.txt`, you can add `HAT=xxx` (separated by spaces) to specify the hat style for that chef. The options are `None` (no hat), `Santa` (Santa hat), `Fancy` (chef hat) and `Baseballcap` (campfire hat).
-
-### Adding DIY hats
-
-- Copy the DIY hat resource folder released by the modeler into the `OC2DIYChef/Resources/HATS` folder. Use the DIY hat resource folder name as the hat's name. 
-
-### Switching chefs in the arcade lobby or world map
-
-In the arcade lobby's theme/matchmaking screen, click any local player name and select **CHANGE CHEF** to edit all local players together. Confirmation closes the player submenu; cancellation restores each participant's initial choice. Remote users are excluded. Navigation focus is restored after closing.
-
-On the world-map pause screen, use the game's existing **CHANGE CHEF** button to open the same panels. Local players select independently. Completing selection closes the pause screen; cancellation restores the starting choices and returns to the pause screen. The map player-name menus no longer receive an extra entry.
-
-Generated thumbnails use the game's grey **No_Team** outfit and each chef's `prefer.txt` default hat, sharing the image cache across players and scenes. Live detail previews show the player's actual outfit colour and chosen hat without generating per-player image caches.
-
-Chef selection runs entirely in this mod. The arcade entry follows the native-template interaction pattern used by HostUtilities: an independent action with its own click, hover, focus and navigation handling. It does not modify the game's native option list. Opening names, focusing actions and preparing the grid do not change a chef. There is no hard or soft HostUtilities dependency, detection, registration or invocation. No prefer.txt changes are required. The item follows `[ChefSelection] GridEnabled`. Actual menu appearance, input and online synchronization still need in-game testing.
-
-The older `LOBBYSWITCHCHEF=TRUE` up/down shortcut is available only with `GridEnabled=false`. With the grid enabled it is retired, including while navigating the player-name menu, so those navigation keys cannot also change a chef.
+- **Navigation & confirmation**: Hover selects a tile and single-click confirms; on keyboard/gamepad, move independently and press Confirm (press Confirm again to re-edit your own choice). Only **P1** can cancel with the bottom-left Back action, restoring every participating local player's starting chef and hat. Gamepad and split-keyboard prompts follow actual bindings; unsplit keyboard prompts show `Enter` / `Esc` while the hat-cycle prompt follows the actual binding.
+- **Per-player hats**: Press the player's chop/interact binding (shown on the panel) or click the hat arrows to cycle hats; click the hat name to restore the `prefer.txt` default. Changes save to `[PlayerHats]` on confirm and revert on cancel.
+- **Arcade lobby & world map**: In the arcade lobby setup/theme/matchmaking screens, open any local player's name menu and select **CHANGE CHEF** to edit all local players together. On the world-map pause screen, use the game's **CHANGE CHEF** button. Remote players are unaffected.
+- **Legacy lobby up/down shortcut**: Adding `LOBBYSWITCHCHEF=TRUE` in `prefer.txt` enables up/down chef switching in the lobby whenever the chef grid is closed (paused automatically while the grid is open or closing).
 
 ### Warning messages
 
-- Invalid default chef: the chef on the first line of `prefer.txt` must be an unlocked non-DIY chef, otherwise `Male_Asian` will be set as the default chef.
-- Missing INFO file: each DIY chef resource folder must contain an info file named `INFO`.
-- Missing main texture: each DIY chef resource folder must contain a main texture file named `t_Head.png` and a main material file named `m_Head.txt`.
-- ID conflict: two DIY chefs have conflicting IDs, or the ID is missing in the `INFO` file.
+| Dialog message | Cause |
+| --- | --- |
+| `Invalid default chef` | `prefer.txt` has no unlocked official chef to use as the online fallback; `Chef_Snowman` is used instead. |
+| `Missing INFO file: <folder>` | The DIY chef folder in `Resources/` is missing its `INFO` file. |
+| `Missing main texture: <folder>` | The DIY chef folder is missing `t_Head.png` or `m_Head.txt`. |
+| `ID conflict: <a, b>` | Two DIY chefs share the same `ID` in `INFO`, or a chef's `ID` is missing / invalid (`255`). |
+| `Invalid hat: <hat>` | A `HAT=` value in `prefer.txt` does not match any built-in or installed DIY hat (cleared to default). |
 
+## Configuration
 
+Settings live in `BepInEx/config/dev.gua.overcooked.diychef.cfg`.
 
-## How to make a DIY chef
+| Section / Option | Default | Description |
+| --- | --- | --- |
+| `[Loading] CacheBudgetMiB` | `64` (x86) / `128` (x64) | Estimated in-memory resource budget in MiB. Active and pending instances stay pinned and may exceed it temporarily. |
+| `[Loading] MaxCachedChefs` | `3` (x86) / `6` (x64) | Target number of resident chefs in memory. Active and pending chefs remain pinned. |
+| `[Loading] DiskCacheEnabled` | `true` | Cache parsed OBJ meshes, decoded textures, and 128×128 chef thumbnails under `BepInEx/cache/DIYChefFastInit/`. |
+| `[Loading] Diagnostics` | `false` | Log frame P95/max times, Windows process memory, cache stats, and first camera-render latency. |
+| `[ChefSelection] GridEnabled` | `true` | Enable the parallel horizontal chef grid (and arcade lobby grid entry). Set to `false` to restore the original carousel. |
+| `[PlayerHats] Player<N>Split<S>` | `@default` | Saved hat override per local input slot (`@default` follows `prefer.txt`, `None` removes the hat, or any built-in/DIY hat name). Managed automatically by the UI. |
 
-- You can make your own DIY chef. Each DIY chef includes its model, textures and materials.
+## Known Limits & Troubleshooting
 
-- Refer to the example resource, you need to provide at least:
+- **First-use cache build & manual cleanup**: The first time a DIY chef, hat, or thumbnail is used, the plugin parses/decodes assets and writes disk caches (followed by background LZ4HC compression). Old cache files from removed or renamed resources are not automatically pruned; delete `BepInEx/cache/DIYChefFastInit/` while the game is closed to reclaim space cleanly.
+- **Multiplayer hat sync requires matching versions**: Host and all clients must run the same mod version for hat synchronization (the hat sync packet format has no version negotiation header).
+- **Sticky load failures**: If a DIY chef or hat fails to import or an unhandled grid error falls back to the native menu, fix the underlying file and restart the game to retry.
+- **Reporting issues**: Attach `BepInEx/LogOutput.log`. For performance or memory issues, temporarily enable `[Loading] Diagnostics = true` before reproducing.
 
-  - A head model `Head.obj`, main texture `t_Head.png` and main material `m_Head.txt`;
-  - Hand open and grip models `Hand_{Grip/Open}_{L/R}.obj`;
-  - An `INFO` file containing a value `ID=xxx`. The ID of a DIY chef is an integer from 0 to 254 which is used for online messaging. ID values 0 to 63 are reserved for AYCE chef resources. Please choose values starting from 64 and preferably avoid the ID values of already published DIY chefs.
+## Documentation & Disclaimer
 
-  You may also provide:
+- [Authoring Guide](docs/authoring.md) — Creating custom DIY chefs and DIY hats (models, textures, materials, `INFO`, IDs)
+- [Release Notes](docs/releases/) — Multi-language per-version release notes
+- [Third-Party Notices](THIRD_PARTY_NOTICES.md) — Embedded LZ4 1.9.4 attribution and checksums
+- Developer documentation (Chinese): [Development](docs/development.md) · [Architecture](docs/architecture.md) · [Diagnostics](docs/diagnostics.md) · [Tests](tests/README.md)
 
-  - A tail model `Tail.obj`;
-  
-  - Models of parts fixed to the head `Head{1/2}.obj`;
-  
-  - Models of eyes `Eyes.obj` (eyes open), `Eyes2_Blinks.obj` (eyes closed), `Eyebrows.obj` (eyebrows);
-  
-  - Models of body parts `Body_Body.obj`, `Body_Top.obj`, `Body_NeckTie.obj`, `Body_Tail.obj`, `Body_Bottom.obj`, as well as body texture and material `t_Body.png`, `m_Body.txt`;
-  
-    > - `Body_Body` will bind bones with different weights according to the vertex height, animating like a spring; other body parts will bind correspondingly to a single bone.
-    > - Fully transparent parts of the body texture will be replaced with chef colors (blue / red / green / yellow).
-    > - The original body is removed if and only if `Body_Body` is provided. You can add an empty `Body_Body` if needed.
-    > - `Tail` will be hidden when the chef is carrying a backpack, `Body_Tail` will not.
-    > - All `Body_xxx` will be hidden when the chef enters a cannon.
-  
-  - A vehicle model `Wheelchair.obj`;
-  
-  - A knife model `Knife.obj`；
-  
-  - Individual texture / material files for each model (with prefix `t_` / `m_`, models without individual textures use the main texture / material);
-  
-    > - For example, `Body_Top` tries to find texture files `t_Body_Top`, `t_Body`, `t_Head` sequentially.
-    >
-    > - Material parameters:
-    >   `_Brightness_Intensity`: overall lighting intensity, available for body parts;
-    >   `_Metallic`: metallicity;
-    >   `_RimIntensity`: rim light intensity;
-    >   `_RimPower`: rim light falloff;
-    >   `_Roughness`: smoothness; higher values produce smoother surfaces.
-  
-  - You can add `BODY=xxx` to the `INFO` file to use a different body model, e.g. `BODY=Chef_Snowman`.
-  
-- You can make your own DIY hat. You need to provide the hat model, textures and materials `HatName.obj`, `t_HatName.png`, `m_HatName.txt` in a folder `HatName`. Do not use the following hat names: `None`, `Santa`, `Festive`, `Baseballcap`, `Baseball`, `Fancy`.
-
-  
-
-## Update Log
-
-#### v2.2.0
-
-**Testing status: The new custom default chef feature has not been tested in-game. Online behavior has not been verified.**
-
-- Allow a DIY chef as the default and synchronize its custom ID when entering the game or adding a local player.
-- Use the first unlocked official chef in `prefer.txt` as the online fallback. If none is available, show "Invalid default chef" and use `Chef_Snowman`.
-
-#### v2.1.0
-
-- Reapply ModelTest particle effects after initial chef loading and when switching back to a cached chef.
-- Discover plugin IDs containing `modeltest`, ignoring case. Disable the optional bridge with one warning if its required interface is incompatible.
-- Fix chef destruction reclaiming external shared particle materials, preserving materials used by prefabs and other chefs.
-- Keep existing resources, configuration and caches; no ModelTest DLL changes are required.
-
-#### v2.0.0
-
-- Load DIY chefs on demand with a bounded in-memory cache and persistent mesh and texture caches.
-- Compress texture caches losslessly with LZ4HC in the background.
-- Build the plugin as `DIYChefFastInit.dll`, retaining the existing plugin ID, resource layout and configuration.
-
-#### v1.3
-
-- Support Steam Beta and Epic version.
-
-#### v1.2
-
-- Support DIY knife model.
-- Fix default chef with DIY hat not displaying at first loading.
-- Reduce light on level ending UI.
-- Fix slow loading of `Body_Body`.
-
-#### v1.1
-
-- Support DIY chef body and many more parts.
-
-- Support DIY hats, support showing various hats in the lobby.
-
-- Add model loading progress display.
-
-- Fix the fading effect when the chef is hit by a car.
-
-- Fix a vertex weight error in the original chef model.
-
-  ![vertex weight bug](assets/meshbug.png)
-
-- Compatible with config file name `prefer.txt.txt`.
-
+Based on [Overcooked2-DIYChef by gua248](https://github.com/gua248/Overcooked2-DIYChef). Unofficial community mod, not affiliated with Team17.

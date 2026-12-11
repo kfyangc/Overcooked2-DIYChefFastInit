@@ -1,6 +1,6 @@
 # 第三方组件
 
-OC2DIYChef 嵌入 LZ4 1.9.4 官方 Windows x86 动态库，用于纹理缓存的无损 LZ4HC 编码与 LZ4 解码。库的许可证完整保存在 [third_party/lz4/LICENSE](../third_party/lz4/LICENSE)，同时嵌入发布 DLL，并在释放原生库时写入缓存 native 目录的 LZ4-LICENSE.txt。
+OC2DIYChef 嵌入 LZ4 1.9.4 官方 Windows x86 动态库，用于纹理缓存的无损 LZ4HC 编码与 LZ4 解码。库的许可证完整保存在 [third_party/lz4/LICENSE](third_party/lz4/LICENSE)，同时嵌入发布 DLL，并在释放原生库时写入缓存 native 目录的 LZ4-LICENSE.txt。
 
 - 官方源码：https://github.com/lz4/lz4/tree/v1.9.4
 - 官方发布包：https://github.com/lz4/lz4/releases/download/v1.9.4/lz4_win32_v1_9_4.zip
