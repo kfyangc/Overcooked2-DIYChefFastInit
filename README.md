@@ -20,6 +20,7 @@ Existing `Resources`, `prefer.txt`, and BepInEx configuration (`dev.gua.overcook
 - **Custom default chefs & `prefer.txt` hot reload**: Allows placing a custom DIY chef first in `prefer.txt` as the automatic default while choosing the online fallback official chef separately. `prefer.txt` is checked every 5 seconds to refresh grid order and affected thumbnails automatically.
 - **Arcade lobby & world map chef switching**: Opens the same grid from each local player's name menu (**CHANGE CHEF**) in the arcade lobby (standalone implementation with zero HostUtilities dependency) and from the game's pause-menu **CHANGE CHEF** button on the world map.
 - **ModelTest particle compatibility**: Automatically reapplies ModelTest particle effects after chef swaps and isolates per-renderer materials so shared prefab particle materials are never destroyed.
+- **12-language UI**: Warning dialogs, the chef selection grid, and the arcade lobby button follow the game's active language across all 12 supported *Overcooked! 2* languages.
 
 ## Installation, Upgrade & Rollback
 

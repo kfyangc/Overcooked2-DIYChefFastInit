@@ -77,6 +77,7 @@
 - 鼠标悬停选格（不自动滚动）、单击直接确认；静止鼠标不抢占手柄光标。
 - **未解锁官方厨师**：`ChefGridRoster.Build` 在 `Enabled` 时保留 `prefer.txt` 中未解锁官方厨师条目（`Locked = true`），网格原位渲染 `未解锁` / `LOCKED` 占位，不发起头像加载，禁止鼠标悬停/点击，并由 `ChefGridNavigation.MoveSelectable` 在方向键与翻页时跳过。
 - 网格初始化或运行期遇到未处理异常时自动关闭并退回原版轮播菜单（当前宿主菜单会话内锁存降级）。
+- **统一 12 语种本地化与动态字体（`Infrastructure/I18n.cs`）**：全部玩家可见文本（警告弹窗、厨师网格、街机大厅名字栏按钮）收敛为强类型 `TextKey` 与 `I18n.Get` / `I18n.Format`，实时跟随 `Localization.GetLanguage()` 并在缺失或异常时回退 `English`（12 语种独立词条表，简繁分开）。`ChefGridMenu` 经 `I18n.GetUiOsFontCandidates` 按语种选择系统清晰动态字体，并为 `ui.Player`、`ui.Kind`、`ui.Status` 与按钮标签启用 `BestFit` 防止窄面板长文案截断。
 
 ### 512×512 实时预览与 128×128 静态缩略图（`ChefGrid/Portraits/`）
 

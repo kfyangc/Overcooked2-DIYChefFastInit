@@ -9,7 +9,7 @@
 - **构建、源码目录、离线工具或外部插件兼容契约** → [docs/development.md](docs/development.md)
 - **修改任意子系统行为**（配置登记与 `prefer.txt` 热刷新、默认厨师与联机替代、按需加载与材质隔离、`DHCF` 磁盘缓存与 LZ4HC 压缩、厨师网格与实时预览/静态小图、输入保护与街机/地图入口、每玩家帽子与 `67`/`68` 联机协议、`ModelTest` 兼容） → [docs/architecture.md](docs/architecture.md)
 - **排查加载耗时/卡顿/32 位内存/取消链日志，或整理实机回归项** → [docs/diagnostics.md](docs/diagnostics.md)
-- **17 个回归测试项目与 x86 Mono 测试脚本入口及覆盖边界** → [tests/README.md](tests/README.md)
+- **18 个回归测试项目与 x86 Mono 测试脚本入口及覆盖边界** → [tests/README.md](tests/README.md)
 - **DIY 厨师与帽子资源格式规范（模型/贴图/材质/`INFO`）** → [docs/authoring_CN.md](docs/authoring_CN.md)
 - **历史 2.5.0 全仓代码审查基线与已知待改进项** → [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md)
 
@@ -34,7 +34,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/Run-PlayerHatRegressio
 3. **材质与网格所有权**：运行期实例材质必须通过 `Renderer.materials` 获取并排除 `ResourceCache.OwnsMaterial()`（不使用 `sharedMaterials` 或 `"(Instance)"` 名称猜测）；预制体绑定网格保持 `mesh.isReadable == true`（不在克隆前调用 `UploadMeshData(true)`）；`bindposes` 与 `boneWeights`（降序）须在 `mesh.triangles` 之前设置。
 4. **外部插件零耦合**：街机大厅入口（`ChefGridPlayerMenu`）保持零 `HostUtilities` 依赖且不修改原版 `m_menuOptions`；`ModelTestCompatibility` 保持零程序集引用并在反射/调用异常时静默降级。
 5. **内嵌资源与第三方署名**：`assets/UI/grid-background-flat.png` 为构建期内嵌的运行期 UI 资源，不可误删；更新 LZ4 版本时同步修改 `tools/Fetch-Lz4.ps1`、`AssetPipeline/Native/Lz4Codec.cs` 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-6. **编码规范**：含非 ASCII 字符（如中文提示文本）的 `.cs` 文件保留 UTF-8 BOM；不修改游戏本体 DLL。
+6. **多语言与编码规范**：所有玩家可见文案统一收敛至 [Infrastructure/I18n.cs](Infrastructure/I18n.cs)（`TextKey` + `I18n.Get/Format`，覆盖全部 12 种游戏语言，禁止在业务代码中硬编码或做 `if (chinese)` 分支）；含非 ASCII 字符的 `.cs` 文件必须保留 UTF-8 BOM；不修改游戏本体 DLL。
 7. **诚实汇报验证边界**：构建通过或离线测试通过（亦不可用原始断言总数衡量覆盖率）均不等于 Unity 渲染、原生 UI、真实手柄或双人 Steam 联机已验证；汇报时明确区分已测路径与待实机验证项。
 
 ## 游戏自带 Mono / Unity 2017 坑点
