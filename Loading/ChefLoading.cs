@@ -26,6 +26,15 @@ namespace OC2DIYChef
         }
 
         static readonly Dictionary<int, Request> pending = new Dictionary<int, Request>();
+        // Speculative work shares the normal worker and frame budget.
+        static readonly Dictionary<ResourceCache, ChefMeshReplacer.ChefModelType> warmups =
+            new Dictionary<ResourceCache, ChefMeshReplacer.ChefModelType>();
+
+        internal static void WarmDefault(DIYChefAvatarData chef)
+        {
+            if (chef != null) warmups[chef.Resources] = ChefMeshReplacer.ChefModelType.FrontEnd;
+        }
+
         static readonly HashSet<HatData> requestedHats = new HashSet<HatData>();
         internal static void RequestHat(HatData hat) { requestedHats.Add(hat); }
         static readonly FieldInfo modelType = AccessTools.Field(typeof(ChefMeshReplacer), "m_modelType");
@@ -83,6 +92,7 @@ namespace OC2DIYChef
 
         static bool Wants(ResourceCache resource)
         {
+            if (warmups.ContainsKey(resource)) return true;
             foreach (var hat in requestedHats) if (hat.Resources == resource) return true;
             foreach (var request in pending.Values)
             {
@@ -116,6 +126,13 @@ namespace OC2DIYChef
                 request.Timer = previous.Timer;
             pending.Remove(id); // Includes switching back to a stock chef.
             if (Needed(request) == null && Resolve(data, request.Type) == data) return true;
+            // Let the native setter reach EnsureImmediate before it caches renderers.
+            // A new view has no previous outfit to keep on screen. Grid actors can wait.
+            if ((request.Type == ChefMeshReplacer.ChefModelType.UI ||
+                replacer.ChefModel == null || replacer.GetChefData() == null ||
+                replacer.GetComponent<UIPlayerMenuBehaviour>() != null) &&
+                replacer.GetComponent<ChefGridPortraitActor>() == null)
+                return true;
             pending[id] = request;
             return false; // No original setter state is changed; old model keeps animating.
         }
@@ -145,13 +162,11 @@ namespace OC2DIYChef
                 return;
             }
             var timer = Stopwatch.StartNew();
-            // InGame's caller configures attachment/component caches immediately after this method.
-            // Complete required resources here; never take this path for deferred frontend input.
-            CancelWork();
-            while (ResourceCache.Worker != null && !ResourceCache.Worker.Completed) Thread.Sleep(1);
+            // Finish an in-flight warmup of the same variant without restarting its import.
+            if (active != resource || activeType != request.Type) CancelWork();
             while ((resource = Needed(request)) != null)
             {
-                StartWork(resource, request.Type);
+                if (work == null) StartWork(resource, request.Type);
                 while (work != null)
                 {
                     Advance();
@@ -160,7 +175,7 @@ namespace OC2DIYChef
                 }
             }
             data = Resolve(data, request.Type);
-            DIYChefPlugin.Log("InGame synchronous compatibility waitMs=" + timer.Elapsed.TotalMilliseconds.ToString("F2"));
+            DIYChefPlugin.Log(request.Type + " synchronous compatibility waitMs=" + timer.Elapsed.TotalMilliseconds.ToString("F2"));
         }
 
         static void StartWork(ResourceCache resource, ChefMeshReplacer.ChefModelType type)
@@ -200,6 +215,11 @@ namespace OC2DIYChef
 
         internal static void Update()
         {
+            if (warmups.Count != 0)
+                foreach (var item in warmups.ToArray())
+                    if (item.Key.Ready(item.Value) || item.Key.Failed(item.Value) ||
+                        (item.Value == ChefMeshReplacer.ChefModelType.UI && item.Key.References == 0))
+                        warmups.Remove(item.Key);
             requestedHats.RemoveWhere(hat => hat.prefab != null || hat.Resources.Failed(ChefMeshReplacer.ChefModelType.FrontEnd));
             foreach (var item in pending.ToArray())
                 if (item.Value.View == null || item.Value.Replacer == null ||
@@ -220,6 +240,12 @@ namespace OC2DIYChef
                     foreach (var hat in requestedHats)
                     {
                         StartWork(hat.Resources, ChefMeshReplacer.ChefModelType.FrontEnd);
+                        break;
+                    }
+                if (work == null)
+                    foreach (var item in warmups)
+                    {
+                        StartWork(item.Key, item.Value);
                         break;
                     }
             }
@@ -261,7 +287,11 @@ namespace OC2DIYChef
             if (replacer == null || replacer.ChefModel == null) return;
             var chef = data == null ? null : data.Character as DIYChefAvatarData;
             if (chef != null && chef.GetPrefab(Type(replacer)) != null)
+            {
                 ResourceUse.Attach(replacer.ChefModel, chef.Resources);
+                if (Type(replacer) == ChefMeshReplacer.ChefModelType.InGame)
+                    warmups[chef.Resources] = ChefMeshReplacer.ChefModelType.UI;
+            }
             else ResourceUse.Attach(replacer.ChefModel, null);
         }
 
@@ -317,7 +347,7 @@ namespace OC2DIYChef
         internal static void Shutdown()
         {
             AssetDiskCache.StopTextureCompression();
-            pending.Clear(); requestedHats.Clear(); CancelWork();
+            pending.Clear(); requestedHats.Clear(); warmups.Clear(); CancelWork();
             ChefSelectionMenu.Clear();
             DIYChefCustomisation.Shutdown();
             foreach (var resource in ResourceCache.All) if (resource.References == 0) resource.Evict();

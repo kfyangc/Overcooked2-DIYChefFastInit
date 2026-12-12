@@ -45,6 +45,7 @@ namespace OC2DIYChef
             var chefs = LoadAllDIYChef(metaGameProgress);
             while (chefs.MoveNext()) { }
             ConfigureChefDefaults(metaGameProgress, hasPreferences);
+            ChefLoading.WarmDefault(diyChefs.Find(chef => chef.HeadName == defaultChefHead));
             registered = true;
             DIYChefPlugin.Log("Register chefs=" + diyChefs.Count + " hats=" + diyHats.Count +
                 " elapsedMs=" + timer.Elapsed.TotalMilliseconds.ToString("F2") + " (metadata only)");
