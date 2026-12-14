@@ -1,10 +1,10 @@
 # DIYChefFastInit 回归测试
 
-本目录包含 18 个独立可执行的回归测试项目与 4 个运行脚本，均**直接编译当前生产源码**并配合隔离替身，不启动 *Overcooked! 2*，也不改写游戏目录。各项目中间产物输出在被忽略的 `tests/obj/` 下。
+本目录包含 19 个独立可执行的回归测试项目与 4 个运行脚本，均**直接编译当前生产源码**并配合隔离替身，不启动 *Overcooked! 2*，也不改写游戏目录。各项目中间产物输出在被忽略的 `tests/obj/` 下。
 
 ## 环境要求
 
-- **纯托管测试**：15 个 `.NET` 测试项目分别面向 `net10.0`（9 个）或 `net11.0`（6 个），需安装对应 .NET SDK（若本机仅安装 `.NET 11`，运行 `net10.0` 项目可附加 `-p:RollForward=Major`）。
+- **纯托管测试**：16 个 `.NET` 测试项目分别面向 `net10.0`（10 个）或 `net11.0`（6 个），需安装对应 .NET SDK（若本机仅安装 `.NET 11`，运行 `net10.0` 项目可附加 `-p:RollForward=Major`）。
 - **需要游戏程序集的项目**：`DiskCacheRegression`、`ObjImportRegression` 及 3 个 `net35` Mono 项目需本地存在 *Overcooked! 2*（可通过 `-p:GameDir="..."` 或 `OC2_GAME_DIR` 指定）。
 - **x86 Mono 脚本**：`Run-DiskCacheMonoRegression.ps1`、`Run-PlayerHatRegression.ps1`、`Run-PortraitCacheMonoRegression.ps1` 会调用 `%WINDIR%/Microsoft.NET/Framework/v4.0.30319/csc.exe` 编译 `tools/research/chef-cache-probe/MonoCacheHost.cs`，并在游戏自带 `Overcooked2_Data/Mono/EmbedRuntime/mono.dll` 中运行，且缓存相关项目需先执行 `./tools/Fetch-Lz4.ps1`。
 
@@ -45,6 +45,7 @@ dotnet run --project tests/DiskCacheRegression.csproj -c Release -- --warm "<插
 
 | 项目 | 目标框架 | 外部依赖 | 覆盖范围 |
 | --- | --- | --- | --- |
+| AppearanceRegression.csproj | net10.0 | 无 | 指纹、索引损坏、四人快照、预览取消与断线重连 |
 | `ChefDefaultsRegression.csproj` | `net10.0` | 无 | `ChefDefaults`：官方/DIY 首位默认、联机替代顺序、`Chef_Snowman` 回退、纯 DIY 列表、未解锁过滤与初始同步派发 |
 | `ChefGridLoadingRegression.csproj` | `net11.0` | 无 | `ChefGridLoadingIndicator`：借用旋转图标与程序化回退环网格及旋转 |
 | `ChefGridLobbyRegression.csproj` | `net10.0` | 无 | `ChefGridLobby*`、`ChefGridPlayerContext`、`ChefGridPauseGuard`、`ChefGridWorldMap`（使用 `NativeStubs` 替身） |
@@ -58,7 +59,7 @@ dotnet run --project tests/DiskCacheRegression.csproj -c Release -- --warm "<插
 | `I18nRegression.csproj` | `net11.0` | 无 | `Infrastructure/I18n.cs`：UTF-8 BOM、12 语种 × 全量 `TextKey` 非空与占位符一致性、繁中独立译文、OS 字体候选、动态语言跟随与异常回退 |
 | `ModelTestCompatibilityRegression.csproj` | `net10.0` | 无 | `ModelTestCompatibility`：插件 ID 匹配、反射签名检查、延迟 `resourcesLoaded`、同帧合并、异常停用 |
 | `ObjImportRegression.csproj` | `net10.0` | `GameDir` + 基线文件 | `ObjImporter` + `SkinWeights` 与历史基线 `a7245bbf` 的逐顶点/法线/UV/三角形一致性（经 `Run-ParserRegression.ps1` 运行） |
-| `PlayerHatRegression.csproj` | `net11.0` | 无 | `PlayerHats`、`PlayerHatTransaction`、`PlayerHatMessage`、`PlayerHatNetwork`：本地/远端解析、循环、回滚与双层回退 |
+| `PlayerHatRegression.csproj` | `net11.0` | 无 | `PlayerHats`、`PlayerHatTransaction`、`PlayerHatMessage`、`PlayerHatNetwork`：本地/远端解析、循环、回滚、双层回退及模拟 Steam 房间 |
 | `PlayerHatNativeRegression.csproj` | `net35` | `GameDir` + x86 Mono | `PlayerHatMessage` 对接游戏真实 `BitStreamWriter`/`BitStreamReader`/`ChefAvatarMessage` 的 x86 Mono 往返验证 |
 | `PortraitCacheRegression.csproj` | `net11.0` | `lib/lz4` | `ChefGridPortraitCache` 与 `TextureCacheWriteQueue`：旧 PNG 迁移、格式/尺寸校验、损坏回退与队列上限（详见 [PortraitCache/README.md](PortraitCache/README.md)） |
 | `PortraitCacheMonoRegression.csproj` | `net35` | `GameDir` + x86 Mono + `lib/lz4` | 同上头像缓存套件在游戏 x86 Mono 下含原生 LZ4HC 压缩解压的实测 |

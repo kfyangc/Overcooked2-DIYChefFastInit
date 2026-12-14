@@ -16,10 +16,11 @@ namespace OC2DIYChef
         static AppearancePublisher publisher;
         static ulong session;
         static double next;
+        static readonly Dictionary<string, byte> confirmed = new Dictionary<string, byte>();
         static readonly Dictionary<ulong, PeerAppearance> peers = new Dictionary<ulong, PeerAppearance>();
 
         [HarmonyPostfix, HarmonyPatch(typeof(Transport), "Open")]
-        static void Opened(Transport __instance, CSteamID lobbyId, bool __result)
+        internal static void Opened(Transport __instance, CSteamID lobbyId, bool __result)
         {
             if (!__result) return;
             End();
@@ -41,6 +42,7 @@ namespace OC2DIYChef
             transport = null;
             publisher = null;
             peers.Clear();
+            confirmed.Clear();
             PlayerHats.ClearRemote();
             var users = ClientUserSystem.m_Users;
             for (int i = 0; users != null && i < users.Count && i < 4; i++)
@@ -112,15 +114,30 @@ namespace OC2DIYChef
                 slot.Engagement == (byte)user.Engagement && slot.Split == (byte)user.Split);
         }
 
+        internal static int ConfirmedOfficial(User user)
+        {
+            byte avatar;
+            return user != null && !user.IsLocal && confirmed.TryGetValue(PlayerHats.Key(user), out avatar)
+                ? (int)avatar : -1;
+        }
+
         static void Apply()
         {
             bool changed = false;
+            var active = new HashSet<string>();
             var users = ClientUserSystem.m_Users;
             for (int i = 0; i < users.Count && i < 4; i++)
             {
                 var user = users._items[i];
                 if (user == null || user.IsLocal) continue;
                 var slot = Lookup(user);
+                string key = PlayerHats.Key(user);
+                if (slot != null)
+                {
+                    active.Add(key);
+                    if (ConfirmedOfficial(user) != slot.Official) changed = true;
+                    confirmed[key] = slot.Official;
+                }
                 int id = slot == null ? ChefIdentity.Official : LocalChef(slot.Chef);
                 if (slot == null) PlayerHats.Remove(user);
                 else PlayerHats.Receive(user, IncomingHat(slot.SlotHat), IncomingHat(slot.ChefHat), IncomingHat(slot.DefaultHat));
@@ -128,7 +145,14 @@ namespace OC2DIYChef
                 DIYChefCustomisation.userDIYChefID[i] = id;
                 changed = true;
             }
+            foreach (string key in new List<string>(confirmed.Keys))
+                if (!active.Contains(key)) { confirmed.Remove(key); PlayerHats.RemoveKey(key); changed = true; }
             if (changed && ClientUserSystem.usersChanged != null) ClientUserSystem.usersChanged();
+        }
+
+        internal static void RequestUpdate()
+        {
+            if (publisher != null && !ChefSelectionMenu.Editing && ChefGridMenu.Active == null) next = 0;
         }
 
         internal static void Tick()

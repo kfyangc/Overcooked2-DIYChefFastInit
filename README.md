@@ -16,7 +16,7 @@ Existing `Resources`, `prefer.txt`, and BepInEx configuration (`dev.gua.overcook
 - **On-demand loading & memory budget**: Registers `INFO`, `BODY`, selection order, hats, and resource paths after loading a save, and loads OBJ geometry and textures only when a chef or hat is actually used. Active, pending, and referenced resources stay pinned while idle entries are reclaimed according to `[Loading]` memory and chef-count budgets.
 - **Persistent disk cache with lossless LZ4HC compression**: Saves parsed meshes (`.mesh`), decoded textures (`.texture`), and 128×128 chef thumbnails (`portraits/*.texture`) under `BepInEx/cache/DIYChefFastInit/`. Changed source files automatically rebuild their cache entries. Textures are compressed losslessly in the background with LZ4HC (preserving pixels, alpha, and mipmaps).
 - **Parallel chef selection grid & live previews**: Supports 1–4 local players side by side in independent horizontal panels (4 rows; 15 / 7 / 4 / 3 columns for 1 / 2 / 3 / 4 players), each with a 512×512 live animated transparent preview (fixed body heading −21.64°, horizontal head aligned to body), player-colored borders, and independent confirmation. Unselected thumbnails stay at full brightness, and locked official chefs remain visible in place as unselectable `LOCKED` slots without loading portraits.
-- **Per-player hats & multiplayer synchronization**: Each local player can choose a different hat on the same chef via their chop/interact key or panel controls; choices persist in `[PlayerHats]` without modifying `prefer.txt`. In multiplayer (when host and clients run the same mod version), peers sync both slot overrides and `prefer.txt` resolutions for their active chef and online fallback official chef.
+- **Per-player hats & multiplayer synchronization**: Each local player can choose a different hat on the same chef via their chop/interact key or panel controls; choices persist in `[PlayerHats]` without modifying `prefer.txt`. In multiplayer (with compatible protocol and resource formats), peers sync both slot overrides and `prefer.txt` resolutions for their active chef and online fallback official chef.
 - **Custom default chefs & `prefer.txt` hot reload**: Allows placing a custom DIY chef first in `prefer.txt` as the automatic default while choosing the online fallback official chef separately. `prefer.txt` is checked every 5 seconds to refresh grid order and affected thumbnails automatically.
 - **Arcade lobby & world map chef switching**: Opens the same grid from each local player's name menu (**CHANGE CHEF**) in the arcade lobby (standalone implementation with zero HostUtilities dependency) and from the game's pause-menu **CHANGE CHEF** button on the world map.
 - **ModelTest particle compatibility**: Automatically reapplies ModelTest particle effects after chef swaps and isolates per-renderer materials so shared prefab particle materials are never destroyed.
@@ -67,7 +67,7 @@ Close the game and restore your backed-up DLL (or remove `DIYChefFastInit.dll`).
 - **DIY hats**: Copy the hat folder into `OC2DIYChef/Resources/HATS/` and reference it by folder name.
 - **Multiplayer display**:
   - When the host has this mod installed and a peer also has the same DIY chef installed, that peer sees the DIY chef; otherwise the peer sees your online fallback official chef.
-  - For hats (once the peer's hat sync packet arrives, with host and clients on the same version): peers render hats from the sender's reported `prefer.txt` / slot choices rather than their own `prefer.txt`. If a peer lacks your DIY chef, they see your online fallback official chef wearing your `prefer.txt` hat for that fallback chef (ignoring your active slot override). If a synced slot hat is missing locally, it falls back to the peer's reported `prefer.txt` hat for that chef first, and then to the game's default hat state.
+  - For hats (after receiving a compatible confirmed appearance): peers render hats from the sender's reported `prefer.txt` / slot choices rather than their own `prefer.txt`. If a peer lacks your DIY chef, they see your online fallback official chef wearing your `prefer.txt` hat for that fallback chef (ignoring your active slot override). If a synced slot hat is missing locally, it falls back to the peer's reported `prefer.txt` hat for that chef first, and then to the game's default hat state.
 
 ### Using the chef grid, hats & lobby/map switching
 
@@ -83,7 +83,7 @@ Close the game and restore your backed-up DLL (or remove `DIYChefFastInit.dll`).
 | `Invalid default chef` | `prefer.txt` has no unlocked official chef to use as the online fallback; `Chef_Snowman` is used instead. |
 | `Missing INFO file: <folder>` | The DIY chef folder in `Resources/` is missing its `INFO` file. |
 | `Missing main texture: <folder>` | The DIY chef folder is missing `t_Head.png` or `m_Head.txt`. |
-| `ID conflict: <a, b>` | Two DIY chefs share the same `ID` in `INFO`, or a chef's `ID` is missing / invalid (`255`). |
+| Name conflict | A folder shadows a game avatar. Rename the folder and update the preference entry. |
 | `Invalid hat: <hat>` | A `HAT=` value in `prefer.txt` does not match any built-in or installed DIY hat (cleared to default). |
 
 ## Configuration
@@ -102,7 +102,7 @@ Settings live in `BepInEx/config/dev.gua.overcooked.diychef.cfg`.
 ## Known Limits & Troubleshooting
 
 - **First-use cache build & manual cleanup**: The first time a DIY chef, hat, or thumbnail is used, the plugin parses/decodes assets and writes disk caches (followed by background LZ4HC compression). Old cache files from removed or renamed resources are not automatically pruned; delete `BepInEx/cache/DIYChefFastInit/` while the game is closed to reclaim space cleanly.
-- **Multiplayer hat sync requires matching versions**: Host and all clients must run the same mod version for hat synchronization (the hat sync packet format has no version negotiation header).
+- **Test branch** supports more than 255 DIY chefs. Steam lobby members match installed content, including disabled folders. Older and unmodified clients see the official fallback. Third-party managers may still reject repeated IDs.
 - **Sticky load failures**: If a DIY chef or hat fails to import or an unhandled grid error falls back to the native menu, fix the underlying file and restart the game to retry.
 - **Reporting issues**: Attach `BepInEx/LogOutput.log`. For performance or memory issues, temporarily enable `[Loading] Diagnostics = true` before reproducing.
 

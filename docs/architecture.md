@@ -4,6 +4,8 @@
 
 ## 1. 插件启动、元数据登记与 `prefer.txt` 热刷新
 
+安装目录由 ChefCatalog 独立枚举，偏好只决定个人菜单。每个目录的 LocalID 对应进程内追加列表下标。旧编号可省略或重复。SourceIndex 在后台读取模型、实际贴图和材质及身体模板，按部件名计算 SHA-256。磁盘索引只提供调度提示，命中仍需重新验证。
+
 ### 启动与补丁注册顺序（`DIYChefPlugin`）
 
 - 插件 GUID 为 `dev.gua.overcooked.diychef`（与上游 `OC2DIYChef` 及 Harmony ID 保持一致，配置文件沿用 `BepInEx/config/dev.gua.overcooked.diychef.cfg`）。
@@ -23,7 +25,7 @@
 
 - `Update()` 每 5 秒（`Time.realtimeSinceStartup`）读取 `<pluginDir>/prefer.txt`（兼容 `prefer.txt.txt`），通过 `(path, content)` 精确比对识别同尺寸同时间戳修改；文件被编辑器锁定时保留旧配置并在下个 5 秒重试。
 - 热刷新采用增量合并：保留已有 DIY 厨师 ID 与已缓存资源，仅新增未登记条目；更新完成后递增 `PreferenceRevision`，触发 `PlayerHatNetwork.Refresh()` 与 `ChefGridMenu.RefreshPreferences()`（仅失效默认帽发生变更的小图）。
-- **异常回滚边界**：热刷新失败时恢复 `preferredChefs`、`enableLobbySwitchChef`、`defaultChefID`、`initialChefID`、`initialDIYChefID` 并安排下次重试（已追加的 `diyChefs` 与 `defaultChefHead` 不会回滚）。
+- **异常回滚边界**：热刷新失败时恢复 `preferredChefs`、`enableLobbySwitchChef`、`defaultChefID`、`initialChefID`、`initialDIYChefID` 并安排下次重试。同时恢复替代名称、目录和资源登记，回收本次追加的对象。
 - **`LOBBYSWITCHCHEF=TRUE` 门禁（`SelectionPatches`）**：仅在 `ChefGridMenu.Active != null || ChefGridLobby.Blocking` 时暂停，**不检查 `GridEnabled`**；因此网格关闭期间该快捷键仍可在大厅工作。
 
 ---
@@ -109,15 +111,9 @@
 ### 每玩家帽子与联机协议（`PlayerHats` / `DIYChefNetwork` / `PlayerHatNetwork` / `OnlinePatch`）
 
 - 本地玩家按输入槽位 `Player<engagement>Split<split>` 在 `[PlayerHats]` 持久化帽子（默认 `@default` 遵循 `prefer.txt`），与共享 `ChefAvatarData` 解耦，允许同厨师戴不同帽子；`PlayerHatOwner` 挂在渲染实例上供主菜单、大厅与关卡内统一解析。
-- **自定义消息协议**：`OnlinePatch.MessageDeserialisePatch` 通过 `BitStreamReaderExtension.ReadByteAhead(8)` 预读消息类型并在 `NetworkMessageTracker` 中跳过统计：
-  - **类型 `67`（`DIYChefMessage`）**：保持与上游兼容；C→S 携带 `ChefAvatarMessage` + `8-bit diyChefID`，S→C 广播 `UsersChangedMessage` + 4 个 `8-bit userDIYChefID`。
-  - **类型 `68`（`PlayerHatMessage`）**：1-bit `ServerSnapshot` + 3-bit `count (0..4)` + 每用户 `ChefAvatarMessage` 及 3 个 8-bit 长度前缀 UTF-8 字符串（上限 255 字节）：`Hats`（槽位覆盖）、`ChefHats`（发送者当前厨师的 `prefer.txt` 解析帽）、`DefaultHats`（发送者联机替代官方厨师的 `prefer.txt` 解析帽）。**报文不含版本号，要求房主与全部客机使用相同版本**。
-- **远端帽子解析与回退不变量**：
-  - 房主原样缓存自身未安装的远端帽子名，确保转发给其他客机时不丢信息。
-  - 在收到某位远端玩家的首个类型 `68` 报文前（或对方未安装本模组时），暂以本机 `prefer.txt` 解析；收到报文后完全以对方上报结果为准：
-    1. 若对方所选 DIY 厨师在本机缺失（`DefaultFallback = true`），渲染对方联机替代官方厨师并固定使用对方上报的 `DefaultHats`（**忽略其槽位覆盖**，防止原厨师帽子串到替代厨师上）。
-    2. 否则，若对方 `Hats` 覆盖不为 `@default` 且本机可用则使用 `Hats`；若缺失则优先回退到对方上报且本机可用的 `ChefHats`；若仍为空或本机缺失，返回 `""` 交由游戏恢复该模型的默认帽子状态（不套用观看者的 `prefer.txt`）。
-- **用户变更与断线清理（`UserSyncPatches`）**：断线或切离线时压缩 `userDIYChefID` 仅保留本地玩家；`ClientUserSystem.OnUsersChanged` 按 `(Machine, Engagement, Split)` 重映射 `userDIYChefID`（用标志位避免经 `DIYChefNetwork` 触发时重复重映射）。
+- SteamAppearance 随 Steam 房间 Open / Close 开始与结束。每 250 毫秒读取成员声明。外观编辑期间保留上次发布值，退出后等待连续输入稳定再发布包含所有本地槽位的快照。
+- 按 Steam 成员及 Machine、Engagement、Split 匹配。快照携带会话、单调修订、协议版本、资源格式版本、官方替代和厨师、帽子指纹。本机所有已安装资源都可匹配。缺厨师时忽略槽位覆盖并使用发送者的官方替代及其默认帽。只缺帽时回退到该厨师的默认帽，再回到游戏原生状态。
+- OnlinePatch 保留 67 与 68 的历史解析和统计跳过逻辑。两个类型均停止发送，接收后不写入选择。没有兼容声明时保留官方外观。离线时仅保留本地用户，重排按游戏用户身份迁移本地编号。
 
 ### ModelTest 粒子兼容（`ModelTestCompatibility`）
 

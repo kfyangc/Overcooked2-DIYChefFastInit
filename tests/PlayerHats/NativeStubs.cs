@@ -92,6 +92,8 @@ namespace Team17.Online
     {
         public enum MachineID { One = 1, Two, Three, Four }
         public enum SplitStatus { Whole, SplitPadMain, SplitPadGuest }
+        public Platform PlatformID;
+        public uint SelectedChefAvatar = 1;
         public bool IsLocal;
         public MachineID Machine;
         public EngagementSlot Engagement;
@@ -133,6 +135,7 @@ namespace OC2DIYChef
 {
     public sealed class ResourceCache
     {
+        internal AppearanceSource Source;
         public bool Failed(ChefMeshReplacer.ChefModelType type) { return false; }
     }
     public sealed class HatData
@@ -158,6 +161,7 @@ namespace OC2DIYChef
     }
     public sealed class DIYChefAvatarData
     {
+        public ResourceCache Resources = new ResourceCache();
         public int LocalID = -1;
         public string HeadName = "";
     }
@@ -168,6 +172,8 @@ namespace OC2DIYChef
         public static readonly List<DIYChefAvatarData> diyChefs = new List<DIYChefAvatarData>();
         public static int[] userDIYChefID = { -1, -1, -1, -1 };
         public static string defaultChefHead = "";
+        internal static ChefCatalog Catalog = new ChefCatalog();
+        internal static SourceIndex Index = new SourceIndex();
         public static Client localClient;
         public static Server localServer;
     }

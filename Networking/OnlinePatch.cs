@@ -28,13 +28,8 @@ namespace OC2DIYChef
 
         public static bool MailboxOnMessageReceivedPrefix(MessageType type, Serialisable message)
         {
-            if (type == PlayerHatNetwork.Type)
-            {
-                PlayerHatNetwork.Receive((PlayerHatMessage)message);
-                return false;
-            }
-            // Consume legacy bytes without applying foreign IDs to the local catalog.
-            return type != DIYChefCustomisation.diyChefMessageType;
+            // Consume both legacy payloads without changing the local catalog or peer hats.
+            return type != PlayerHatNetwork.Type && type != DIYChefCustomisation.diyChefMessageType;
         }
 
         public static void ClientMessengerOnClientStartedPostfix(Client client)

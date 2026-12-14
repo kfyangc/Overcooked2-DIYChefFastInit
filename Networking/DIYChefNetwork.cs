@@ -9,7 +9,7 @@ namespace OC2DIYChef
             PlayerHats.Remove(_user);
             for (int i = _idx; i < 3; i++) userDIYChefID[i] = userDIYChefID[i + 1];
             userDIYChefID[3] = ChefIdentity.Official;
-            PlayerHatNetwork.Broadcast();
+            PlayerHatNetwork.Refresh();
         }
 
         public static void OnUserAdded(User _user)
@@ -21,7 +21,7 @@ namespace OC2DIYChef
                     userDIYChefID[i] = userDIYChefID[i - 1];
                 userDIYChefID[player] = ChefIdentity.Official;
             }
-            PlayerHatNetwork.Broadcast();
+            PlayerHatNetwork.Refresh();
         }
 
     }
