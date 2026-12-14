@@ -10,7 +10,7 @@ namespace OC2DIYChef
     public static partial class DIYChefCustomisation
     {
         static uint initialChefID = 127U;
-        static byte initialDIYChefID = 255;
+        static int initialDIYChefID = ChefIdentity.Official;
         // HeadName of defaultChefID, kept for hat resolution and network reporting.
         internal static string defaultChefHead = "";
         static readonly MethodInfo selectChefAvatar = AccessTools.Method("ClientMessenger:ChefAvatar");
@@ -20,7 +20,7 @@ namespace OC2DIYChef
         internal static void ConfigureChefDefaults(MetaGameProgress progress, bool hasPreferences)
         {
             defaultChefID = initialChefID = 127U;
-            initialDIYChefID = 255;
+            initialDIYChefID = ChefIdentity.Official;
             defaultChefHead = "";
             if (!hasPreferences) return;
 
@@ -49,7 +49,7 @@ namespace OC2DIYChef
                 var custom = diyChefs.Find(x => x.HeadName == pair.Key);
                 if (custom != null)
                 {
-                    initialDIYChefID = custom.id;
+                    initialDIYChefID = custom.LocalID;
                     return;
                 }
                 int id = Array.FindIndex(all, x => x.HeadName == pair.Key && unlocked.Contains(x));
@@ -74,10 +74,9 @@ namespace OC2DIYChef
                 var user = users._items[i];
                 if (!user.IsLocal || user.SelectedChefAvatar != 127U) continue;
                 // Install the custom choice before the ordinary avatar message can
-                // trigger a lobby refresh. Both IDs use the existing network paths.
+                // trigger a lobby refresh.
                 userDIYChefID[i] = initialDIYChefID;
                 selectChefAvatar.Invoke(null, new object[] { initialChefID, user });
-                SendClientDIYChefMessage(initialDIYChefID, user);
                 PlayerHatNetwork.Send(user);
             }
         }

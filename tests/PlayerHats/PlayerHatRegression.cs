@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BepInEx.Configuration;
 using BitStream;
 using OC2DIYChef;
@@ -110,7 +110,7 @@ static class PlayerHatRegression
         PlayerHats.Receive(remote, "None", "", "PeerOnlyHat");
         Check(PlayerHats.Resolve(defaultActor, "Chef_Snowman") == "",
             "a peer default hat missing locally shows the game default instead of the viewer's prefer.txt");
-        DIYChefCustomisation.userDIYChefID[1] = 255;
+        DIYChefCustomisation.userDIYChefID[1] = -1;
         PlayerHats.Bind(defaultActor, remote);
         PlayerHats.Receive(remote, "@default", "Santa", "");
         Check(PlayerHats.Resolve(defaultActor, "Chef_Fox") == "Santa",
@@ -131,7 +131,7 @@ static class PlayerHatRegression
             new System.Collections.Generic.KeyValuePair<string, string>("Chef_Snowman", "Santa") };
         Check(PlayerHats.Resolve(localFallback, "Chef_Snowman") == "Santa",
             "a locally missing selected chef falls back to the viewer's own default-chef preference, not the slot override");
-        DIYChefCustomisation.userDIYChefID[0] = 255;
+        DIYChefCustomisation.userDIYChefID[0] = -1;
         PlayerHats.Bind(localFallback, p1);
         DIYChefCustomisation.preferredChefs = new[] {
             new System.Collections.Generic.KeyValuePair<string, string>("Chef_Fox", "Fancy"),

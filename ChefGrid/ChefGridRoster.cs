@@ -10,7 +10,7 @@ namespace OC2DIYChef
     {
         internal ChefAvatarData Avatar;
         internal uint OfficialID;
-        internal byte CustomID = 255;
+        internal int CustomID = ChefIdentity.Official;
         internal string Hat;
         internal bool Locked;
         string label;
@@ -41,7 +41,7 @@ namespace OC2DIYChef
                 var custom = DIYChefCustomisation.diyChefs.Find(x => x.HeadName == pair.Key);
                 if (custom != null)
                     result.Add(new ChefGridEntry { Avatar = custom, OfficialID = DIYChefCustomisation.defaultChefID,
-                        CustomID = custom.id, Hat = pair.Value });
+                        CustomID = custom.LocalID, Hat = pair.Value });
                 else
                 {
                     int id = Array.FindIndex(all, x => x.HeadName == pair.Key);
@@ -60,15 +60,15 @@ namespace OC2DIYChef
         internal static int Find(List<ChefGridEntry> entries, int player)
         {
             var user = ClientUserSystem.m_Users._items[player];
-            byte custom = DIYChefCustomisation.userDIYChefID[player];
-            return entries.FindIndex(x => !x.Locked && (custom != 255 ? x.CustomID == custom :
-                x.CustomID == 255 && x.OfficialID == user.SelectedChefAvatar));
+            int custom = DIYChefCustomisation.userDIYChefID[player];
+            return entries.FindIndex(x => !x.Locked && (custom != ChefIdentity.Official ? x.CustomID == custom :
+                x.CustomID == ChefIdentity.Official && x.OfficialID == user.SelectedChefAvatar));
         }
 
         internal static int Find(List<ChefGridEntry> entries, ChefGridEntry previous)
         {
-            return entries.FindIndex(x => !x.Locked && (previous.CustomID != 255 ? x.CustomID == previous.CustomID :
-                x.CustomID == 255 && x.Avatar.HeadName == previous.Avatar.HeadName));
+            return entries.FindIndex(x => !x.Locked && (previous.CustomID != ChefIdentity.Official ? x.CustomID == previous.CustomID :
+                x.CustomID == ChefIdentity.Official && x.Avatar.HeadName == previous.Avatar.HeadName));
         }
 
         internal static List<ChefGridEntry> Refresh(List<ChefGridEntry> previous, ChefAvatarData[] all, ChefAvatarData[] unlocked)
@@ -107,7 +107,6 @@ namespace OC2DIYChef
             sendAvatar.Invoke(null, new object[] { entry.OfficialID, user });
             if (DIYChefCustomisation.Enabled && DIYChefCustomisation.localClient != null)
             {
-                DIYChefCustomisation.SendClientDIYChefMessage(entry.CustomID, user);
                 PlayerHatNetwork.Send(user);
             }
             if (ClientUserSystem.usersChanged != null) ClientUserSystem.usersChanged();

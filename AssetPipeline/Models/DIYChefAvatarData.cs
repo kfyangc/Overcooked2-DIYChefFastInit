@@ -16,7 +16,8 @@ namespace OC2DIYChef
 {
     public class DIYChefAvatarData : ChefAvatarData
     {
-        public byte id = 255;
+        public int LocalID { get; internal set; }
+        public byte? LegacyID { get; private set; }
         internal ChefAvatarData template;
         internal ResourceCache Resources;
         Dictionary<string, Texture2D> textureDict { get { return Resources.Textures; } }
@@ -65,10 +66,9 @@ namespace OC2DIYChef
             template = DIYChefCustomisation.defaultTemplate;
 
             var lines = File.ReadAllLines(path + "/INFO");
+            LegacyID = ChefIdentity.LegacyID(lines);
             foreach (var line in lines)
             {
-                if (line.StartsWith("ID=") && byte.TryParse(line.Substring(3), out byte id))
-                    this.id = id;
                 if (line.StartsWith("BODY="))
                 {
                     var bodyName = line.Substring(5);

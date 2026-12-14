@@ -7,6 +7,7 @@
     <OutputPath>bin/player-hats/</OutputPath>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Customisation/ChefIdentity.cs" />
     <Compile Include="PlayerHats/*.cs;../Customisation/PlayerHats.cs;../Customisation/PlayerHatTransaction.cs;../Networking/PlayerHatMessage.cs;../Networking/PlayerHatNetwork.cs" />
   </ItemGroup>
 </Project>

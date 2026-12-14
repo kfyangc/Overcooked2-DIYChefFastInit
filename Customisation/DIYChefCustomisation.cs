@@ -20,7 +20,7 @@ namespace OC2DIYChef
         public static uint defaultChefID = 127;
         public static List<DIYChefAvatarData> diyChefs = new List<DIYChefAvatarData>();
         public static List<HatData> diyHats = new List<HatData>();
-        public static byte[] userDIYChefID = Enumerable.Repeat((byte)255, 4).ToArray();
+        public static int[] userDIYChefID = Enumerable.Repeat(ChefIdentity.Official, 4).ToArray();
         public static bool enableLobbySwitchChef = false;
         public static ChefAvatarData defaultTemplate;
 
@@ -159,38 +159,24 @@ namespace OC2DIYChef
                     continue;
                 }
 
-                var lines = File.ReadAllLines(path + "/INFO");
-                byte id = 255;
-                foreach (var line in lines)
+                DIYChefAvatarData avatar;
+                try { avatar = DIYChefAvatarData.Create(pair.Key); }
+                catch (Exception ex)
                 {
-                    if (line.StartsWith("ID="))
-                        if (!byte.TryParse(line.Substring(3), out id)) id = 255;
+                    conflictMessage += pair.Key + ": " + ex.Message + "\n";
+                    DIYChefPlugin.Log("Registration failed " + path + ": " + ex);
+                    continue;
                 }
-                var conflictChef = diyChefs.Find(x => x.id == id);
-                if (id == 255)
-                    conflictMessage += I18n.Format(TextKey.DialogIdConflict, pair.Key, 255) + "\n";
-                else if (conflictChef != null)
-                    conflictMessage += I18n.Format(TextKey.DialogIdConflict, conflictChef.name, pair.Key) + "\n";
+                avatar.LocalID = diyChefs.Count;
+                diyChefs.Add(avatar);
+                if (!HatData.originalHats.Contains(pair.Value) && !diyHats.Any(x => x.HatName == "Hat_" + pair.Value))
+                {
+                    conflictMessage += I18n.Format(TextKey.DialogHatInvalid, pair.Value) + "\n";
+                    newPreferredChefs.Add(new KeyValuePair<string, string>(avatar.HeadName, ""));
+                }
                 else
                 {
-                    DIYChefAvatarData avatar;
-                    try { avatar = DIYChefAvatarData.Create(pair.Key); }
-                    catch (Exception ex)
-                    {
-                        conflictMessage += pair.Key + ": " + ex.Message + "\n";
-                        DIYChefPlugin.Log("Registration failed " + path + ": " + ex);
-                        continue;
-                    }
-                    diyChefs.Add(avatar);
-                    if (!HatData.originalHats.Contains(pair.Value) && !diyHats.Any(x => x.HatName == "Hat_" + pair.Value))
-                    {
-                        conflictMessage += I18n.Format(TextKey.DialogHatInvalid, pair.Value) + "\n";
-                        newPreferredChefs.Add(new KeyValuePair<string, string>(avatar.HeadName, ""));
-                    }
-                    else
-                    {
-                        newPreferredChefs.Add(new KeyValuePair<string, string>(avatar.HeadName, pair.Value));
-                    }
+                    newPreferredChefs.Add(new KeyValuePair<string, string>(avatar.HeadName, pair.Value));
                 }
             }
 
@@ -200,7 +186,7 @@ namespace OC2DIYChef
             yield break;
         }
 
-        public static void SwitchChef(int player, int step, out uint uAvatarID, out byte uDIYAvatarID)
+        public static void SwitchChef(int player, int step, out uint uAvatarID, out int uDIYAvatarID)
         {
             FastList<User> users = ClientUserSystem.m_Users;
             MetaGameProgress metaGameProgress = GameUtils.GetMetaGameProgress();
@@ -209,10 +195,10 @@ namespace OC2DIYChef
 
             int id = (int)users._items[player].SelectedChefAvatar;
             int id1 = userDIYChefID[player];
-            string headName = (diyChefs.Find(x => x.id == id1)?.HeadName) ?? allAvatars[id].HeadName;
+            string headName = (diyChefs.Find(x => x.LocalID == id1)?.HeadName) ?? allAvatars[id].HeadName;
             int newIndex = preferredChefs.FindIndex_Predicate(x => x.Key == headName);
             uAvatarID = defaultChefID;
-            uDIYAvatarID = 255;
+            uDIYAvatarID = ChefIdentity.Official;
             for (int attempts = 0; attempts < preferredChefs.Length; attempts++)
             {
                 newIndex = MathUtils.Wrap(newIndex + step, 0, preferredChefs.Length);
@@ -225,7 +211,7 @@ namespace OC2DIYChef
             int avatarID = allAvatars.FindIndex_Predicate(x => x.HeadName == preferredChefs[newIndex].Key);
             uAvatarID = avatarID < 0 ? defaultChefID : (uint)avatarID;
             var diyAvatar = diyChefs.Find(x => x.HeadName == preferredChefs[newIndex].Key);
-            uDIYAvatarID = diyAvatar == null ? (byte)255 : diyAvatar.id;
+            uDIYAvatarID = diyAvatar == null ? ChefIdentity.Official : diyAvatar.LocalID;
         }
 
         private static void ShowWarningDialog(string message)

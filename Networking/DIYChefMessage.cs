@@ -27,7 +27,7 @@ namespace OC2DIYChef
         {
             usersChangedMessage.Initialise(ServerUserSystem.m_Users);
             server2client = true;
-            Array.Copy(DIYChefCustomisation.userDIYChefID, userDIYChefID, 4);
+            for (int i = 0; i < userDIYChefID.Length; i++) userDIYChefID[i] = 255;
         }
 
         public void Serialise(BitStreamWriter writer)

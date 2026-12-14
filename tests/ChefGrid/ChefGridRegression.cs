@@ -93,7 +93,7 @@ static class ChefGridRegression
         var official = Chef("Chef_First");
         var locked = Chef("Chef_Locked");
         var fallback = Chef("Chef_Snowman");
-        var custom = new DIYChefAvatarData { HeadName = "Chef_Extra", id = 23 };
+        var custom = new DIYChefAvatarData { HeadName = "Chef_Extra", LocalID = 23 };
         var all = new[] { official, locked, fallback };
         var unlocked = new[] { official, fallback };
         GameUtils.Directory = new AvatarDirectoryData { Avatars = all };
@@ -108,7 +108,7 @@ static class ChefGridRegression
         Check(entries.Count == 3, "locked entry retained, missing entry excluded");
         Check(entries[0].Avatar == custom && entries[1].Avatar == locked && entries[2].Avatar == official, "preference order preserved");
         Check(entries[0].OfficialID == 2 && entries[0].CustomID == 23 && entries[0].Hat == "Fancy", "custom fallback and hat preserved");
-        Check(entries[2].OfficialID == 0 && entries[2].CustomID == 255, "official identity is directory index");
+        Check(entries[2].OfficialID == 0 && entries[2].CustomID == -1, "official identity is directory index");
         Check(entries[0].Label == "Extra", "chef label");
         Check(entries[1].Locked && !entries[0].Locked && !entries[2].Locked && entries[1].Label == "Locked", "locked status and label preserved");
         Check(ChefGridRoster.FirstSelectable(entries) == 0 && ChefGridRoster.FirstSelectable(new List<ChefGridEntry> { entries[1] }) == -1, "all-locked roster has no initial selection");
@@ -152,7 +152,7 @@ static class ChefGridRegression
         ClientUserSystem.usersChanged = delegate { events.Add("refresh:" + DIYChefCustomisation.userDIYChefID[0]); };
         Check(ChefGridRoster.Find(entries, 0) == 2, "initial official cursor");
         Check(ChefGridRoster.Select(entries[0], 0, view), "custom cell selects directly");
-        Check(events[0] == "avatar:2:custom:23" && events[1] == "custom:23" && events[2] == "refresh:23",
+        Check(events[0] == "avatar:2:custom:23" && events[1] == "refresh:23",
             "custom ID installed before official message and final display refresh");
         Check(local.SelectedChefAvatar == 2 && ChefGridRoster.Find(entries, 0) == 0,
             "explicit custom selection updates local identity without waiting for a server echo");
@@ -162,7 +162,7 @@ static class ChefGridRegression
         Check(!ChefGridRoster.Select(entries[1], 0, view) && events.Count == 0 && local.SelectedChefAvatar == 2 && DIYChefCustomisation.userDIYChefID[0] == 23, "locked selection sends no messages and preserves player state");
         Check(view.GetCurrentSelection().Character == fallback && view.Selection == 1, "locked selection leaves native view untouched");
         Check(ChefGridRoster.Select(entries[2], 0, view), "official cell selects directly");
-        Check(events[0] == "avatar:0:custom:255" && events[1] == "custom:255", "official selection clears custom ID first");
+        Check(events[0] == "avatar:0:custom:-1" && events[1] == "refresh:-1", "official selection clears custom ID first");
         Check(local.SelectedChefAvatar == 0 && ChefGridRoster.Find(entries, 0) == 2,
             "explicit official selection is immediately reflected in the local cursor");
         Check(view.GetCurrentSelection().Character == official && view.Selection == 0, "official state restored");
@@ -179,6 +179,27 @@ static class ChefGridRegression
         Check(entries.Count == 1 && entries[0].CustomID == 23, "custom-only roster retains one entry");
         Check(ChefGridRoster.Select(entries[0], 0, new FrontendChefCustomisation(new[] { official }, official)),
             "custom selection accepts fallback outside menu's unlocked array");
+        DIYChefCustomisation.diyChefs.Clear();
+        var large = new List<KeyValuePair<string, string>>();
+        for (int i = 0; i < 300; i++)
+        {
+            string name = "Chef_Test" + i;
+            var legacy = ChefIdentity.LegacyID(i % 2 == 0 ? new[] { "ID=42" } : new[] { "BODY=Chef_Test" });
+            Check(legacy == (i % 2 == 0 ? (byte?)42 : null), "duplicate or missing legacy metadata");
+            DIYChefCustomisation.diyChefs.Add(new DIYChefAvatarData { LocalID = i, HeadName = name });
+            large.Add(new KeyValuePair<string, string>(name, ""));
+        }
+        large.Add(new KeyValuePair<string, string>(official.HeadName, ""));
+        DIYChefCustomisation.preferredChefs = large.ToArray();
+        entries = ChefGridRoster.Build(all, unlocked);
+        foreach (int i in new[] { 0, 254, 255, 256, 299, 300 })
+            Check(ChefGridRoster.Select(entries[i], 0, view) && ChefGridRoster.Find(entries, 0) == i,
+                "full-width selection " + i);
+        ChefGridRoster.Select(entries[255], 0, view);
+        large.Reverse();
+        DIYChefCustomisation.preferredChefs = large.ToArray();
+        var expandedRoster = ChefGridRoster.Refresh(entries, all, unlocked);
+        Check(ChefGridRoster.Find(expandedRoster, 0) == 45 && expandedRoster[45] == entries[255], "ID 255 stable after reorder");
         DIYChefCustomisation.Enabled = false;
         entries = ChefGridRoster.Build(all, unlocked);
         Check(entries.Count == 2 && entries[0].Avatar == official && entries[1].Avatar == fallback,
@@ -225,7 +246,7 @@ namespace Team17.Online
 }
 
 class ChefAvatarData { public string HeadName; public UnityEngine.GameObject FrontendModelPrefab; }
-sealed class DIYChefAvatarData : ChefAvatarData { public byte id; }
+sealed class DIYChefAvatarData : ChefAvatarData { public int LocalID; }
 sealed class AvatarDirectoryData { public ChefAvatarData[] Avatars; public ChefColourData[] Colours; }
 static class GameUtils
 {
@@ -271,10 +292,9 @@ namespace OC2DIYChef
         public static bool Enabled = true;
         public static KeyValuePair<string, string>[] preferredChefs;
         public static readonly List<DIYChefAvatarData> diyChefs = new List<DIYChefAvatarData>();
-        public static byte[] userDIYChefID = { 255, 255, 255, 255 };
+        public static int[] userDIYChefID = { -1, -1, -1, -1 };
         public static uint defaultChefID;
         public static object localClient;
-        public static void SendClientDIYChefMessage(byte id, User user) { TestMessenger.Events.Add("custom:" + id); }
     }
     static class PlayerHatNetwork
     {

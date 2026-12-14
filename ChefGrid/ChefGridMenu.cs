@@ -1,4 +1,4 @@
-using BepInEx.Configuration;
+﻿using BepInEx.Configuration;
 using HarmonyLib;
 using System;
 using System.Collections.Generic;
@@ -631,7 +631,7 @@ namespace OC2DIYChef
                 ui.Status.enabled = detail == null;
                 ui.Status.text = I18n.Get(selected == null ? TextKey.GridNoAvailableChefs : cursor.Preview == null || cursor.Preview.Failed ? TextKey.GridPreviewFailed : TextKey.GridPreviewLoading);
                 ui.Name.text = selected == null ? "" : selected.Label;
-                ui.Kind.text = selected == null ? "" : I18n.Get(selected.CustomID == 255 ? TextKey.GridKindOriginal : TextKey.GridKindCustom);
+                ui.Kind.text = selected == null ? "" : I18n.Get(selected.CustomID == ChefIdentity.Official ? TextKey.GridKindOriginal : TextKey.GridKindCustom);
                 ui.Position.text = (cursor.Index + 1) + " / " + entries.Count;
                 string hat = PlayerHats.Get(ClientUserSystem.m_Users._items[cursor.Player]);
                 ui.Hat.text = selected == null ? "" : HatLabel(hat);

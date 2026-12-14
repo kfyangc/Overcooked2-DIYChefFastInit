@@ -175,8 +175,8 @@ namespace OC2DIYChef
             int player = ClientUserSystem.m_Users.FindIndex(x => x == user);
             if (player != -1)
             {
-                byte diyChefID = DIYChefCustomisation.userDIYChefID[player];
-                var diyChef = DIYChefCustomisation.diyChefs.Find(x => x.id == diyChefID);
+                int diyChefID = DIYChefCustomisation.userDIYChefID[player];
+                var diyChef = DIYChefCustomisation.diyChefs.Find(x => x.LocalID == diyChefID);
                 if (diyChef != null)
                 {
                     selectedChefData = new GameSession.SelectedChefData(diyChef, selectedChefData.Colour);
@@ -207,8 +207,8 @@ namespace OC2DIYChef
                 {
                     User user = ClientUserSystem.m_Users._items[i];
                     GameSession.SelectedChefData selectedChefData = user.SelectedChefData;
-                    byte diyChefID = DIYChefCustomisation.userDIYChefID[i];
-                    var diyChef = DIYChefCustomisation.diyChefs.Find(x => x.id == diyChefID);
+                    int diyChefID = DIYChefCustomisation.userDIYChefID[i];
+                    var diyChef = DIYChefCustomisation.diyChefs.Find(x => x.LocalID == diyChefID);
                     if (diyChef != null)
                     {
                         selectedChefData = new GameSession.SelectedChefData(diyChef, selectedChefData.Colour);
@@ -239,8 +239,8 @@ namespace OC2DIYChef
             if (player < 0 || player >= DIYChefCustomisation.userDIYChefID.Length) return true;
             var entity = EntitySerialisationRegistry.GetEntry(uEntityID);
             if (entity != null && entity.m_GameObject != null) PlayerHats.Bind(entity.m_GameObject, users._items[player]);
-            byte diyChefID = DIYChefCustomisation.userDIYChefID[player];
-            var diyChef = DIYChefCustomisation.diyChefs.Find(x => x.id == diyChefID);
+            int diyChefID = DIYChefCustomisation.userDIYChefID[player];
+            var diyChef = DIYChefCustomisation.diyChefs.Find(x => x.LocalID == diyChefID);
             if (diyChef != null)
             {
                 selectedChef = new GameSession.SelectedChefData(diyChef, selectedChef.Colour);

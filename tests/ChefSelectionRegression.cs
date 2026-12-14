@@ -26,9 +26,9 @@ static class ChefSelectionRegression
         ClientUserSystem.m_Users = new UserList(local, guest, remote);
 
         // Both directions between original and custom chefs, plus custom-to-custom.
-        foreach (var pair in new[] { new byte[] { 255, 23 }, new byte[] { 23, 255 }, new byte[] { 23, 48 } })
+        foreach (var pair in new[] { new int[] { -1, 23 }, new int[] { 23, -1 }, new int[] { 255, 512 } })
         {
-            DIYChefCustomisation.userDIYChefID = new byte[] { pair[0], 81, 15, 255 };
+            DIYChefCustomisation.userDIYChefID = new int[] { pair[0], 81, 15, -1 };
             ChefSelectionMenu.Capture(customiser);
             DIYChefCustomisation.userDIYChefID[0] = pair[1];
             DIYChefCustomisation.userDIYChefID[1] = 52;
@@ -46,10 +46,10 @@ static class ChefSelectionRegression
             ChefSelectionMenu.Release(menu);
         }
 
-        DIYChefCustomisation.userDIYChefID = new byte[] { 31, 72, 12, 255 };
+        DIYChefCustomisation.userDIYChefID = new int[] { 31, 72, 12, -1 };
         ChefSelectionMenu.Capture(customiser);
         ClientUserSystem.m_Users = new UserList(remote, guest, local, newcomer);
-        DIYChefCustomisation.userDIYChefID = new byte[] { 90, 99, 98, 97 };
+        DIYChefCustomisation.userDIYChefID = new int[] { 90, 99, 98, 97 };
         Check(ChefSelectionMenu.RestoreBeforeAvatars(customiser), "cancel after player order changes");
         Check(DIYChefCustomisation.userDIYChefID[0] == 90, "reordered remote user is not restored by old index");
         Check(DIYChefCustomisation.userDIYChefID[1] == 72, "split guest restored by input identity");
@@ -58,18 +58,18 @@ static class ChefSelectionRegression
 
         int notifications = 0;
         ClientUserSystem.usersChanged = delegate { notifications++; };
-        DIYChefCustomisation.Sent.Clear();
+        PlayerHatNetwork.Sent.Clear();
         DIYChefCustomisation.localClient = new object();
         ChefSelectionMenu.SynchronizeRestoredChoices();
-        Check(DIYChefCustomisation.Sent.Count == 3, "synchronization only includes current local users");
-        Check(DIYChefCustomisation.Sent[1] == 31 && notifications == 1, "restored IDs sent before display notification");
+        Check(PlayerHatNetwork.Sent.Count == 3, "synchronization only includes current local users");
+        Check(PlayerHatNetwork.Sent[1] == local && DIYChefCustomisation.userDIYChefID[2] == 31 && notifications == 1, "restored choices observed before display notification");
         DIYChefCustomisation.localClient = null;
         ChefSelectionMenu.SynchronizeRestoredChoices();
-        Check(notifications == 2 && DIYChefCustomisation.Sent.Count == 3, "display refresh works without a connected client");
+        Check(notifications == 2 && PlayerHatNetwork.Sent.Count == 3, "display refresh works without a connected client");
 
         // A/accept calls Hide, which discards the entry state without restoring it.
         ChefSelectionMenu.Release(menu);
-        byte accepted = DIYChefCustomisation.userDIYChefID[2] = 42;
+        int accepted = DIYChefCustomisation.userDIYChefID[2] = 42;
         Check(!ChefSelectionMenu.RestoreBeforeAvatars(customiser) &&
             DIYChefCustomisation.userDIYChefID[2] == accepted, "accept keeps preview and discards old snapshot");
         ChefSelectionMenu.Capture(customiser);
@@ -143,10 +143,8 @@ namespace OC2DIYChef
     static class DIYChefCustomisation
     {
         public static bool Enabled = true;
-        public static byte[] userDIYChefID;
+        public static int[] userDIYChefID;
         public static object localClient;
-        public static readonly List<byte> Sent = new List<byte>();
-        public static void SendClientDIYChefMessage(byte id, User user) { Sent.Add(id); }
     }
     static class PlayerHatNetwork
     {

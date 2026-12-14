@@ -158,7 +158,7 @@ namespace OC2DIYChef
     }
     public sealed class DIYChefAvatarData
     {
-        public byte id = 255;
+        public int LocalID = -1;
         public string HeadName = "";
     }
     public static class DIYChefCustomisation
@@ -166,7 +166,7 @@ namespace OC2DIYChef
         public static KeyValuePair<string, string>[] preferredChefs = { new KeyValuePair<string, string>("Chef_Fox", "Fancy") };
         public static readonly List<HatData> diyHats = new List<HatData>();
         public static readonly List<DIYChefAvatarData> diyChefs = new List<DIYChefAvatarData>();
-        public static byte[] userDIYChefID = { 255, 255, 255, 255 };
+        public static int[] userDIYChefID = { -1, -1, -1, -1 };
         public static string defaultChefHead = "";
         public static Client localClient;
         public static Server localServer;

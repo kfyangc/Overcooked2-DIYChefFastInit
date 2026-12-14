@@ -134,7 +134,7 @@ namespace OC2DIYChef
             int player = ClientUserSystem.m_Users.FindIndex(x => x == user);
             if (player >= 0 && player < DIYChefCustomisation.userDIYChefID.Length)
             {
-                var chef = DIYChefCustomisation.diyChefs.Find(x => x.id == DIYChefCustomisation.userDIYChefID[player]);
+                var chef = DIYChefCustomisation.diyChefs.Find(x => x.LocalID == DIYChefCustomisation.userDIYChefID[player]);
                 if (chef != null) return chef.HeadName;
             }
             var data = user.SelectedChefData;
@@ -146,8 +146,8 @@ namespace OC2DIYChef
         {
             int player = ClientUserSystem.m_Users.FindIndex(x => x == user);
             if (player < 0 || player >= DIYChefCustomisation.userDIYChefID.Length) return false;
-            byte id = DIYChefCustomisation.userDIYChefID[player];
-            return id != 255 && DIYChefCustomisation.diyChefs.Find(x => x.id == id) == null;
+            int id = DIYChefCustomisation.userDIYChefID[player];
+            return id != ChefIdentity.Official && DIYChefCustomisation.diyChefs.Find(x => x.LocalID == id) == null;
         }
 
         static string Prefer(string head)

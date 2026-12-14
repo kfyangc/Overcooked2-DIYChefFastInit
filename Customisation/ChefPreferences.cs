@@ -36,7 +36,7 @@ namespace OC2DIYChef
             var previous = preferredChefs;
             bool previousLobby = enableLobbySwitchChef;
             uint previousDefault = defaultChefID, previousInitial = initialChefID;
-            byte previousDIY = initialDIYChefID;
+            int previousDIY = initialDIYChefID;
             try
             {
                 ChefPreferenceDocument document;

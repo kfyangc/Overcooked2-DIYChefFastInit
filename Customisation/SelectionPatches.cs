@@ -47,14 +47,13 @@ namespace OC2DIYChef
             if (metaGameProgress == null) return;
             var unlockedAvatars = metaGameProgress.GetUnlockedAvatars();
             if (unlockedAvatars.Length == 0) return;
-            DIYChefCustomisation.SwitchChef(player, step, out uint uAvatarID, out byte uDIYAvatarID);
+            DIYChefCustomisation.SwitchChef(player, step, out uint uAvatarID, out int uDIYAvatarID);
 
             User user = users._items[player];
             var m_ChefAvatar = new ChefAvatarMessage();
             m_ChefAvatar.Initialise(uAvatarID, user.Machine, user.Engagement, user.Split);
             DIYChefCustomisation.localClient.SendMessageToServer(MessageType.ChefAvatar, m_ChefAvatar, true);
             DIYChefCustomisation.userDIYChefID[player] = uDIYAvatarID;
-            DIYChefCustomisation.SendClientDIYChefMessage(uDIYAvatarID, user);
             PlayerHatNetwork.Send(user);
             ClientUserSystem.usersChanged();
         }
@@ -126,11 +125,10 @@ namespace OC2DIYChef
                 var unlockedAvatars = __instance.get_m_unlockedAvatars();
                 if (unlockedAvatars.Length == 0) return;
 
-                DIYChefCustomisation.SwitchChef(player, step, out uint uAvatarID, out byte uDIYAvatarID);
+                DIYChefCustomisation.SwitchChef(player, step, out uint uAvatarID, out int uDIYAvatarID);
                 int newIndex = unlockedAvatars.FindIndex_Predicate(x => x == allAvatars[uAvatarID]);
                 __instance.set_m_chefSelection(newIndex - step);
                 DIYChefCustomisation.userDIYChefID[player] = uDIYAvatarID;
-                DIYChefCustomisation.SendClientDIYChefMessage(uDIYAvatarID, users._items[player]);
                 PlayerHatNetwork.Send(users._items[player]);
                 ClientUserSystem.usersChanged();
             }

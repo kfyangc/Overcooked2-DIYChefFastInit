@@ -6,6 +6,7 @@
     <OutputPath>bin/defaults/</OutputPath>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Customisation/ChefIdentity.cs" />
     <Compile Include="ChefDefaultsRegression.cs;../Infrastructure/I18n.cs;../Customisation/ChefDefaults.cs" />
   </ItemGroup>
 </Project>

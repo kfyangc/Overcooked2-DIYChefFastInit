@@ -33,11 +33,8 @@ namespace OC2DIYChef
                 PlayerHatNetwork.Receive((PlayerHatMessage)message);
                 return false;
             }
-            if (type != DIYChefCustomisation.diyChefMessageType)
-                return true;
-            DIYChefMessage diyChefMessage = (DIYChefMessage)message;
-            DIYChefCustomisation.OnMessageReceived(diyChefMessage);
-            return false;
+            // Consume legacy bytes without applying foreign IDs to the local catalog.
+            return type != DIYChefCustomisation.diyChefMessageType;
         }
 
         public static void ClientMessengerOnClientStartedPostfix(Client client)
