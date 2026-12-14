@@ -238,8 +238,18 @@ namespace OC2DIYChef
             int player = users.FindIndex(x => x.EntityID == uEntityID || x.Entity2ID == uEntityID);
             if (player < 0 || player >= DIYChefCustomisation.userDIYChefID.Length) return true;
             var entity = EntitySerialisationRegistry.GetEntry(uEntityID);
-            if (entity != null && entity.m_GameObject != null) PlayerHats.Bind(entity.m_GameObject, users._items[player]);
-            selectedChef = Appearance(player, users._items[player], selectedChef);
+            var user = users._items[player];
+            if (entity != null && entity.m_GameObject != null)
+            {
+                PlayerHats.Bind(entity.m_GameObject, user);
+                if (!user.IsLocal)
+                {
+                    // Native creation establishes all gameplay references before a late visual swap.
+                    LiveChefAppearance.Bind(entity.m_GameObject, user, uEntityID);
+                    return true;
+                }
+            }
+            selectedChef = Appearance(player, user, selectedChef);
             return true;
         }
 

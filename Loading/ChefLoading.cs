@@ -30,6 +30,11 @@ namespace OC2DIYChef
         static readonly Dictionary<ResourceCache, ChefMeshReplacer.ChefModelType> warmups =
             new Dictionary<ResourceCache, ChefMeshReplacer.ChefModelType>();
 
+        internal static void WarmGame(DIYChefAvatarData chef)
+        {
+            warmups[chef.Resources] = ChefMeshReplacer.ChefModelType.InGame;
+        }
+
         internal static void WarmDefault(DIYChefAvatarData chef)
         {
             if (chef != null) warmups[chef.Resources] = ChefMeshReplacer.ChefModelType.FrontEnd;
@@ -175,6 +180,11 @@ namespace OC2DIYChef
             if (resource == null)
             {
                 data = Resolve(data, request.Type);
+                return;
+            }
+            if (request.Type == ChefMeshReplacer.ChefModelType.InGame && replacer.GetComponent<LiveChefAppearance>() != null)
+            {
+                if (resource.Hat != null) RequestHat(resource.Hat);
                 return;
             }
             if (PackageStore.Enabled && pending.ContainsKey(replacer.GetInstanceID()))
