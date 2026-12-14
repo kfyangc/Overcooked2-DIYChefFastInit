@@ -3,6 +3,24 @@ using System.Globalization;
 
 namespace ChefSteamProbe
 {
+    internal enum Phase { Idle, Handshake, Moving, Waiting, Verified, Timeout, Corrupt, Failed }
+
+    // Separate directions so a simultaneous transfer cannot overwrite the other result.
+    internal sealed class Progress
+    {
+        internal Phase State;
+        internal int Bytes, Total, Step, Steps;
+        internal double Seconds;
+
+        internal void Reset(Phase phase, int total)
+        {
+            State = phase;
+            Total = total;
+            Bytes = Step = Steps = 0;
+            Seconds = 0;
+        }
+    }
+
     // Reliable, ordered channel. Both room nonces change on each transport open.
     internal sealed class Transfer
     {
@@ -17,6 +35,7 @@ namespace ChefSteamProbe
 
         readonly ulong local;
         internal readonly ulong Remote;
+        internal readonly Progress Outgoing = new Progress(), Incoming = new Progress();
         readonly Send send;
         readonly Action<string> log;
         readonly byte[] output = new byte[MaxPacket];
@@ -83,6 +102,8 @@ namespace ChefSteamProbe
                 Payload(output, count, id, offset, false);
             }
             if (send(output, count)) return true;
+            if (kind == Data || kind == Hello) Outgoing.State = Phase.Failed;
+            else if (kind == Done) Incoming.State = Phase.Failed;
             log("send-failed kind=" + kind + " id=" + id);
             return false;
         }
@@ -97,6 +118,7 @@ namespace ChefSteamProbe
             if (Sending) return;
             plan = full ? Full : Quick;
             index = 0;
+            Outgoing.Reset(Phase.Handshake, 0);
             tx = ++next;
             ready = false;
             sent = 0;
@@ -111,6 +133,7 @@ namespace ChefSteamProbe
         {
             if (Sending && now >= deadline)
             {
+                Outgoing.State = Phase.Timeout;
                 log("tx-timeout id=" + tx + " ready=" + ready + " sent=" + sent);
                 plan = null;
             }
@@ -122,6 +145,7 @@ namespace ChefSteamProbe
             }
             if (Receiving && now >= rxDeadline)
             {
+                Incoming.State = Phase.Timeout;
                 log("rx-timeout id=" + rx + " received=" + received);
                 expected = 0;
             }
@@ -133,6 +157,8 @@ namespace ChefSteamProbe
             if (count == 0) return;
             if (!Emit(Data, tx, plan[index] * 1024, sent)) { plan = null; return; }
             sent += count;
+            Outgoing.Bytes = sent;
+            if (sent == Outgoing.Total) Outgoing.State = Phase.Waiting;
             deadline = now + 20;
         }
 
@@ -141,6 +167,9 @@ namespace ChefSteamProbe
             sent = 0;
             tx = ++next;
             first = false;
+            Outgoing.Reset(Phase.Moving, plan[index] * 1024);
+            Outgoing.Step = index + 1;
+            Outgoing.Steps = plan.Length;
             started = now;
             deadline = now + 20;
             log("tx id=" + tx + " KiB=" + plan[index]);
@@ -167,19 +196,23 @@ namespace ChefSteamProbe
                     rx = id;
                     expected = size;
                     received = 0;
+                    Incoming.Reset(Phase.Moving, size);
                 }
                 if (id != rx || size != expected || offset != received) return;
                 if (!Payload(b, count, id, offset, true))
                 {
+                    Incoming.State = Phase.Corrupt;
                     log("corrupt id=" + id + " offset=" + offset);
                     expected = 0;
                     return;
                 }
                 if (offset == 0) Emit(First, id, size, 0);
                 received += count - Header;
+                Incoming.Bytes = received;
                 rxDeadline = now + 20;
                 if (received == expected)
                 {
+                    Incoming.State = Phase.Verified;
                     log("verified id=" + id + " KiB=" + (size / 1024));
                     expected = 0;
                     Emit(Done, id, size, 0);
@@ -203,6 +236,8 @@ namespace ChefSteamProbe
             if (kind == Done && first && sent == size)
             {
                 double elapsed = Math.Max(0.000001, now - started);
+                Outgoing.State = Phase.Verified;
+                Outgoing.Seconds = elapsed;
                 log("complete id=" + id + " KiB=" + plan[index] + " elapsedMs=" + Ms(elapsed) +
                     " KiBps=" + (plan[index] / elapsed).ToString("F1", CultureInfo.InvariantCulture));
                 if (++index == plan.Length) plan = null;

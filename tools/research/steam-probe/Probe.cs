@@ -11,9 +11,9 @@ using Transport = Team17.Online.SteamOnlineMultiplayerSessionTransportCoordinato
 
 namespace ChefSteamProbe
 {
-    [BepInPlugin(Id, "Chef Steam Probe", "0.1.0")]
+    [BepInPlugin(Id, "Chef Steam Probe", "0.1.1")]
     [BepInProcess("Overcooked2.exe")]
-    public sealed class Probe : BaseUnityPlugin
+    public sealed partial class Probe : BaseUnityPlugin
     {
         const string Id = "oc2.research.chefsteamprobe";
         const string Key = "oc2.chefprobe.v1";
@@ -41,7 +41,7 @@ namespace ChefSteamProbe
             instance = this;
             hooks = new Harmony(Id);
             hooks.PatchAll(typeof(Probe));
-            Logger.LogInfo("ready channel=" + Channel + " F8=256KiB F9=sweep F10=republish");
+            Logger.LogInfo("ready channel=" + Channel + " F7=panel F8=256KiB F9=sweep F10=republish");
         }
 
         [HarmonyPostfix, HarmonyPatch(typeof(Transport), "Open")]
@@ -80,6 +80,7 @@ namespace ChefSteamProbe
         void Begin(Transport transport, CSteamID room)
         {
             End();
+            panelFault = false;
             current = transport;
             lobby = room;
             nonce = BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 0) | 1UL;
@@ -95,6 +96,9 @@ namespace ChefSteamProbe
             if (current != null) Logger.LogInfo("room-close peers=" + peers.Count + " busy=" + wasBusy);
             current = null;
             peers.Clear();
+            revisions.Clear();
+            hostMs = 0;
+            nextPanel = 0;
             members.Clear();
             order.Clear();
             self = owner = 0;
@@ -106,6 +110,7 @@ namespace ChefSteamProbe
 
         void OnDestroy()
         {
+            if (panelFont != null) Destroy(panelFont);
             instance = null;
             End();
             if (hooks != null) hooks.UnpatchAll(Id);
@@ -124,6 +129,7 @@ namespace ChefSteamProbe
             self = SteamUser.GetSteamID().m_SteamID;
             owner = SteamMatchmaking.GetLobbyOwner(lobby).m_SteamID;
             members.Clear();
+            revisions.Clear();
             int count = SteamMatchmaking.GetNumLobbyMembers(lobby);
             for (int i = 0; i < count; ++i)
                 members.Add(SteamMatchmaking.GetLobbyMemberByIndex(lobby, i).m_SteamID);
@@ -163,6 +169,7 @@ namespace ChefSteamProbe
                 int rev;
                 if (!Int32.TryParse(value.Substring(17), out rev) || rev < 1) { map.Append("?"); continue; }
                 map.Append(Label(token)).Append(".").Append(rev);
+                revisions[id] = rev;
                 if (id == self) continue;
                 active.Add(id);
                 Transfer existing;
@@ -231,9 +238,10 @@ namespace ChefSteamProbe
                 try
                 {
                     var controller = GameUtils.RequestManager<MultiplayerController>();
-                    msg.Append(controller == null ? "NA" : F(controller.GetClientConnectionStats(true).m_fLatency * 1000));
+                    hostMs = controller == null ? 0 : controller.GetClientConnectionStats(true).m_fLatency * 1000;
+                    msg.Append(hostMs > 0 ? F(hostMs) : "NA");
                 }
-                catch (NullReferenceException) { msg.Append("NA"); }
+                catch (NullReferenceException) { hostMs = 0; msg.Append("NA"); }
             }
             foreach (var pair in peers)
             {
@@ -251,6 +259,7 @@ namespace ChefSteamProbe
 
         void Update()
         {
+            if (Input.GetKeyDown(KeyCode.F7)) { panelVisible = !panelVisible; nextPanel = 0; }
             if (current == null) return;
             try
             {
@@ -279,6 +288,7 @@ namespace ChefSteamProbe
             }
             catch (Exception ex)
             {
+                panelFault = true;
                 Logger.LogWarning("probe paused until next room: " + ex);
                 End();
             }

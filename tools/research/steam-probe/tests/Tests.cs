@@ -76,6 +76,9 @@ internal static class Tests
         foreach (var p in pairs)
         {
             Check(!p.A.Sending && !p.B.Receiving, "incomplete");
+            Check(p.A.Outgoing.State == Phase.Verified && p.A.Outgoing.Step == 6 &&
+                p.A.Outgoing.Total == 2048 * 1024 && p.A.Outgoing.Seconds > 0, "sweep status");
+            Check(p.B.Incoming.State == Phase.Verified && p.B.Incoming.Bytes == 2048 * 1024, "received status");
             Check(p.Forward.PayloadBytes == 3905 * 1024, "wrong total");
             Check(p.Forward.Events.Count(s => s.StartsWith("complete ")) == 6, "missing completion");
             Check(p.Back.Events.Count(s => s.StartsWith("verified ")) == 6, "missing verification");
@@ -102,8 +105,10 @@ internal static class Tests
         Check(!pair.B.Receiving, "accepted truncated chunk");
         packet[packet.Length - 1] ^= 1;
         pair.B.Receive(packet, packet.Length, 1.4);
+        Check(pair.B.Incoming.State == Phase.Corrupt, "corruption status");
         Check(pair.Back.Events.Any(s => s.StartsWith("corrupt")), "missed corruption");
         pair.A.Tick(22);
+        Check(pair.A.Outgoing.State == Phase.Timeout, "tx timeout status");
         Check(!pair.A.Sending && pair.Forward.Events.Any(s => s.StartsWith("tx-timeout")), "tx timeout");
         pair.A.Start(false, 23);
         pair.Step(23.1);
@@ -115,12 +120,35 @@ internal static class Tests
         pair.A.Tick(44);
         pair.Forward.Fail = true;
         pair.A.Start(true, 45);
-        Check(!pair.A.Sending, "send failure");
+        Check(!pair.A.Sending && pair.A.Outgoing.State == Phase.Failed, "send failure");
         Console.WriteLine("PASS discovery retry, stale nonce, truncation, corruption, timeouts, restart, send failure");
+    }
+
+    static void Status()
+    {
+        var pair = new Pair(765);
+        pair.A.Start(false, 0);
+        Check(pair.A.Outgoing.State == Phase.Handshake, "pending handshake");
+        pair.Step(0.1);
+        for (int i = 1; i <= 32; ++i)
+        {
+            pair.A.SendChunk(0.1 + i * 0.01);
+            Check(pair.A.Outgoing.Bytes == i * Transfer.Chunk, "sent progress");
+        }
+        Check(pair.A.Outgoing.State == Phase.Waiting, "100 percent must wait for ACK");
+        pair.Forward.Deliver(pair.B, 0.5);
+        Check(pair.B.Incoming.State == Phase.Verified && pair.A.Outgoing.State == Phase.Waiting, "directional verification");
+        pair.Back.Deliver(pair.A, 0.6);
+        Check(pair.A.Outgoing.State == Phase.Verified && pair.A.Outgoing.Seconds == 0.5, "confirmed status");
+        pair.A.Start(true, 0.7);
+        Check(pair.A.Outgoing.State == Phase.Handshake && pair.A.Outgoing.Bytes == 0 &&
+            pair.A.Outgoing.Seconds == 0, "stale result");
+        Console.WriteLine("PASS panel progress, final ACK, directional results and reset");
     }
 
     internal static void Main()
     {
+        Status();
         Sweep();
         Faults();
     }

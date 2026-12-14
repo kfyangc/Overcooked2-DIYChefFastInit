@@ -11,7 +11,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Probe.cs;Transfer.cs" />
+    <Compile Include="Probe.cs;Transfer.cs;Panel.cs;Infrastructure/I18n.cs" />
     <Reference Include="$(ManagedDir)/mscorlib.dll;$(ManagedDir)/System.dll;$(ManagedDir)/System.Core.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Assembly-CSharp.dll;$(ManagedDir)/Assembly-CSharp-firstpass.dll;$(ManagedDir)/UnityEngine*.dll" Private="false" />
     <Reference Include="$(GameDir)/BepInEx/core/0Harmony20.dll;$(GameDir)/BepInEx/core/BepInEx.dll" Private="false" />
