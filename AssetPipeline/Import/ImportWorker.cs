@@ -71,6 +71,7 @@ namespace OC2DIYChef
         }
 
         internal Func<Func<bool>, RawResources> ReadPackage = null;
+        internal bool OriginalFirst;
 
         internal ImportWorker(string path, bool hat, Predicate<string> allowsPart)
         { this.path = path; this.hat = hat; this.allowsPart = allowsPart; }
@@ -97,11 +98,17 @@ namespace OC2DIYChef
                     if (ReadPackage != null)
                     {
                         Stage = "decode package";
-                        result.Dispose();
-                        result = ReadPackage(delegate { return Cancelled; });
+                        var prepared = ReadPackage(delegate { return Cancelled; });
+                        if (prepared != null)
+                        {
+                            result.Dispose();
+                            result = prepared;
+                            CheckCancelled();
+                            Interlocked.Exchange(ref Data, result);
+                            return;
+                        }
+                        OriginalFirst = true;
                         CheckCancelled();
-                        Interlocked.Exchange(ref Data, result);
-                        return;
                     }
                     // Enumerate once and classify; do not rescan the directory per asset kind.
                     string[] files = Directory.GetFiles(path);

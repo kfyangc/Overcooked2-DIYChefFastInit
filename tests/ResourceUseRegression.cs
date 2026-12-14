@@ -63,7 +63,10 @@ static class ResourceUseRegression
         Check(privateKitchen.Destroyed && !sharedPollen.Destroyed, "all chefs can be destroyed while prefab material remains valid");
 
         var model = new GameObject();
-        var source = new Material("chef_material");
+        var original = new Texture2D();
+        var standard = new Texture2D();
+        var another = new Texture2D();
+        var source = new Material("chef_material") { Diffuse = original };
         ResourceCache.Owned.Add(source);
         var renderer = AddRenderer(model, source);
         var resource = new ResourceCache();
@@ -74,6 +77,17 @@ static class ResourceUseRegression
         Check(resource.References == 1 && resource.LastUsed == 10, "repeated tracking pins a resource only once");
         Check(ReferenceEquals(owned, renderer.sharedMaterials[0]), "repeated capture reuses an already private material");
 
+        var other = new GameObject();
+        var otherRenderer = AddRenderer(other, new Material("chef_material") { Diffuse = another });
+        ResourceUse.Attach(other, null);
+        ResourceUse.ReplaceDiffuse(source, original, standard);
+        ResourceUse.ReplaceLiveDiffuse(original, standard);
+        Check(owned.Diffuse == standard && source.Diffuse == standard, "current model and prefab adopt Q95");
+        Check(otherRenderer.sharedMaterials[0].Diffuse == another, "same name with another texture stays unchanged");
+        owned.Diffuse = another;
+        ResourceUse.ReplaceLiveDiffuse(original, standard);
+        Check(owned.Diffuse == another, "stale conversion cannot replace a newer binding");
+        Destroy(other);
         var addedByMod = new GameObject();
         model.Children.Add(addedByMod);
         var external = new Material("flower_blue_mat");
@@ -123,8 +137,13 @@ namespace UnityEngine
         public int DestroyCalls;
         public static void Destroy(Object value) { value.Destroyed = true; value.DestroyCalls++; }
     }
+    public sealed class Texture2D : Object { }
     public class Material : Object
     {
+        public Texture2D Diffuse;
+        public bool HasProperty(string name) { return name == "_DiffuseMap"; }
+        public Texture2D GetTexture(string name) { return Diffuse; }
+        public void SetTexture(string name, Texture2D texture) { Diffuse = texture; }
         public string name;
         public Material(string materialName) { name = materialName; }
     }
@@ -179,7 +198,7 @@ namespace UnityEngine
                 if (!instanced)
                 {
                     for (int i = 0; i < shared.Length; i++)
-                        if (shared[i] != null) shared[i] = new Material(shared[i].name + " (Instance)");
+                        if (shared[i] != null) shared[i] = new Material(shared[i].name + " (Instance)") { Diffuse = shared[i].Diffuse };
                     instanced = true;
                 }
                 return (Material[])shared.Clone();

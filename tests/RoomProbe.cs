@@ -127,6 +127,17 @@ namespace OC2DIYChef
         internal string PackageHash = null;
         internal int References = 0;
         internal AppearanceSource Source = null;
+        internal bool OriginalFirst = true, Imported = true;
+        internal int Uploaded;
+        internal string Name { get { return Path; } }
+        internal string Path { get { return Source.DirectoryPath; } }
+        internal bool IsHat { get { return Source.Hat != null; } }
+        internal void ReplaceOriginal(string key, CachedTexture texture)
+        {
+            if (texture.Width > 1024 || texture.Height > 1024 || texture.NativePixels == null)
+                throw new Exception("invalid prepared texture " + key);
+            Uploaded++;
+        }
     }
     sealed class DIYChefAvatarData
     {

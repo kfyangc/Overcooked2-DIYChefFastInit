@@ -311,6 +311,7 @@ namespace OC2DIYChef
                 catch (Exception ex) { DIYChefPlugin.Log("Apply failed " + request.Data.Character.HeadName + ": " + ex); }
                 finally { Applying = false; }
             }
+            TextureUpgrade.Update(active);
             Trim();
             Sample();
         }
@@ -380,6 +381,7 @@ namespace OC2DIYChef
 
         internal static void Shutdown()
         {
+            TextureUpgrade.Shutdown();
             AssetDiskCache.StopTextureCompression();
             pending.Clear(); requestedHats.Clear(); warmups.Clear(); CancelWork();
             ChefSelectionMenu.Clear();

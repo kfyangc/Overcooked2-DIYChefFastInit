@@ -51,6 +51,80 @@ namespace OC2DIYChef.Research
             }
         }
 
+        static void Foreground(AppearanceSource source, bool original)
+        {
+            var worker = new ImportWorker(source.DirectoryPath, source.Hat != null, source.Allows);
+            worker.ReadPackage = cancel => PackageStore.TryPrepared(source, cancel);
+            worker.Start();
+            try
+            {
+                var timer = Stopwatch.StartNew();
+                while (!worker.Completed)
+                {
+                    if (timer.ElapsedMilliseconds > 10000) throw new Exception("foreground blocked behind encoder");
+                    System.Threading.Thread.Sleep(1);
+                }
+                if (worker.Error != null) throw worker.Error;
+                if (worker.OriginalFirst != original || worker.Data.Textures.Count == 0)
+                    throw new Exception("wrong foreground path");
+                foreach (var input in worker.Data.Textures.Values)
+                    if (input.GenerateMips == original || !original && input.Cached.NativePixels == null)
+                        throw new Exception("wrong foreground texture");
+            }
+            finally { worker.Cancel(); }
+        }
+
+        static void CheckUpgrade(AppearanceSource source)
+        {
+            var stale = new ResourceCache { Source = source };
+            TextureUpgrade.Enqueue(stale);
+            TextureUpgrade.Update(null);
+            TextureUpgrade.Forget(stale);
+            var current = new ResourceCache { Source = source };
+            TextureUpgrade.Enqueue(current);
+            TextureUpgrade.Enqueue(current);
+            var timer = Stopwatch.StartNew();
+            while (source.PackageHash == null || current.OriginalFirst)
+            {
+                if (timer.ElapsedMilliseconds > 10000) throw new Exception("texture upgrade timeout");
+                int before = current.Uploaded;
+                TextureUpgrade.Update(current);
+                if (current.Uploaded != before) throw new Exception("upload during active construction");
+                TextureUpgrade.Update(null);
+                if (current.Uploaded > before + 1) throw new Exception("multiple uploads in one frame");
+                System.Threading.Thread.Sleep(1);
+            }
+            TextureUpgrade.Shutdown();
+            if (stale.Uploaded != 0 || current.Uploaded == 0 || NativePixelBuffer.AllocatedBytes != 0)
+                throw new Exception("stale upload or pixel leak");
+        }
+
+        static void FirstDisplay(AppearanceSource source)
+        {
+            string old = AssetDiskCache.Root;
+            string root = Path.Combine(old, "first-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                AssetDiskCache.Root = root;
+                Foreground(source, true);
+                if (source.PackageHash != null) throw new Exception("foreground performed encoding");
+                lock (source) Foreground(source, true);
+                CheckUpgrade(source);
+                Foreground(source, false);
+                File.WriteAllBytes(PackageStore.PathFor(source.PackageHash, false), new byte[0]);
+                Foreground(source, true);
+                using (PackageStore.Load(source, null)) { }
+                Foreground(source, false);
+                Console.WriteLine("PASS original first, encoder busy, cancelled upgrade, frame budget, warm Q95, corrupt cache recovery");
+            }
+            finally
+            {
+                source.PackageHash = null;
+                AssetDiskCache.Root = old;
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+        }
+
         static void Packages(string root, string output)
         {
             CheckFallback();
@@ -88,6 +162,7 @@ namespace OC2DIYChef.Research
                 }
                 if (sizes.Count == 1)
                 {
+                    FirstDisplay(source);
                     RoomProbe.Run(bytes, hash, source.Hash);
                     using (PackageStore.Load(source, null)) { }
                     if (source.PackageHash != hash) throw new Exception("published package mismatch");

@@ -41,51 +41,63 @@ namespace OC2DIYChef
             return AppearancePackage.Digest(bytes) == hash ? bytes : null;
         }
 
+        // A foreground import must never queue behind an encoder, including the
+        // one preparing a confirmed appearance for a room.
+        internal static RawResources TryPrepared(AppearanceSource source, Func<bool> cancelled)
+        {
+            if (!System.Threading.Monitor.TryEnter(source)) return null;
+            try { return LoadCore(source, cancelled, false); }
+            finally { System.Threading.Monitor.Exit(source); }
+        }
+
         // A source key is local. Only the digest of a complete validated package
         // may be advertised to other members.
         internal static RawResources Load(AppearanceSource source, Func<bool> cancelled)
         {
-            lock (source)
+            lock (source) return LoadCore(source, cancelled, true);
+        }
+
+        static RawResources LoadCore(AppearanceSource source, Func<bool> cancelled, bool create)
+        {
+            string key = source.Hash ?? source.Compute();
+            source.Hash = key;
+            string pointer = Path.Combine(Path.Combine(Root, "catalog"), FileKey(key) + ".ref");
+            byte[] bytes = null;
+            string hash = source.PackageHash;
+            try
             {
-                string key = source.Hash ?? source.Compute();
-                source.Hash = key;
-                string pointer = Path.Combine(Path.Combine(Root, "catalog"), FileKey(key) + ".ref");
-                byte[] bytes = null;
-                string hash = source.PackageHash;
-                try
-                {
-                    if (hash == null && File.Exists(pointer) && new FileInfo(pointer).Length == 32)
-                        hash = Convert.ToBase64String(File.ReadAllBytes(pointer));
-                    if (hash != null) bytes = Read(PathFor(hash, false), hash);
-                }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-                bool created = bytes == null;
+                if (hash == null && File.Exists(pointer) && new FileInfo(pointer).Length == 32)
+                    hash = Convert.ToBase64String(File.ReadAllBytes(pointer));
+                if (hash != null) bytes = Read(PathFor(hash, false), hash);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            bool created = bytes == null;
+            if (created)
+            {
+                if (!create) return null;
+                bytes = AppearancePackage.Encode(source, cancelled);
+                hash = AppearancePackage.Digest(bytes);
+            }
+            string body;
+            var result = AppearancePackage.Decode(bytes, hash, key, source.Hat, source.Allows, cancelled, out body);
+            try
+            {
+                if (body != (source.Body ?? "")) throw new FormatException("Package template mismatch");
                 if (created)
                 {
-                    bytes = AppearancePackage.Encode(source, cancelled);
-                    hash = AppearancePackage.Digest(bytes);
-                }
-                string body;
-                var result = AppearancePackage.Decode(bytes, hash, key, source.Hat, source.Allows, cancelled, out body);
-                try
-                {
-                    if (body != (source.Body ?? "")) throw new FormatException("Package template mismatch");
-                    if (created)
+                    try
                     {
-                        try
-                        {
-                            Write(PathFor(hash, false), bytes);
-                            Write(pointer, Convert.FromBase64String(hash));
-                        }
-                        catch (IOException) { return result; }
-                        catch (UnauthorizedAccessException) { return result; }
+                        Write(PathFor(hash, false), bytes);
+                        Write(pointer, Convert.FromBase64String(hash));
                     }
-                    source.PackageHash = hash;
-                    return result;
+                    catch (IOException) { return result; }
+                    catch (UnauthorizedAccessException) { return result; }
                 }
-                catch { result.Dispose(); throw; }
+                source.PackageHash = hash;
+                return result;
             }
+            catch { result.Dispose(); throw; }
         }
     }
 }
