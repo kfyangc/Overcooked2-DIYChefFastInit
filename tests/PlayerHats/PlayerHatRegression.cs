@@ -136,6 +136,7 @@ static class PlayerHatRegression
         snapshot.Slots.Add(new AppearanceSlot { Machine = (byte)remote.Machine, Engagement = (byte)remote.Engagement,
             Split = (byte)remote.Split, Official = 1, Chef = hash, SlotHat = hash, ChefHat = "None", DefaultHat = "Santa" });
         var room = new SteamOnlineMultiplayerSessionTransportCoordinator();
+        PackageStore.Enabled = true;
         SteamAppearance.Opened(room, new Steamworks.CSteamID(100), true);
         var members = Steamworks.SteamMatchmaking.Values;
         members[30] = snapshot.Encode();
@@ -151,6 +152,10 @@ static class PlayerHatRegression
             "preview stays private while receiving a missing peer appearance");
         PlayerHats.Bind(defaultActor, remote);
         Check(PlayerHats.Resolve(defaultActor, "Chef_Snowman") == "Santa", "sender fallback hat");
+        RoomPackages.Ready = 501;
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        Check(DIYChefCustomisation.userDIYChefID[1] == 501, "ready package refreshes without reselection");
         var installed = new DIYChefAvatarData { LocalID = 300, HeadName = "Renamed" };
         installed.Resources.Source = new AppearanceSource { Hash = hash };
         DIYChefCustomisation.diyChefs.Add(installed);
@@ -170,6 +175,10 @@ static class PlayerHatRegression
         Check(DIYChefCustomisation.userDIYChefID[1] == -1 && PlayerHats.Get(remote) == PlayerHats.Inherit,
             "absent declaration returns to official identity");
         SteamAppearance.End();
+        DIYChefCustomisation.diyHats.Add(new HatData { HatName = "Hat_Online", Downloaded = true });
+        PlayerHats.Set(p1, "巫师帽");
+        PlayerHats.Cycle(p1, 1);
+        Check(PlayerHats.Get(p1) == PlayerHats.Inherit, "downloaded hats stay out of personal choices");
         Check(DIYChefCustomisation.localClient.Last == null && DIYChefCustomisation.localServer.Last == null,
             "no legacy hat reports or snapshots sent");
         Console.WriteLine("PASS: " + checks + " player-hat persistence, transaction, resource and network checks.");

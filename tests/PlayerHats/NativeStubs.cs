@@ -140,6 +140,7 @@ namespace OC2DIYChef
     }
     public sealed class HatData
     {
+        public bool Downloaded;
         public string HatName;
         public UnityEngine.GameObject prefab;
         public ResourceCache Resources = new ResourceCache();

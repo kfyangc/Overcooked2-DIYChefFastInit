@@ -144,7 +144,11 @@ namespace OC2DIYChef
                 declarations.Add(pair.Key, refs);
                 Include(required, refs);
             }
-            cache.Pin(required.Keys);
+            var pins = new List<string>(required.Keys);
+            foreach (var resource in ResourceCache.All)
+                if (resource.PackageHash != null && (resource.References > 0 || ChefLoading.Wants(resource)))
+                    pins.Add(resource.PackageHash);
+            cache.Pin(pins);
             channel.Transfer.Room(members, required.Keys);
             foreach (string hash in new List<string>(jobs.Keys))
                 if (!required.ContainsKey(hash))
@@ -186,6 +190,30 @@ namespace OC2DIYChef
                 attempts[pair.Key] = now + 45;
                 channel.Transfer.Request(pair.Key, job.Reference.Owner, now);
             }
+        }
+
+        Job Verified(ulong owner, string source, bool hat)
+        {
+            Dictionary<string, PackageReference> map;
+            PackageReference entry;
+            Job job;
+            if (!declarations.TryGetValue(owner, out map) || !map.TryGetValue(source, out entry) ||
+                entry.Hat != hat || !jobs.TryGetValue(entry.Hash, out job) || job.Reference.Source != source ||
+                job.Reference.Hat != hat || job.Ready == null || !job.Checked || !job.Done || job.Cancelled)
+                return null;
+            return job;
+        }
+
+        internal int Chef(ulong owner, string source)
+        {
+            var job = Verified(owner, source, false);
+            return job == null ? ChefIdentity.Missing : RemoteModels.Chef(job.Reference, job.Body);
+        }
+
+        internal string Hat(ulong owner, string source)
+        {
+            var job = Verified(owner, source, true);
+            return job == null ? PlayerHats.Inherit : RemoteModels.Hat(job.Reference);
         }
 
         internal void Pump(double now) { channel.Pump(now, members.Keys); }

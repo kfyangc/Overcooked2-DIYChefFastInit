@@ -60,6 +60,9 @@ namespace OC2DIYChef
         internal RoomPackages(ulong session, int kib) { }
         internal void Poll(Steamworks.CSteamID lobby, AppearanceSnapshot local, Dictionary<ulong, PeerAppearance> peers, double now) { }
         internal void Pump(double now) { }
-        internal void Close() { }
+        internal static int Ready = ChefIdentity.Missing;
+        internal int Chef(ulong owner, string source) { return Ready; }
+        internal string Hat(ulong owner, string source) { return PlayerHats.Inherit; }
+        internal void Close() { Ready = ChefIdentity.Missing; }
     }
 }

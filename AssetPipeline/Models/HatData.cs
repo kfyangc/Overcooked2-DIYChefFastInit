@@ -19,6 +19,7 @@ namespace OC2DIYChef
         internal GameObject prefab;
         internal ResourceCache Resources;
         internal string sourceName;
+        internal bool Downloaded;
         public string HatName;
         public static readonly string[] originalHats = new string[] { "", "None", "Santa", "Fancy", "Baseballcap" };
         public const int hatLayer = 6;

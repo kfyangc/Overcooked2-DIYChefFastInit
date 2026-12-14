@@ -18,6 +18,8 @@ namespace OC2DIYChef
         internal readonly string Name, Path;
         internal readonly bool IsHat;
         internal AppearanceSource Source;
+        internal Func<Func<bool>, RawResources> ReadRemote;
+        internal string PackageHash;
         internal DIYChefAvatarData Chef;
         internal HatData Hat;
         internal int References;
@@ -68,7 +70,8 @@ namespace OC2DIYChef
                     Worker = new ImportWorker(Path, IsHat, DIYChefAvatarData.AllowsPart);
                     var worker = Worker;
                     var source = Source;
-                    if (PackageStore.Enabled && source != null)
+                    if (ReadRemote != null) worker.ReadPackage = ReadRemote;
+                    else if (PackageStore.Enabled && source != null)
                         worker.ReadPackage = cancelled => PackageStore.Load(source, cancelled);
                     worker.Start();
                     try

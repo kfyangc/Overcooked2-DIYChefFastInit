@@ -91,23 +91,23 @@ namespace OC2DIYChef
             return snapshot;
         }
 
-        static string IncomingHat(string value)
+        static string IncomingHat(ulong owner, string value)
         {
             if (value.Length != 44) return value;
             var hat = DIYChefCustomisation.diyHats.Find(x =>
                 x.Resources.Source != null && x.Resources.Source.Hash == value);
             if (hat != null) return hat.HatName.Substring(4);
             DIYChefCustomisation.Index.Prioritize(value);
-            return PlayerHats.Inherit;
+            return packages == null ? PlayerHats.Inherit : packages.Hat(owner, value);
         }
 
-        static int LocalChef(string hash)
+        static int LocalChef(ulong owner, string hash)
         {
             if (hash == "") return ChefIdentity.Official;
             foreach (var chef in DIYChefCustomisation.Catalog.Installed.Values)
                 if (chef.Resources.Source != null && chef.Resources.Source.Hash == hash) return chef.LocalID;
             DIYChefCustomisation.Index.Prioritize(hash);
-            return ChefIdentity.Missing;
+            return packages == null ? ChefIdentity.Missing : packages.Chef(owner, hash);
         }
 
         static AppearanceSlot Lookup(User user)
@@ -144,9 +144,10 @@ namespace OC2DIYChef
                     if (ConfirmedOfficial(user) != slot.Official) changed = true;
                     confirmed[key] = slot.Official;
                 }
-                int id = slot == null ? ChefIdentity.Official : LocalChef(slot.Chef);
+                ulong owner = slot == null ? 0 : user.PlatformID.m_steamId.m_SteamID;
+                int id = slot == null ? ChefIdentity.Official : LocalChef(owner, slot.Chef);
                 if (slot == null) PlayerHats.Remove(user);
-                else PlayerHats.Receive(user, IncomingHat(slot.SlotHat), IncomingHat(slot.ChefHat), IncomingHat(slot.DefaultHat));
+                else PlayerHats.Receive(user, IncomingHat(owner, slot.SlotHat), IncomingHat(owner, slot.ChefHat), IncomingHat(owner, slot.DefaultHat));
                 if (DIYChefCustomisation.userDIYChefID[i] == id) continue;
                 DIYChefCustomisation.userDIYChefID[i] = id;
                 changed = true;

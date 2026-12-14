@@ -119,7 +119,7 @@ namespace OC2DIYChef
             }
             foreach (var hat in diyHats)
             {
-                if (hat.sourceName == "Santa" || hat.sourceName == "Baseballcap") continue;
+                if (hat.Downloaded || hat.sourceName == "Santa" || hat.sourceName == "Baseballcap") continue;
                 var source = new AppearanceSource(hat.Resources.Path, null, hat.sourceName, null);
                 hat.Resources.Source = source;
                 sources.Insert(0, source);
@@ -138,7 +138,7 @@ namespace OC2DIYChef
             if (catalog.Installed.Count != 0) FixBodyMeshBug(progress);
             var warnings = new List<string>();
             preferredChefs = catalog.Resolve(preferredChefs, hat =>
-                HatData.originalHats.Contains(hat) || diyHats.Any(x => x.HatName == "Hat_" + hat), warnings.Add);
+                HatData.originalHats.Contains(hat) || diyHats.Any(x => !x.Downloaded && x.HatName == "Hat_" + hat), warnings.Add);
             if (warnings.Count != 0) ShowWarningDialog(string.Join("\n", warnings.ToArray()));
             Catalog = catalog;
         }

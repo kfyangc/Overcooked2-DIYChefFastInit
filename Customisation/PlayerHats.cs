@@ -103,6 +103,7 @@ namespace OC2DIYChef
             var result = new List<string> { Inherit, "None", "Fancy", "Santa", "Baseballcap" };
             foreach (var hat in DIYChefCustomisation.diyHats)
             {
+                if (hat.Downloaded) continue;
                 string name = hat.HatName.Substring(4);
                 if (!result.Contains(name)) result.Add(name);
             }
@@ -170,7 +171,7 @@ namespace OC2DIYChef
             PeerHats peer;
             if (!remote.TryGetValue(Key(user), out peer)) return "";
             string hat = defaultChef ? peer.Default : peer.Chef;
-            return hat != "" && Available(hat) ? hat : "";
+            return hat != "" && hat != Inherit && Available(hat) ? hat : "";
         }
 
         internal static string Resolve(GameObject actor, string head)

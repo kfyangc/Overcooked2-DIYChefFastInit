@@ -99,7 +99,7 @@ namespace OC2DIYChef
             return null;
         }
 
-        static bool Wants(ResourceCache resource)
+        internal static bool Wants(ResourceCache resource)
         {
             if (warmups.ContainsKey(resource)) return true;
             foreach (var hat in requestedHats) if (hat.Resources == resource) return true;

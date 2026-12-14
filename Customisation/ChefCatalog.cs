@@ -22,7 +22,7 @@ namespace OC2DIYChef
             var previous = new Dictionary<string, DIYChefAvatarData>(StringComparer.OrdinalIgnoreCase);
             foreach (var chef in registered)
             {
-                previous.Add(chef.DirectoryKey, chef);
+                if (chef.DirectoryKey != null) previous.Add(chef.DirectoryKey, chef);
                 used.Add(chef.HeadName);
             }
             if (!Directory.Exists(root)) return;
