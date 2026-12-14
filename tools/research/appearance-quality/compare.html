@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>厨师贴图画质对照</title>
+<style>
+body{margin:32px auto;padding:0 16px;max-width:1064px;background:#101b24;color:#e5f2f3;font:16px/1.6 system-ui,sans-serif}
+h1{font-size:28px;margin:0}p{color:#b4cbd3;margin:8px 0 20px}select,button{padding:8px;border-radius:6px;border:1px solid #648594;background:#1d3645;color:white;font:inherit;max-width:100%}
+nav{display:flex;gap:10px;flex-wrap:wrap}main{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+figure{margin:0;min-width:0}figcaption{margin:18px 0 10px;color:#74dfc1}
+img{width:100%;display:block;max-width:512px;background:var(--bg,#627a89);margin-bottom:12px}
+.zoom{width:50%;image-rendering:pixelated}small{color:#acbecb}
+</style>
+<h1>厨师贴图画质对照</h1>
+<p>左侧为原始贴图，右侧为候选方案。第一行按 512 像素上限展示整张贴图。第二行比较 1024 上限视图局部，第三行放大原生分辨率的细节。两行各自使用相同的裁剪位置。</p>
+<nav><select id="file" aria-label="样本"></select><select id="profile" aria-label="压缩方案"></select>
+<select id="background" aria-label="背景"><option value="#627a89">灰蓝底</option><option value="#fff">白底</option><option value="#000">黑底</option><option value="#d43933">红底</option></select></nav>
+<main>
+<figure><figcaption>原图参考</figcaption><img alt="参考全图"><img class="zoom" alt="参考局部"><img class="zoom" alt="原生局部"></figure>
+<figure><figcaption id="label"></figcaption><img alt="候选全图"><img class="zoom" alt="候选局部"><img class="zoom" alt="候选原生局部"></figure>
+</main>
+<small id="region"></small>
+<p>第二行位置由 512 上限 WebP Q95 的最差 32 × 32 区域决定。局部参考使用最长边不超过 1024 的视图。第三行选取仅缩放至 1024 上限后误差最大的区域。此页展示离线纹理对比，无法模拟游戏的 UV、光照和材质效果。</p>
+<script>
+const samples=/*DATA*/[];
+const pick=document.querySelector('#file'), mode=document.querySelector('#profile'), bg=document.querySelector('#background');
+samples.forEach((s,i)=>pick.add(new Option(s.name,i)));
+for(const k of Object.keys(samples[0].variants).slice(1)) mode.add(new Option(k.replace('rgba','仅缩放').replace('webp-','WebP Q').replace('avif-','AVIF Q'),k));
+mode.value='1024 webp-95';
+function update(){
+ const s=samples[+pick.value], urls=[...s.variants['0 rgba'],...s.variants[mode.value]];
+ document.querySelectorAll('img').forEach((img,i)=>img.src=urls[i]);
+ document.querySelector('#label').textContent=mode.selectedOptions[0].text;
+ document.querySelector('#region').textContent='局部左上角坐标 ('+s.x+', '+s.y+')';
+ document.body.style.setProperty('--bg',bg.value);
+}
+pick.onchange=mode.onchange=bg.onchange=update;
+update();
+</script>
+</html>
