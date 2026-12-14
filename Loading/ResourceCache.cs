@@ -67,6 +67,9 @@ namespace OC2DIYChef
                     while (Worker != null && !Worker.Completed) yield return null;
                     Worker = new ImportWorker(Path, IsHat, DIYChefAvatarData.AllowsPart);
                     var worker = Worker;
+                    var source = Source;
+                    if (PackageStore.Enabled && source != null)
+                        worker.ReadPackage = cancelled => PackageStore.Load(source, cancelled);
                     worker.Start();
                     try
                     {
@@ -107,13 +110,13 @@ namespace OC2DIYChef
                             {
                                 var cached = input.Cached;
                                 texture = Own(new Texture2D(cached.Width, cached.Height,
-                                    (TextureFormat)cached.Format, cached.MipCount > 1), 0);
+                                    (TextureFormat)cached.Format, input.GenerateMips || cached.MipCount > 1), 0);
                                 try
                                 {
                                     if (cached.NativePixels != null)
                                         texture.LoadRawTextureData(cached.NativePixels.Pointer, cached.NativePixels.Length);
                                     else texture.LoadRawTextureData(cached.Pixels);
-                                    texture.Apply(false, true);
+                                    texture.Apply(input.GenerateMips, true);
                                 }
                                 finally { cached.Dispose(); }
                             }
@@ -135,7 +138,7 @@ namespace OC2DIYChef
                             Textures.Add(key, texture);
                             raw.Textures.Remove(key);
                             DIYChefPlugin.Log("Texture " + Name + "/" + key + " source=" +
-                                (input.Cached != null ? input.Cached.Compressed ? "disk-lz4" : "disk-pixels" : "png") +
+                                (input.GenerateMips ? "package" : input.Cached != null ? input.Cached.Compressed ? "disk-lz4" : "disk-pixels" : "png") +
                                 " decodeUploadMs=" + upload.Elapsed.TotalMilliseconds.ToString("F2"));
                             yield return null;
                         }

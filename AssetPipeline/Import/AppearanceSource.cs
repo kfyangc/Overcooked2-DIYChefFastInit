@@ -11,8 +11,8 @@ namespace OC2DIYChef
     {
         internal const byte ResourceFormatVersion = 1;
         internal readonly string DirectoryPath, Body, Hat;
-        readonly Predicate<string> allows;
-        internal volatile string Hash, Error;
+        internal readonly Predicate<string> Allows;
+        internal volatile string Hash, Error, PackageHash;
         internal string Hint;
 
         internal AppearanceSource(string path, string body, string hat, Predicate<string> allowsPart)
@@ -20,7 +20,7 @@ namespace OC2DIYChef
             DirectoryPath = path;
             Body = body;
             Hat = hat;
-            allows = allowsPart;
+            Allows = allowsPart;
         }
 
         internal static string Resolve(Dictionary<string, string> files, string prefix, string part, string extension)
@@ -50,7 +50,7 @@ namespace OC2DIYChef
                 string part = Path.GetFileNameWithoutExtension(path);
                 string extension = Path.GetExtension(path).ToLowerInvariant();
                 files[part + extension] = path;
-                if (extension == ".obj" && (Hat == null ? allows(part) : part == Hat)) meshes.Add(part);
+                if (extension == ".obj" && (Hat == null ? Allows(part) : part == Hat)) meshes.Add(part);
             }
             if (meshes.Count == 0) throw new FormatException("No usable mesh");
             meshes.Sort(StringComparer.Ordinal);

@@ -37,6 +37,7 @@ namespace OC2DIYChef
     {
         internal string Source;
         internal byte[] Fingerprint, PNG;
+        internal bool GenerateMips = false;
         internal CachedTexture Cached;
     }
 
@@ -69,6 +70,8 @@ namespace OC2DIYChef
             return GetThreadTimes(GetCurrentThread(), out creation, out exit, out kernel, out user) ? kernel + user : -1;
         }
 
+        internal Func<Func<bool>, RawResources> ReadPackage = null;
+
         internal ImportWorker(string path, bool hat, Predicate<string> allowsPart)
         { this.path = path; this.hat = hat; this.allowsPart = allowsPart; }
         internal void Start() { new Thread(Read) { IsBackground = true, Name = "DIYChef import" }.Start(); }
@@ -91,6 +94,15 @@ namespace OC2DIYChef
             {
                 using (AssetHash.BeginBatch())
                 {
+                    if (ReadPackage != null)
+                    {
+                        Stage = "decode package";
+                        result.Dispose();
+                        result = ReadPackage(delegate { return Cancelled; });
+                        CheckCancelled();
+                        Interlocked.Exchange(ref Data, result);
+                        return;
+                    }
                     // Enumerate once and classify; do not rescan the directory per asset kind.
                     string[] files = Directory.GetFiles(path);
                     Files = files.Length;

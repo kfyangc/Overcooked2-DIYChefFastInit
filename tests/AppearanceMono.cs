@@ -54,6 +54,7 @@ namespace OC2DIYChef.Research
         static void Packages(string root, string output)
         {
             CheckFallback();
+            PackageStore.Enabled = true;
             var files = new List<string>();
             var sizes = new List<int>();
             var encodes = new List<double>();
@@ -87,6 +88,15 @@ namespace OC2DIYChef.Research
                 }
                 if (sizes.Count == 1)
                 {
+                    using (PackageStore.Load(source, null)) { }
+                    if (source.PackageHash != hash) throw new Exception("published package mismatch");
+                    var local = PackageStore.PathFor(hash, false);
+                    var stamp = File.GetLastWriteTimeUtc(local);
+                    using (PackageStore.Load(source, null)) { }
+                    if (stamp != File.GetLastWriteTimeUtc(local)) throw new Exception("hot load rewrote file");
+                    File.WriteAllBytes(local, new byte[0]);
+                    using (PackageStore.Load(source, null)) { }
+                    if (PackageStore.Read(local, hash) == null) throw new Exception("package not repaired");
                     bytes[0] ^= 1;
                     try { AppearancePackage.Decode(bytes, hash, source.Hash, hat, x => true, null, out body).Dispose();
                         throw new Exception("hash accepted"); }

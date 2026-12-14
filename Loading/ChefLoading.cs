@@ -61,6 +61,15 @@ namespace OC2DIYChef
                 "Cache parsed OBJ geometry, decoded textures and chef portraits on disk; changed source files rebuild automatically.").Value;
             AssetDiskCache.Root = Path.Combine(Paths.CachePath, "DIYChefFastInit");
             AssetDiskCache.Log = DIYChefPlugin.Log;
+            try
+            {
+                AppearanceCodec.Initialise(Path.Combine(AssetDiskCache.Root, "native"));
+                PackageStore.Enabled = true;
+            }
+            catch (Exception error)
+            {
+                DIYChefPlugin.Warn("Appearance codec unavailable, using local source files: " + error.Message);
+            }
             AssetHash.Warning = DIYChefPlugin.Log;
             using (var checksum = AssetHash.Create())
                 DIYChefPlugin.Log("Disk cache checksum backend=" + (checksum.IsNative ? "windows-native" : "managed"));
@@ -132,7 +141,14 @@ namespace OC2DIYChef
                 replacer.ChefModel == null || replacer.GetChefData() == null ||
                 replacer.GetComponent<UIPlayerMenuBehaviour>() != null) &&
                 replacer.GetComponent<ChefGridPortraitActor>() == null)
+            {
+                if (PackageStore.Enabled)
+                {
+                    request.Force = true;
+                    pending[id] = request;
+                }
                 return true;
+            }
             pending[id] = request;
             return false; // No original setter state is changed; old model keeps animating.
         }
@@ -158,6 +174,13 @@ namespace OC2DIYChef
             var resource = Needed(request);
             if (resource == null)
             {
+                data = Resolve(data, request.Type);
+                return;
+            }
+            if (PackageStore.Enabled && pending.ContainsKey(replacer.GetInstanceID()))
+            {
+                // The first native setter can initialize the view with the official template.
+                // Apply the pending custom model once the worker finishes.
                 data = Resolve(data, request.Type);
                 return;
             }

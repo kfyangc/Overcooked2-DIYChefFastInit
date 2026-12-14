@@ -188,8 +188,8 @@ namespace OC2DIYChef
                         Check(budget >= 0);
                         var texture = new CachedTexture { Width = w, Height = h, MipCount = 1,
                             Format = (int)UnityEngine.TextureFormat.RGBA32 };
-                        raw.Textures.Add("t_" + name, new RawTexture { Cached = texture });
-                        texture.NativePixels = AppearanceCodec.Pixels(reader.ReadBytes(length), w, h);
+                        raw.Textures.Add("t_" + name, new RawTexture { Cached = texture, GenerateMips = true });
+                        texture.NativePixels = AppearanceCodec.Pixels(reader.ReadBytes(length), w, h, true);
                     }
                     Check(stream.Position == stream.Length);
                     foreach (string part in raw.Meshes.Keys)
