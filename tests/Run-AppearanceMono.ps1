@@ -1,7 +1,9 @@
-param([Parameter(Mandatory=$true)][string]$Resources,
+param([switch]$Packages, [Parameter(Mandatory=$true)][string]$Resources,
     [string]$GameDir='D:/Games/Steam Games/steamapps/common/Overcooked! 2')
 $ErrorActionPreference = 'Stop'
 $previous = $env:CHEF_SAMPLES
+$previousMode = $env:CHEF_PACKAGES
+$env:CHEF_PACKAGES = if ($Packages) { "1" } else { "0" }
 $env:CHEF_SAMPLES = (Resolve-Path -LiteralPath $Resources).Path
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
@@ -17,4 +19,5 @@ try {
 } finally {
     Pop-Location
     $env:CHEF_SAMPLES = $previous
+    $env:CHEF_PACKAGES = $previousMode
 }

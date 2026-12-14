@@ -23,7 +23,7 @@ namespace OC2DIYChef
             allows = allowsPart;
         }
 
-        static string Resolve(Dictionary<string, string> files, string prefix, string part, string extension)
+        internal static string Resolve(Dictionary<string, string> files, string prefix, string part, string extension)
         {
             if (files.ContainsKey(prefix + part + extension)) return part;
             if (part.StartsWith("Body_", StringComparison.Ordinal) && files.ContainsKey(prefix + "Body" + extension))
@@ -42,9 +42,8 @@ namespace OC2DIYChef
             writer.Write(digest);
         }
 
-        internal string Compute()
+        internal List<string> Parts(Dictionary<string, string> files)
         {
-            var files = new Dictionary<string, string>(StringComparer.Ordinal);
             var meshes = new List<string>();
             foreach (string path in Directory.GetFiles(DirectoryPath))
             {
@@ -55,6 +54,13 @@ namespace OC2DIYChef
             }
             if (meshes.Count == 0) throw new FormatException("No usable mesh");
             meshes.Sort(StringComparer.Ordinal);
+            return meshes;
+        }
+
+        internal string Compute()
+        {
+            var files = new Dictionary<string, string>(StringComparer.Ordinal);
+            var meshes = Parts(files);
             var hashes = new Dictionary<string, byte[]>(StringComparer.Ordinal);
             using (AssetHash.BeginBatch())
             using (var bytes = new MemoryStream())

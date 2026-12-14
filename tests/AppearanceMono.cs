@@ -25,6 +25,90 @@ namespace OC2DIYChef.Research
                         throw new Exception("alpha or row order changed");
         }
 
+        static void CheckFallback()
+        {
+            var data = new ObjImporter.MeshData {
+                Vertices = new[] { new Vector3(0, 0, 0), new Vector3(1, 0, 0),
+                    new Vector3(0, 0.000001f, 0), new Vector3(0, 1, 0) },
+                Normals = new Vector3[4], UV = new Vector2[4], Triangles = new[] { 0, 1, 2 }
+            };
+            using (var stream = new MemoryStream())
+            {
+                var writer = new BinaryWriter(stream);
+                if (AppearanceMesh.Write(writer, data)) throw new Exception("degenerate quantization accepted");
+                stream.Position = 0;
+                int budget = 4096;
+                var decoded = AppearanceMesh.Read(new BinaryReader(stream), ref budget);
+                if (decoded.Vertices[2].y != data.Vertices[2].y) throw new Exception("lossy fallback");
+                data.Triangles[2] = 3;
+                if (!AppearanceMesh.Write(writer, data)) throw new Exception("safe mesh rejected");
+                data.Triangles[1] = -1;
+                try { AppearanceMesh.Write(writer, data); throw new Exception("negative index accepted"); }
+                catch (FormatException) { }
+                data.Vertices[1].y = float.NaN;
+                try { AppearanceMesh.Write(writer, data); throw new Exception("NaN accepted"); }
+                catch (FormatException) { }
+            }
+        }
+
+        static void Packages(string root, string output)
+        {
+            CheckFallback();
+            var files = new List<string>();
+            var sizes = new List<int>();
+            var encodes = new List<double>();
+            var decodes = new List<double>();
+            int hats = 0;
+            foreach (string path in Directory.GetDirectories(root))
+            {
+                if (File.Exists(Path.Combine(path, "INFO"))) files.Add(path);
+                if (Path.GetFileName(path) == "HATS") files.AddRange(Directory.GetDirectories(path));
+            }
+            files.Sort(StringComparer.Ordinal);
+            var lines = new List<string>();
+            foreach (string path in files)
+            {
+                string hat = File.Exists(Path.Combine(path, "INFO")) ? null : Path.GetFileName(path);
+                if (hat != null) hats++;
+                var source = new AppearanceSource(path, hat == null ? "Chef_Base" : null, hat, x => true);
+                source.Hash = source.Compute();
+                var watch = Stopwatch.StartNew();
+                var bytes = AppearancePackage.Encode(source, null);
+                encodes.Add(watch.Elapsed.TotalMilliseconds);
+                sizes.Add(bytes.Length);
+                string hash = AppearancePackage.Digest(bytes);
+                lines.Add(hash);
+                string body;
+                watch.Reset(); watch.Start();
+                using (var data = AppearancePackage.Decode(bytes, hash, source.Hash, hat, x => true, null, out body))
+                {
+                    decodes.Add(watch.Elapsed.TotalMilliseconds);
+                    if (body != (source.Body ?? "") || data.Meshes.Count == 0) throw new Exception("package mismatch");
+                }
+                if (sizes.Count == 1)
+                {
+                    bytes[0] ^= 1;
+                    try { AppearancePackage.Decode(bytes, hash, source.Hash, hat, x => true, null, out body).Dispose();
+                        throw new Exception("hash accepted"); }
+                    catch (FormatException) { }
+                    try { AppearancePackage.Decode(bytes, AppearancePackage.Digest(bytes), source.Hash, hat, x => true, null, out body).Dispose();
+                        throw new Exception("magic accepted"); }
+                    catch (FormatException) { }
+                    bytes[0] ^= 1;
+                    try { AppearancePackage.Decode(bytes, hash, source.Hash, hat, x => true, () => true, out body).Dispose();
+                        throw new Exception("cancel ignored"); }
+                    catch (OperationCanceledException) { }
+                }
+                if (NativePixelBuffer.AllocatedBytes != 0) throw new Exception("native leak in package");
+            }
+            sizes.Sort();
+            Report("package encode", encodes);
+            Report("package decode", decodes);
+            Console.WriteLine("packages=" + sizes.Count + " hats=" + hats + " medianBytes=" + sizes[sizes.Count/2] +
+                " maxBytes=" + sizes[sizes.Count-1] + " peakWorkingSet=" + ProcessMemory.Peak());
+            Console.WriteLine("digest=" + AppearancePackage.Digest(System.Text.Encoding.UTF8.GetBytes(string.Join("", lines.ToArray()))));
+        }
+
         public static void Run()
         {
             string root = Environment.GetEnvironmentVariable("CHEF_SAMPLES");
@@ -33,6 +117,7 @@ namespace OC2DIYChef.Research
             AssetHash.Warning = AssetDiskCache.Log = Console.WriteLine;
             AssetDiskCache.Root = output;
             AppearanceCodec.Initialise(output);
+            if (Environment.GetEnvironmentVariable("CHEF_PACKAGES") == "1") { Packages(root, output); return; }
             if (!Lz4Codec.Initialise(output, Console.WriteLine)) throw new Exception("LZ4 unavailable");
             AssetDiskCache.BackgroundCompressionEnabled = false;
             var read = new List<double>();
