@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Steamworks;
-using UnityEngine;
 
 namespace OC2DIYChef
 {
@@ -10,7 +9,7 @@ namespace OC2DIYChef
         const int Channel = 24176;
         readonly byte[] buffer = new byte[RoomTransfer.Packet];
         internal readonly RoomTransfer Transfer;
-        double next;
+        double next, previous;
         bool backedUp;
 
         internal SteamChannel(ulong session, int kib)
@@ -44,7 +43,8 @@ namespace OC2DIYChef
                         backedUp = true;
                 }
             }
-            Transfer.Tick(now, backedUp || Time.unscaledDeltaTime > 0.08f);
+            Transfer.Tick(now, backedUp || now - previous > 0.08);
+            previous = now;
         }
     }
 }

@@ -14,7 +14,7 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="AppearanceMono.cs;../AssetPipeline/Import/Appearance*.cs;../AssetPipeline/Import/PackageStore.cs;../Diagnostics/ProcessMemory.cs;../AssetPipeline/Native/AppearanceCodec.cs;../AssetPipeline/Native/Lz4Codec.cs;../AssetPipeline/Native/AssetHash.cs;../AssetPipeline/Native/NativePixelBuffer.cs;../AssetPipeline/Import/ObjImporter.cs;../AssetPipeline/Import/ImportWorker.cs;../AssetPipeline/Cache/*.cs" />
+    <Compile Include="AppearanceMono.cs;RoomProbe.cs;../Customisation/ChefIdentity.cs;../Networking/SteamChannel.cs;../Networking/RoomPackages.cs;../Networking/RoomTransfer.cs;../Networking/PackageReference.cs;../Networking/OnlineCache.cs;../Networking/AppearanceSnapshot.cs;../AssetPipeline/Import/Appearance*.cs;../AssetPipeline/Import/PackageStore.cs;../Diagnostics/ProcessMemory.cs;../AssetPipeline/Native/AppearanceCodec.cs;../AssetPipeline/Native/Lz4Codec.cs;../AssetPipeline/Native/AssetHash.cs;../AssetPipeline/Native/NativePixelBuffer.cs;../AssetPipeline/Import/ObjImporter.cs;../AssetPipeline/Import/ImportWorker.cs;../AssetPipeline/Cache/*.cs" />
     <EmbeddedResource Include="../lib/ChefCodec-x86.dll" LogicalName="OC2DIYChef.Native.ChefCodec.x86" />
     <EmbeddedResource Include="../lib/libwebp-1.6.0/COPYING" LogicalName="OC2DIYChef.WebP.LICENSE" />
     <EmbeddedResource Include="../lib/zstd-1.5.7/LICENSE" LogicalName="OC2DIYChef.Zstd.LICENSE" />

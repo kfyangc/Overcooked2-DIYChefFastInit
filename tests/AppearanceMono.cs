@@ -88,6 +88,7 @@ namespace OC2DIYChef.Research
                 }
                 if (sizes.Count == 1)
                 {
+                    RoomProbe.Run(bytes, hash, source.Hash);
                     using (PackageStore.Load(source, null)) { }
                     if (source.PackageHash != hash) throw new Exception("published package mismatch");
                     var local = PackageStore.PathFor(hash, false);

@@ -156,6 +156,8 @@ namespace OC2DIYChef
                 case Offer:
                     if (provider != 0 || hash != Pending || id != sequence || size < 1 || size > AppearancePackage.MaxSize) return;
                     if (!Emit(peer, Get, id, hash)) return;
+                    log("package=" + hash.Substring(0, 8) + " provider=" + (peer == origin ? "owner" : "peer") +
+                        " handshakeMs=" + ((now-started)*1000).ToString("F0") + " bytes=" + size);
                     provider = peer;
                     incoming = new byte[size];
                     deadline = now + 12;
@@ -177,6 +179,8 @@ namespace OC2DIYChef
                         Fail(now, "checksum");
                         return;
                     }
+                    log("package=" + hash.Substring(0, 8) + " verified bytes=" + size +
+                        " elapsedMs=" + ((now-started)*1000).ToString("F0"));
                     Emit(provider, Ack, sequence, Pending);
                     var result = incoming;
                     ResetDownload();

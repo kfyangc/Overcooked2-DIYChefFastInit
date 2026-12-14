@@ -1,11 +1,11 @@
 # DIYChefFastInit 回归测试
 
-本目录包含 19 个独立可执行的回归测试项目与 4 个运行脚本，均**直接编译当前生产源码**并配合隔离替身，不启动 *Overcooked! 2*，也不改写游戏目录。各项目中间产物输出在被忽略的 `tests/obj/` 下。
+本目录包含 20 个独立可执行的回归测试项目与 5 个运行脚本，均**直接编译当前生产源码**并配合隔离替身，不启动 *Overcooked! 2*，也不改写游戏目录。各项目中间产物输出在被忽略的 `tests/obj/` 下。
 
 ## 环境要求
 
 - **纯托管测试**：16 个 `.NET` 测试项目分别面向 `net10.0`（10 个）或 `net11.0`（6 个），需安装对应 .NET SDK（若本机仅安装 `.NET 11`，运行 `net10.0` 项目可附加 `-p:RollForward=Major`）。
-- **需要游戏程序集的项目**：`DiskCacheRegression`、`ObjImportRegression` 及 3 个 `net35` Mono 项目需本地存在 *Overcooked! 2*（可通过 `-p:GameDir="..."` 或 `OC2_GAME_DIR` 指定）。
+- **需要游戏程序集的项目**：`DiskCacheRegression`、`ObjImportRegression` 及 4 个 `net35` Mono 项目需本地存在 *Overcooked! 2*（可通过 `-p:GameDir="..."` 或 `OC2_GAME_DIR` 指定）。
 - **x86 Mono 脚本**：`Run-DiskCacheMonoRegression.ps1`、`Run-PlayerHatRegression.ps1`、`Run-PortraitCacheMonoRegression.ps1` 会调用 `%WINDIR%/Microsoft.NET/Framework/v4.0.30319/csc.exe` 编译 `tools/research/chef-cache-probe/MonoCacheHost.cs`，并在游戏自带 `Overcooked2_Data/Mono/EmbedRuntime/mono.dll` 中运行，且缓存相关项目需先执行 `./tools/Fetch-Lz4.ps1`。
 
 ## 运行方式
@@ -35,6 +35,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/Run-PlayerHatRegressio
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/Run-PortraitCacheMonoRegression.ps1
 ```
 
+### 外观包与传输
+
+执行 tools/Fetch-Lz4.ps1 和 tools/Build-ChefCodec.ps1 后运行 tests/Run-AppearanceMono.ps1 -Resources "<Resources 绝对路径>"。附加 -Packages 可测试整包及第三人转发。样本应包含至少一个厨师目录。房间测试使用真实编解码器、调度器与文件系统，Steam 收发和最后的 Unity 挂载使用替身。两次运行可对比相同输入的 digest。
+
 ### 离线预生成 OBJ 网格缓存
 
 ```powershell
@@ -45,6 +49,7 @@ dotnet run --project tests/DiskCacheRegression.csproj -c Release -- --warm "<插
 
 | 项目 | 目标框架 | 外部依赖 | 覆盖范围 |
 | --- | --- | --- | --- |
+| AppearanceMonoRegression.csproj | net35 | 游戏 Mono、LZ4、ChefCodec | WIC 缩放、WebP、Zstd、DHCF 热读、量化回退、整包及模拟第三人转发 |
 | AppearanceRegression.csproj | net10.0 | 无 | 指纹、索引损坏、四人快照、预览取消与断线重连 |
 | `ChefDefaultsRegression.csproj` | `net10.0` | 无 | `ChefDefaults`：官方/DIY 首位默认、联机替代顺序、`Chef_Snowman` 回退、纯 DIY 列表、未解锁过滤与初始同步派发 |
 | `ChefGridLoadingRegression.csproj` | `net11.0` | 无 | `ChefGridLoadingIndicator`：借用旋转图标与程序化回退环网格及旋转 |

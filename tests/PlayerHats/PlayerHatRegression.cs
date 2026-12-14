@@ -169,11 +169,30 @@ static class PlayerHatRegression
         Time.realtimeSinceStartup++;
         SteamAppearance.Tick();
         Check(AppearanceSnapshot.Decode(members[10]).Slots[0].SlotHat == "Santa", "publish after confirmation");
+        var splitPeer = new User { Machine = remote.Machine, Engagement = remote.Engagement,
+            Split = User.SplitStatus.SplitPadGuest };
+        ClientUserSystem.m_Users._items = new[] { p1, remote, splitPeer };
+        snapshot.Slots.Add(new AppearanceSlot { Machine = (byte)remote.Machine, Engagement = (byte)remote.Engagement,
+            Split = (byte)splitPeer.Split, Official = 1, Chef = hash, SlotHat = "Santa", ChefHat = "", DefaultHat = "" });
+        snapshot.Revision++;
+        members[20] = snapshot.Encode();
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        Check(DIYChefCustomisation.userDIYChefID[2] == 300 && PlayerHats.Get(splitPeer) == "Santa",
+            "guest without a Steam ID resolves through an unambiguous machine owner");
         members[20] = "";
         Time.realtimeSinceStartup++;
         SteamAppearance.Tick();
         Check(DIYChefCustomisation.userDIYChefID[1] == -1 && PlayerHats.Get(remote) == PlayerHats.Inherit,
             "absent declaration returns to official identity");
+        members[20] = snapshot.Encode();
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        Steamworks.SteamMatchmaking.Members = new ulong[0];
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        Check(DIYChefCustomisation.userDIYChefID[1] == -1 && DIYChefCustomisation.userDIYChefID[2] == -1,
+            "lobby membership loss drops peer state before transport shutdown");
         SteamAppearance.End();
         DIYChefCustomisation.diyHats.Add(new HatData { HatName = "Hat_Online", Downloaded = true });
         PlayerHats.Set(p1, "巫师帽");

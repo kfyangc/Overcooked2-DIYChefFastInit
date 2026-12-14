@@ -17,7 +17,8 @@ namespace OC2DIYChef
         static RoomPackages packages;
         internal static int UploadKiBps = 1024;
         static ulong session;
-        static double next;
+        static double next, pausedUntil;
+        static bool present;
         static readonly Dictionary<string, byte> confirmed = new Dictionary<string, byte>();
         static readonly Dictionary<ulong, PeerAppearance> peers = new Dictionary<ulong, PeerAppearance>();
 
@@ -31,7 +32,8 @@ namespace OC2DIYChef
             session = Math.Max(session + 1, (ulong)DateTime.UtcNow.Ticks);
             publisher = new AppearancePublisher(session);
             if (PackageStore.Enabled) packages = new RoomPackages(session, UploadKiBps);
-            next = 0;
+            next = pausedUntil = 0;
+            present = false;
         }
 
         [HarmonyPostfix, HarmonyPatch(typeof(Transport), "Close")]
@@ -110,11 +112,29 @@ namespace OC2DIYChef
             return packages == null ? ChefIdentity.Missing : packages.Chef(owner, hash);
         }
 
-        static AppearanceSlot Lookup(User user)
+        static ulong Member(User user)
         {
             var platform = user.PlatformID;
+            if (platform != null && platform.m_steamId.m_SteamID != 0) return platform.m_steamId.m_SteamID;
+            // Split guests can lack a separate platform account. Require an unambiguous machine owner.
+            ulong member = 0;
+            var users = ClientUserSystem.m_Users;
+            for (int i = 0; i < users.Count; i++)
+            {
+                var other = users._items[i];
+                if (other == null || other.IsLocal || other.Machine != user.Machine || other.PlatformID == null) continue;
+                ulong candidate = other.PlatformID.m_steamId.m_SteamID;
+                if (candidate == 0) continue;
+                if (member != 0 && member != candidate) return 0;
+                member = candidate;
+            }
+            return member;
+        }
+
+        static AppearanceSlot Lookup(User user, ulong owner)
+        {
             PeerAppearance peer;
-            if (platform == null || !peers.TryGetValue(platform.m_steamId.m_SteamID, out peer) || peer.Current == null)
+            if (owner == 0 || !peers.TryGetValue(owner, out peer) || peer.Current == null)
                 return null;
             return peer.Current.Slots.Find(slot => slot.Machine == (byte)user.Machine &&
                 slot.Engagement == (byte)user.Engagement && slot.Split == (byte)user.Split);
@@ -136,7 +156,8 @@ namespace OC2DIYChef
             {
                 var user = users._items[i];
                 if (user == null || user.IsLocal) continue;
-                var slot = Lookup(user);
+                ulong owner = Member(user);
+                var slot = Lookup(user, owner);
                 string key = PlayerHats.Key(user);
                 if (slot != null)
                 {
@@ -144,7 +165,6 @@ namespace OC2DIYChef
                     if (ConfirmedOfficial(user) != slot.Official) changed = true;
                     confirmed[key] = slot.Official;
                 }
-                ulong owner = slot == null ? 0 : user.PlatformID.m_steamId.m_SteamID;
                 int id = slot == null ? ChefIdentity.Official : LocalChef(owner, slot.Chef);
                 if (slot == null) PlayerHats.Remove(user);
                 else PlayerHats.Receive(user, IncomingHat(owner, slot.SlotHat), IncomingHat(owner, slot.ChefHat), IncomingHat(owner, slot.DefaultHat));
@@ -169,15 +189,33 @@ namespace OC2DIYChef
             try
             {
                 if (!SteamPlayerManager.Initialized) { End(); return; }
-                if (packages != null) packages.Pump(now);
-                if (now < next) return;
+                if (now < pausedUntil) return;
+                if (now < next)
+                {
+                    if (present && packages != null) packages.Pump(now);
+                    return;
+                }
                 next = now + 0.25;
                 ulong self = SteamUser.GetSteamID().m_SteamID;
                 var members = new HashSet<ulong>();
                 int count = SteamMatchmaking.GetNumLobbyMembers(lobby);
                 for (int i = 0; i < count; i++)
                     members.Add(SteamMatchmaking.GetLobbyMemberByIndex(lobby, i).m_SteamID);
-                if (self == 0 || !members.Remove(self)) return;
+                if (self == 0 || !members.Remove(self))
+                {
+                    if (present)
+                    {
+                        peers.Clear();
+                        if (packages != null) packages.Close();
+                        session = Math.Max(session + 1, (ulong)DateTime.UtcNow.Ticks);
+                        packages = PackageStore.Enabled ? new RoomPackages(session, UploadKiBps) : null;
+                        publisher = new AppearancePublisher(session);
+                        present = false;
+                        Apply();
+                    }
+                    return;
+                }
+                present = true;
 
                 bool editing = ChefGridMenu.Active != null || ChefGridLobby.Blocking || ChefSelectionMenu.Editing;
                 string value = publisher.Update(editing ? null : Capture(), editing, now);
@@ -189,12 +227,16 @@ namespace OC2DIYChef
                     if (!peers.TryGetValue(member, out peer)) peers.Add(member, peer = new PeerAppearance());
                     peer.Observe(SteamMatchmaking.GetLobbyMemberData(lobby, new CSteamID(member), Key));
                 }
-                if (packages != null) packages.Poll(lobby, publisher.Current, peers, now);
+                if (packages != null)
+                {
+                    packages.Poll(lobby, publisher.Current, peers, now);
+                    packages.Pump(now);
+                }
                 Apply();
             }
             catch (Exception error)
             {
-                next = now + 5;
+                pausedUntil = next = now + 5;
                 DIYChefPlugin.Warn("Steam appearance update failed: " + error.Message);
             }
         }

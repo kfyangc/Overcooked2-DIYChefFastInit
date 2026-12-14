@@ -341,7 +341,8 @@ namespace OC2DIYChef
             int chefs = ResourceCache.All.Count(x => !x.IsHat && x.Bytes != 0);
             long target = Math.Max(1, budget.Value) * 1024L * 1024L;
             int limit = Math.Max(1, count.Value);
-            foreach (var resource in ResourceCache.All.OrderBy(x => x.LastUsed))
+            if (total <= target && chefs <= limit) return;
+            foreach (var resource in ResourceCache.All.Where(x => x.Bytes != 0).OrderBy(x => x.LastUsed))
             {
                 if (total <= target && chefs <= limit) break;
                 if (resource.Bytes == 0 || resource.References != 0 || resource == active || Wants(resource)) continue;
