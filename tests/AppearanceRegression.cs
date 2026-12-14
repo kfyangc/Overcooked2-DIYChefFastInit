@@ -74,10 +74,56 @@ static class AppearanceRegression
         Console.WriteLine("PASS source manifests and index recovery");
     }
 
+    static void Snapshots()
+    {
+        string hash = Convert.ToBase64String(new byte[32]);
+        var snapshot = new AppearanceSnapshot();
+        for (byte i = 0; i < 4; i++)
+            snapshot.Slots.Add(new AppearanceSlot { Machine = 1, Engagement = (byte)(i / 2), Split = (byte)(i % 2),
+                Chef = hash, SlotHat = hash, ChefHat = hash, DefaultHat = hash, Official = 8 });
+        var publisher = new AppearancePublisher(10);
+        string first = publisher.Update(snapshot, false, 0);
+        Check(first.Length <= 768, "bounded four-player snapshot");
+        var peer = new PeerAppearance();
+        peer.Observe(first);
+        Check(peer.Current.Slots.Count == 4 && peer.Current.Slots[1].Key != peer.Current.Slots[0].Key,
+            "late join and split identity");
+        snapshot.Slots[1].SlotHat = "Santa";
+        Check(publisher.Update(snapshot, true, 1) == null, "preview blocked");
+        snapshot.Slots[1].SlotHat = hash;
+        Check(publisher.Update(snapshot, false, 2) == null, "cancel does not publish");
+        snapshot.Slots[1].SlotHat = "Santa";
+        Check(publisher.Update(snapshot, false, 3) == null, "defer quick switch");
+        snapshot.Slots[1].SlotHat = "None";
+        Check(publisher.Update(snapshot, false, 3.1) == null, "merge consecutive changes");
+        string second = publisher.Update(snapshot, false, 3.4);
+        peer.Observe(second);
+        peer.Observe(first);
+        Check(peer.Current.Revision == 2 && peer.Current.Slots[1].SlotHat == "None" &&
+            peer.Current.Slots[0].SlotHat == hash, "ignore stale revision, preserve independent hats");
+        string reconnect = new AppearancePublisher(11).Update(snapshot, false, 4);
+        peer.Observe(reconnect);
+        peer.Observe(second);
+        Check(peer.Current.Session == 11 && peer.Current.Revision == 1, "ignore previous session");
+        foreach (int i in new[] { 0, 1 })
+        {
+            var incompatible = Convert.FromBase64String(first);
+            incompatible[i]++;
+            peer.Observe(Convert.ToBase64String(incompatible));
+            Check(peer.Current == null, "version mismatch");
+        }
+        Check(AppearanceSnapshot.Decode(first.Substring(0, first.Length - 4)) == null &&
+            AppearanceSnapshot.Decode(first + "aaaa") == null && AppearanceSnapshot.Decode("???") == null,
+            "malformed snapshots rejected");
+        snapshot.Slots[0] = snapshot.Slots[1];
+        Check(AppearanceSnapshot.Decode(snapshot.Encode()) == null, "duplicate slots rejected");
+        Console.WriteLine("PASS snapshots, preview gating, revisions and reconnect, max sample " + first.Length);
+    }
+
     static void Main()
     {
         string root = Path.Combine(Path.GetTempPath(), "appearance-" + Guid.NewGuid().ToString("N"));
-        try { Sources(root); }
+        try { Sources(root); Snapshots(); }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 }

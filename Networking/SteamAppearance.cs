@@ -1,0 +1,169 @@
+using System;
+using System.Collections.Generic;
+using HarmonyLib;
+using Steamworks;
+using Team17.Online;
+using UnityEngine;
+using Transport = Team17.Online.SteamOnlineMultiplayerSessionTransportCoordinator;
+
+namespace OC2DIYChef
+{
+    internal static class SteamAppearance
+    {
+        const string Key = "oc2.diychef.appearance";
+        static Transport transport;
+        static CSteamID lobby;
+        static AppearancePublisher publisher;
+        static ulong session;
+        static double next;
+        static readonly Dictionary<ulong, PeerAppearance> peers = new Dictionary<ulong, PeerAppearance>();
+
+        [HarmonyPostfix, HarmonyPatch(typeof(Transport), "Open")]
+        static void Opened(Transport __instance, CSteamID lobbyId, bool __result)
+        {
+            if (!__result) return;
+            End();
+            transport = __instance;
+            lobby = lobbyId;
+            session = Math.Max(session + 1, (ulong)DateTime.UtcNow.Ticks);
+            publisher = new AppearancePublisher(session);
+            next = 0;
+        }
+
+        [HarmonyPostfix, HarmonyPatch(typeof(Transport), "Close")]
+        static void Closed(Transport __instance)
+        {
+            if (transport == __instance) End();
+        }
+
+        internal static void End()
+        {
+            transport = null;
+            publisher = null;
+            peers.Clear();
+            PlayerHats.ClearRemote();
+            var users = ClientUserSystem.m_Users;
+            for (int i = 0; users != null && i < users.Count && i < 4; i++)
+                if (users._items[i] != null && !users._items[i].IsLocal)
+                    DIYChefCustomisation.userDIYChefID[i] = ChefIdentity.Official;
+        }
+
+        static string OutgoingHat(string name)
+        {
+            if (Array.IndexOf(AppearanceSnapshot.Native, name) >= 0) return name;
+            var hat = DIYChefCustomisation.diyHats.Find(x => x.HatName == "Hat_" + name);
+            if (hat == null || hat.Resources.Source == null || hat.Resources.Source.Error != null) return "";
+            return hat.Resources.Source.Hash;
+        }
+
+        static AppearanceSnapshot Capture()
+        {
+            var snapshot = new AppearanceSnapshot();
+            var users = ClientUserSystem.m_Users;
+            for (int i = 0; i < users.Count && i < 4; i++)
+            {
+                var user = users._items[i];
+                if (user == null || !user.IsLocal || user.SelectedChefAvatar >= 127) continue;
+                var hats = PlayerHats.Compose(user);
+                var slot = new AppearanceSlot {
+                    Machine = (byte)user.Machine, Engagement = (byte)user.Engagement, Split = (byte)user.Split,
+                    Official = (byte)user.SelectedChefAvatar, Chef = "",
+                    SlotHat = OutgoingHat(hats.Slot), ChefHat = OutgoingHat(hats.Chef), DefaultHat = OutgoingHat(hats.Default)
+                };
+                int id = DIYChefCustomisation.userDIYChefID[i];
+                if (id >= 0 && id < DIYChefCustomisation.diyChefs.Count)
+                {
+                    var source = DIYChefCustomisation.diyChefs[id].Resources.Source;
+                    if (source != null && source.Error == null) slot.Chef = source.Hash;
+                }
+                // Never announce an unverified hash or a partially updated slot.
+                if (slot.Chef == null || slot.SlotHat == null || slot.ChefHat == null || slot.DefaultHat == null) return null;
+                snapshot.Slots.Add(slot);
+            }
+            return snapshot;
+        }
+
+        static string IncomingHat(string value)
+        {
+            if (value.Length != 44) return value;
+            var hat = DIYChefCustomisation.diyHats.Find(x =>
+                x.Resources.Source != null && x.Resources.Source.Hash == value);
+            if (hat != null) return hat.HatName.Substring(4);
+            DIYChefCustomisation.Index.Prioritize(value);
+            return PlayerHats.Inherit;
+        }
+
+        static int LocalChef(string hash)
+        {
+            if (hash == "") return ChefIdentity.Official;
+            foreach (var chef in DIYChefCustomisation.Catalog.Installed.Values)
+                if (chef.Resources.Source != null && chef.Resources.Source.Hash == hash) return chef.LocalID;
+            DIYChefCustomisation.Index.Prioritize(hash);
+            return ChefIdentity.Missing;
+        }
+
+        static AppearanceSlot Lookup(User user)
+        {
+            var platform = user.PlatformID;
+            PeerAppearance peer;
+            if (platform == null || !peers.TryGetValue(platform.m_steamId.m_SteamID, out peer) || peer.Current == null)
+                return null;
+            return peer.Current.Slots.Find(slot => slot.Machine == (byte)user.Machine &&
+                slot.Engagement == (byte)user.Engagement && slot.Split == (byte)user.Split);
+        }
+
+        static void Apply()
+        {
+            bool changed = false;
+            var users = ClientUserSystem.m_Users;
+            for (int i = 0; i < users.Count && i < 4; i++)
+            {
+                var user = users._items[i];
+                if (user == null || user.IsLocal) continue;
+                var slot = Lookup(user);
+                int id = slot == null ? ChefIdentity.Official : LocalChef(slot.Chef);
+                if (slot == null) PlayerHats.Remove(user);
+                else PlayerHats.Receive(user, IncomingHat(slot.SlotHat), IncomingHat(slot.ChefHat), IncomingHat(slot.DefaultHat));
+                if (DIYChefCustomisation.userDIYChefID[i] == id) continue;
+                DIYChefCustomisation.userDIYChefID[i] = id;
+                changed = true;
+            }
+            if (changed && ClientUserSystem.usersChanged != null) ClientUserSystem.usersChanged();
+        }
+
+        internal static void Tick()
+        {
+            if (publisher == null || DIYChefCustomisation.Index == null || ClientUserSystem.m_Users == null) return;
+            double now = Time.realtimeSinceStartup;
+            if (now < next) return;
+            next = now + 0.25;
+            try
+            {
+                if (!SteamPlayerManager.Initialized) { End(); return; }
+                ulong self = SteamUser.GetSteamID().m_SteamID;
+                var members = new HashSet<ulong>();
+                int count = SteamMatchmaking.GetNumLobbyMembers(lobby);
+                for (int i = 0; i < count; i++)
+                    members.Add(SteamMatchmaking.GetLobbyMemberByIndex(lobby, i).m_SteamID);
+                if (self == 0 || !members.Remove(self)) return;
+
+                bool editing = ChefGridMenu.Active != null || ChefGridLobby.Blocking || ChefSelectionMenu.Editing;
+                string value = publisher.Update(editing ? null : Capture(), editing, now);
+                if (value != null) SteamMatchmaking.SetLobbyMemberData(lobby, Key, value);
+                foreach (ulong old in new List<ulong>(peers.Keys)) if (!members.Contains(old)) peers.Remove(old);
+                foreach (ulong member in members)
+                {
+                    PeerAppearance peer;
+                    if (!peers.TryGetValue(member, out peer)) peers.Add(member, peer = new PeerAppearance());
+                    peer.Observe(SteamMatchmaking.GetLobbyMemberData(lobby, new CSteamID(member), Key));
+                }
+                Apply();
+            }
+            catch (Exception error)
+            {
+                next = now + 5;
+                DIYChefPlugin.Warn("Steam appearance update failed: " + error.Message);
+            }
+        }
+    }
+}

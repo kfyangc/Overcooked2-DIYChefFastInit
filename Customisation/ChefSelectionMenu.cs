@@ -13,6 +13,8 @@ namespace OC2DIYChef
         static readonly FieldInfo chefsField = AccessTools.Field(typeof(ChefCustomiser), "m_chefCustomisations");
         static readonly FieldInfo replacerField = AccessTools.Field(typeof(FrontendChefCustomisation), "m_chef");
 
+        internal static bool Editing { get { return snapshots.Count != 0; } }
+
         internal static void Capture(ChefCustomiser customiser)
         {
             if (!DIYChefCustomisation.Enabled) return;

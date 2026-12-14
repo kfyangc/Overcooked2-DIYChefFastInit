@@ -80,11 +80,17 @@ namespace OC2DIYChef
         {
             // Preserve unknown names for forwarding: the host may not own a hat
             // that two other clients have installed. Resolve handles local fallback.
-            remote[Key(machine, slot, split)] = new PeerHats { Slot = slotHat, Chef = chefHat, Default = defaultHat };
+            string key = Key(machine, slot, split);
+            PeerHats previous;
+            if (remote.TryGetValue(key, out previous) && previous.Slot == slotHat &&
+                previous.Chef == chefHat && previous.Default == defaultHat) return;
+            remote[key] = new PeerHats { Slot = slotHat, Chef = chefHat, Default = defaultHat };
             Invalidate();
         }
 
-        internal static void Remove(User user) { remote.Remove(Key(user)); }
+        internal static void Remove(User user) { if (remote.Remove(Key(user))) Invalidate(); }
+
+        internal static void ClearRemote() { remote.Clear(); Invalidate(); }
 
         internal static void Cycle(User user, int step)
         {

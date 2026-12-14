@@ -23,6 +23,7 @@
     <Reference Include="$(ManagedDir)/mscorlib.dll" Private="false" />
     <Reference Include="$(ManagedDir)/System.dll" Private="false" />
     <Reference Include="$(ManagedDir)/System.Core.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Assembly-CSharp-firstpass.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine*.dll" Private="false" />
     <Reference Include="$(GameDir)/BepInEx/core/0Harmony20.dll" Private="false" />

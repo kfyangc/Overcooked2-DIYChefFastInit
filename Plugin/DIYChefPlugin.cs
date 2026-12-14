@@ -1,4 +1,4 @@
-using BepInEx;
+﻿using BepInEx;
 using HarmonyLib;
 using System.Collections;
 
@@ -28,6 +28,7 @@ namespace OC2DIYChef
             patcher.PatchAll(typeof(ChefGridPlayerMenu));
             patcher.PatchAll(typeof(ChefGridWorldMap));
             OnlinePatch.Patch(patcher);
+            patcher.PatchAll(typeof(SteamAppearance));
             Patch.PatchInternal(patcher);
             foreach (var patched in patcher.GetPatchedMethods())
                 Log("Patched: " + patched.FullDescription());
@@ -41,6 +42,7 @@ namespace OC2DIYChef
         void Update()
         {
             DIYChefCustomisation.UpdatePreferences();
+            SteamAppearance.Tick();
             ChefLoading.Update();
             PlayerHats.Update();
         }
@@ -63,6 +65,7 @@ namespace OC2DIYChef
             ChefGridEngagementGuard.Shutdown();
             ChefGridPortraitCache.Shutdown();
             ModelTestCompatibility.Shutdown();
+            SteamAppearance.End();
             ChefLoading.Shutdown();
             PlayerHats.Shutdown();
         }
