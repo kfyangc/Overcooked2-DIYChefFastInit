@@ -24,6 +24,7 @@ namespace OC2DIYChef
 
         public static void DisconnectionHandlerGoOfflinePrefix()
         {
+            SteamAppearance.End();
             int[] newDIYChefID = Enumerable.Repeat(ChefIdentity.Official, 4).ToArray();
             int i1 = 0;
             FastList<User> clientUsers = ClientUserSystem.m_Users;

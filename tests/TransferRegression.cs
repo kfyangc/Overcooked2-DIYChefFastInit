@@ -125,9 +125,14 @@ static class TransferRegression
 
 namespace OC2DIYChef
 {
+    static class AssetDiskCache { internal static string Root = ""; }
+    sealed class RawResources : IDisposable { public void Dispose() { } }
     static class AppearancePackage
     {
         internal const int MaxSize = 8388608;
+        internal static byte[] Encode(AppearanceSource source, Func<bool> cancelled) { throw new NotSupportedException(); }
+        internal static RawResources Decode(byte[] bytes, string hash, string key, string hat, Predicate<string> allowed,
+            Func<bool> cancelled, out string body) { throw new NotSupportedException(); }
         internal static string Digest(byte[] data) { return Convert.ToBase64String(AssetHash.Compute(data)); }
     }
 }

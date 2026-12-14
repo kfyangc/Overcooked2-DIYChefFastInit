@@ -14,6 +14,8 @@ namespace OC2DIYChef
         public void Awake()
         {
             pluginInstance = this;
+            SteamAppearance.UploadKiBps = Config.Bind("Network", "MaxUploadKiBps", 1024,
+                "Shared appearance upload limit in KiB/s (32-8192).").Value;
             ChefLoading.Configure(Config);
             ChefGridMenu.Configure(Config);
             PlayerHats.Configure(Config);

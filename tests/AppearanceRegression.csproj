@@ -8,6 +8,6 @@
     <NoWarn>$(NoWarn);SYSLIB0021;CS0649</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="AppearanceRegression.cs;TransferRegression.cs;../Networking/RoomTransfer.cs;../Networking/AppearanceSnapshot.cs;../AssetPipeline/Native/AssetHash.cs;../AssetPipeline/Native/NativePixelBuffer.cs;../AssetPipeline/Import/AppearanceSource.cs" />
+    <Compile Include="AppearanceRegression.cs;TransferRegression.cs;../Networking/PackageReference.cs;../Networking/OnlineCache.cs;../AssetPipeline/Import/PackageStore.cs;../Networking/RoomTransfer.cs;../Networking/AppearanceSnapshot.cs;../AssetPipeline/Native/AssetHash.cs;../AssetPipeline/Native/NativePixelBuffer.cs;../AssetPipeline/Import/AppearanceSource.cs" />
   </ItemGroup>
 </Project>

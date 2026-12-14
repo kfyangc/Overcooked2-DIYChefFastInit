@@ -14,6 +14,8 @@ namespace OC2DIYChef
         static Transport transport;
         static CSteamID lobby;
         static AppearancePublisher publisher;
+        static RoomPackages packages;
+        internal static int UploadKiBps = 1024;
         static ulong session;
         static double next;
         static readonly Dictionary<string, byte> confirmed = new Dictionary<string, byte>();
@@ -28,6 +30,7 @@ namespace OC2DIYChef
             lobby = lobbyId;
             session = Math.Max(session + 1, (ulong)DateTime.UtcNow.Ticks);
             publisher = new AppearancePublisher(session);
+            if (PackageStore.Enabled) packages = new RoomPackages(session, UploadKiBps);
             next = 0;
         }
 
@@ -39,6 +42,9 @@ namespace OC2DIYChef
 
         internal static void End()
         {
+            if (publisher == null) return;
+            if (packages != null) packages.Close();
+            packages = null;
             transport = null;
             publisher = null;
             peers.Clear();
@@ -159,11 +165,12 @@ namespace OC2DIYChef
         {
             if (publisher == null || DIYChefCustomisation.Index == null || ClientUserSystem.m_Users == null) return;
             double now = Time.realtimeSinceStartup;
-            if (now < next) return;
-            next = now + 0.25;
             try
             {
                 if (!SteamPlayerManager.Initialized) { End(); return; }
+                if (packages != null) packages.Pump(now);
+                if (now < next) return;
+                next = now + 0.25;
                 ulong self = SteamUser.GetSteamID().m_SteamID;
                 var members = new HashSet<ulong>();
                 int count = SteamMatchmaking.GetNumLobbyMembers(lobby);
@@ -181,6 +188,7 @@ namespace OC2DIYChef
                     if (!peers.TryGetValue(member, out peer)) peers.Add(member, peer = new PeerAppearance());
                     peer.Observe(SteamMatchmaking.GetLobbyMemberData(lobby, new CSteamID(member), Key));
                 }
+                if (packages != null) packages.Poll(lobby, publisher.Current, peers, now);
                 Apply();
             }
             catch (Exception error)

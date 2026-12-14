@@ -126,6 +126,7 @@ namespace OC2DIYChef
     {
         readonly ulong session;
         uint revision;
+        internal AppearanceSnapshot Current { get; private set; }
         string published, candidate;
         double due;
         internal AppearancePublisher(ulong session) { this.session = session; }
@@ -141,6 +142,7 @@ namespace OC2DIYChef
             if (now < due) return null;
             candidate = null;
             snapshot.Revision = ++revision;
+            Current = snapshot;
             return published = snapshot.Encode();
         }
     }

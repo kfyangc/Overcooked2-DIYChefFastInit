@@ -120,10 +120,37 @@ static class AppearanceRegression
         Console.WriteLine("PASS snapshots, preview gating, revisions and reconnect, max sample " + first.Length);
     }
 
+    static void Cache(string root)
+    {
+        byte[] a = {1,2,3}, b = {4,5,6}, c = {7,8,9};
+        string first = AppearancePackage.Digest(a), second = AppearancePackage.Digest(b), third = AppearancePackage.Digest(c);
+        var cache = new OnlineCache(root, 6);
+        Check(cache.Store(first, a) && cache.Store(second, b), "within budget");
+        cache = new OnlineCache(root, 6);
+        Check(cache.Read(first)[0] == 1, "restart reuse");
+        cache.Pin(new[] { first });
+        Check(cache.Store(third, c) && cache.Read(second) == null && cache.Read(first) != null, "evict idle, keep pinned");
+        cache.Pin(new[] { first, third });
+        Check(!cache.Store(second, b) && !cache.Store(first, b), "reject pressure and mismatched payload");
+        cache.Pin(new string[0]);
+        File.SetLastWriteTimeUtc(Path.Combine(root, "online", PackageStore.FileKey(third) + ".pkg"), DateTime.UtcNow.AddDays(-1));
+        Check(cache.Store(second, b) && cache.Read(third) == null, "least recently used");
+        var snapshot = new AppearanceSnapshot { Session = 42, Revision = 9 };
+        for (byte i = 0; i < 4; i++)
+            snapshot.Slots.Add(new AppearanceSlot { Engagement = i, Chef = first, SlotHat = second,
+                ChefHat = second, DefaultHat = second });
+        string links = PackageReference.Encode(snapshot, hash => hash == first ? third : second);
+        Check(links.Length <= 700 && PackageReference.Decode(12, snapshot, links)[first].Hash == third,
+            "package hash bound to original member snapshot");
+        snapshot.Revision++;
+        Check(PackageReference.Decode(12, snapshot, links).Count == 0, "reject stale supplemental metadata");
+        Console.WriteLine("PASS online cache restart, quota, pins and package declarations");
+    }
+
     static void Main()
     {
         string root = Path.Combine(Path.GetTempPath(), "appearance-" + Guid.NewGuid().ToString("N"));
-        try { Sources(root); Snapshots(); TransferRegression.Run(); }
+        try { Sources(root); Snapshots(); TransferRegression.Run(); Cache(root); }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 }

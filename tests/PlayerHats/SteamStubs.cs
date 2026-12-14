@@ -51,3 +51,15 @@ namespace OC2DIYChef
         public Dictionary<string, DIYChefAvatarData> Installed = new Dictionary<string, DIYChefAvatarData>();
     }
 }
+
+namespace OC2DIYChef
+{
+    static class PackageStore { internal static bool Enabled = false; }
+    sealed class RoomPackages
+    {
+        internal RoomPackages(ulong session, int kib) { }
+        internal void Poll(Steamworks.CSteamID lobby, AppearanceSnapshot local, Dictionary<ulong, PeerAppearance> peers, double now) { }
+        internal void Pump(double now) { }
+        internal void Close() { }
+    }
+}
