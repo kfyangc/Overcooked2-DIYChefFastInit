@@ -123,7 +123,7 @@ static class AppearanceRegression
     static void Main()
     {
         string root = Path.Combine(Path.GetTempPath(), "appearance-" + Guid.NewGuid().ToString("N"));
-        try { Sources(root); Snapshots(); }
+        try { Sources(root); Snapshots(); TransferRegression.Run(); }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 }
