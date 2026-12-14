@@ -291,6 +291,7 @@ namespace OC2DIYChef
     public static partial class DIYChefCustomisation
     {
         static bool registered = true, enableLobbySwitchChef;
+        static void IndexInstalled() { }
         static ChefCatalog Catalog { get; set; }
         static readonly List<object> diyHats = new List<object>();
         static System.Collections.IEnumerator LoadAllDIYHat(bool refresh)

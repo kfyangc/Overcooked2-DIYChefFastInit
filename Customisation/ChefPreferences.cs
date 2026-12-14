@@ -67,6 +67,7 @@ namespace OC2DIYChef
                 return;
             }
             PreferenceRevision++;
+            IndexInstalled();
             PlayerHatNetwork.Refresh();
             DIYChefPlugin.Log("Reloaded prefer.txt entries=" + preferredChefs.Length);
         }

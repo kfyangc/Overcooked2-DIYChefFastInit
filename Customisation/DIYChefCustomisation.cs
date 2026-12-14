@@ -46,6 +46,7 @@ namespace OC2DIYChef
             ConfigureChefDefaults(metaGameProgress, hasPreferences);
             ChefLoading.WarmDefault(diyChefs.Find(chef => chef.LocalID == initialDIYChefID));
             registered = true;
+            IndexInstalled();
             DIYChefPlugin.Log("Register chefs=" + diyChefs.Count + " hats=" + diyHats.Count +
                 " elapsedMs=" + timer.Elapsed.TotalMilliseconds.ToString("F2") + " (metadata only)");
             if (subscribed) return;
@@ -56,6 +57,7 @@ namespace OC2DIYChef
 
         public static void Shutdown()
         {
+            if (Index != null) Index.Stop();
             if (!subscribed) return;
             ServerUserSystem.OnUserRemovedWithIndex -= OnUserRemoved;
             ServerUserSystem.OnUserAdded -= OnUserAdded;
@@ -100,6 +102,30 @@ namespace OC2DIYChef
                 boneWeights[256] = boneWeights[255];
                 mesh.boneWeights = boneWeights;
             }
+        }
+
+        internal static SourceIndex Index { get; private set; }
+
+        static void IndexInstalled()
+        {
+            if (Index != null) Index.Stop();
+            var sources = new List<AppearanceSource>();
+            foreach (var chef in Catalog.Installed.Values)
+            {
+                var source = new AppearanceSource(chef.Resources.Path, chef.template.HeadName, null, DIYChefAvatarData.AllowsPart);
+                chef.Resources.Source = source;
+                if (chef.LocalID == initialDIYChefID || Array.IndexOf(userDIYChefID, chef.LocalID) >= 0) sources.Insert(0, source);
+                else sources.Add(source);
+            }
+            foreach (var hat in diyHats)
+            {
+                if (hat.sourceName == "Santa" || hat.sourceName == "Baseballcap") continue;
+                var source = new AppearanceSource(hat.Resources.Path, null, hat.sourceName, null);
+                hat.Resources.Source = source;
+                sources.Insert(0, source);
+            }
+            Index = new SourceIndex(sources, AssetDiskCache.Root);
+            Index.Start();
         }
 
         internal static ChefCatalog Catalog { get; private set; }

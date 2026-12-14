@@ -17,6 +17,7 @@ namespace OC2DIYChef
         internal static ImportWorker Worker;
         internal readonly string Name, Path;
         internal readonly bool IsHat;
+        internal AppearanceSource Source;
         internal DIYChefAvatarData Chef;
         internal HatData Hat;
         internal int References;
