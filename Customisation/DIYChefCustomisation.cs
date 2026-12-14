@@ -42,10 +42,9 @@ namespace OC2DIYChef
             bool hasPreferences = preferredChefs.Length != 0;
             var hats = LoadAllDIYHat();
             while (hats.MoveNext()) { }
-            var chefs = LoadAllDIYChef(metaGameProgress);
-            while (chefs.MoveNext()) { }
+            LoadAllDIYChef(metaGameProgress);
             ConfigureChefDefaults(metaGameProgress, hasPreferences);
-            ChefLoading.WarmDefault(diyChefs.Find(chef => chef.HeadName == defaultChefHead));
+            ChefLoading.WarmDefault(diyChefs.Find(chef => chef.LocalID == initialDIYChefID));
             registered = true;
             DIYChefPlugin.Log("Register chefs=" + diyChefs.Count + " hats=" + diyHats.Count +
                 " elapsedMs=" + timer.Elapsed.TotalMilliseconds.ToString("F2") + " (metadata only)");
@@ -103,87 +102,19 @@ namespace OC2DIYChef
             }
         }
 
-        static IEnumerator LoadAllDIYChef(MetaGameProgress metaGameProgress, bool refresh = false)
+        internal static ChefCatalog Catalog { get; private set; }
+
+        static void LoadAllDIYChef(MetaGameProgress progress)
         {
-            var newPreferredChefs = new List<KeyValuePair<string, string>>();
-            // Keep metadata/IDs for removed choices: live actors, pending loads,
-            // cancellation snapshots and network peers may still reference them.
-            if (!refresh) diyChefs.Clear();
-            if (preferredChefs.Length == 0)
-                yield break;
-            string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            string conflictMessage = string.Empty;
-            FixBodyMeshBug(metaGameProgress);
-
-            foreach (var pair in preferredChefs)
-            {
-                if (metaGameProgress.AvatarDirectory.Avatars.Any(x => x.HeadName == pair.Key))
-                {
-                    if (!HatData.originalHats.Contains(pair.Value) && !diyHats.Any(x => x.HatName == "Hat_" + pair.Value))
-                    {
-                        conflictMessage += I18n.Format(TextKey.DialogHatInvalid, pair.Value) + "\n";
-                        newPreferredChefs.Add(new KeyValuePair<string, string>(pair.Key, ""));
-                    }
-                    else
-                    {
-                        newPreferredChefs.Add(pair);
-                    }
-                    continue;
-                }
-                string path = dir + "/Resources/" + pair.Key;
-                if (!Directory.Exists(path))
-                    continue;
-                if (!File.Exists(path + "/INFO"))
-                {
-                    conflictMessage += I18n.Format(TextKey.DialogMissingInfo, pair.Key) + "\n";
-                    continue;
-                }
-
-                if (!File.Exists(path + "/t_Head.png") || !File.Exists(path + "/m_Head.txt"))
-                {
-                    conflictMessage += I18n.Format(TextKey.DialogMissingTexture, pair.Key) + "\n";
-                    continue;
-                }
-
-                var existing = diyChefs.Find(x => string.Equals(x.Resources.Path, path, StringComparison.OrdinalIgnoreCase));
-                if (existing != null)
-                {
-                    string hat = pair.Value;
-                    if (!HatData.originalHats.Contains(hat) && !diyHats.Any(x => x.HatName == "Hat_" + hat))
-                    {
-                        conflictMessage += I18n.Format(TextKey.DialogHatInvalid, hat) + "\n";
-                        hat = "";
-                    }
-                    if (!newPreferredChefs.Any(x => x.Key == existing.HeadName))
-                        newPreferredChefs.Add(new KeyValuePair<string, string>(existing.HeadName, hat));
-                    continue;
-                }
-
-                DIYChefAvatarData avatar;
-                try { avatar = DIYChefAvatarData.Create(pair.Key); }
-                catch (Exception ex)
-                {
-                    conflictMessage += pair.Key + ": " + ex.Message + "\n";
-                    DIYChefPlugin.Log("Registration failed " + path + ": " + ex);
-                    continue;
-                }
-                avatar.LocalID = diyChefs.Count;
-                diyChefs.Add(avatar);
-                if (!HatData.originalHats.Contains(pair.Value) && !diyHats.Any(x => x.HatName == "Hat_" + pair.Value))
-                {
-                    conflictMessage += I18n.Format(TextKey.DialogHatInvalid, pair.Value) + "\n";
-                    newPreferredChefs.Add(new KeyValuePair<string, string>(avatar.HeadName, ""));
-                }
-                else
-                {
-                    newPreferredChefs.Add(new KeyValuePair<string, string>(avatar.HeadName, pair.Value));
-                }
-            }
-
-            if (conflictMessage != string.Empty)
-                ShowWarningDialog(conflictMessage.TrimEnd());
-            preferredChefs = newPreferredChefs.ToArray();
-            yield break;
+            string root = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "Resources");
+            var catalog = new ChefCatalog(root, progress.AvatarDirectory.Avatars.Select(x => x.HeadName),
+                diyChefs, DIYChefAvatarData.Create, DIYChefPlugin.Warn, registered);
+            if (catalog.Installed.Count != 0) FixBodyMeshBug(progress);
+            var warnings = new List<string>();
+            preferredChefs = catalog.Resolve(preferredChefs, hat =>
+                HatData.originalHats.Contains(hat) || diyHats.Any(x => x.HatName == "Hat_" + hat), warnings.Add);
+            if (warnings.Count != 0) ShowWarningDialog(string.Join("\n", warnings.ToArray()));
+            Catalog = catalog;
         }
 
         public static void SwitchChef(int player, int step, out uint uAvatarID, out int uDIYAvatarID)

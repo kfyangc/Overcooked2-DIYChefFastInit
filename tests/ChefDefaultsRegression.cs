@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Reflection;
 using OC2DIYChef;
 using Team17.Online;
@@ -49,8 +50,44 @@ static class ChefDefaultsRegression
         Check(PlayerHatNetwork.Sent[0] == user, "custom ID sent for the correct user");
     }
 
+    static void InstalledCatalog()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "chef-catalog-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var registered = new List<DIYChefAvatarData>();
+            var warnings = new List<string>();
+            string[] names = Enumerable.Range(0, 300).Select(i => "DIY" + i)
+                .Concat(new[] { "Cat", "Chef_Cat", "Chef_First", "HATS" }).ToArray();
+            foreach (var name in names)
+            {
+                string path = Directory.CreateDirectory(Path.Combine(root, name)).FullName;
+                File.WriteAllText(Path.Combine(path, "INFO"), name == "DIY2" ? "BODY=Chef_Fox" : "ID=42");
+                File.WriteAllText(Path.Combine(path, "t_Head.png"), "");
+                File.WriteAllText(Path.Combine(path, "m_Head.txt"), "");
+            }
+            Func<ChefCatalog> scan = () => new ChefCatalog(root, new[] { first.HeadName }, registered,
+                (key, head) => new DIYChefAvatarData { DirectoryKey = key, HeadName = head,
+                    LegacyID = ChefIdentity.LegacyID(File.ReadAllLines(Path.Combine(root, key, "INFO"))) }, warnings.Add);
+            var catalog = scan();
+            Check(registered.Count == 303 && registered.All(x => registered[x.LocalID] == x) &&
+                catalog.Installed["DIY2"].LegacyID == null && catalog.Installed["DIY3"].LegacyID == 42,
+                "installed catalog accepts repeated and omitted metadata without hats");
+            var entries = catalog.Resolve(ChefPreferenceDocument.Parse("Cat\nChef_Cat\nDIY2\nChef_First\n").Chefs,
+                hat => true, warnings.Add);
+            Check(entries.Length == 3 && entries[0].Key != entries[1].Key && warnings.Count == 1,
+                "distinct directory keys keep unique render names and report ambiguous official aliases");
+            Check(!entries.Any(x => x.Key == catalog.Installed["DIY3"].HeadName), "disabled stays out of choices");
+            Check(scan().Installed["DIY2"] == catalog.Installed["DIY2"] && registered.Count == 303,
+                "rescan reuses registered instances");
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     public static void Main()
     {
+        InstalledCatalog();
         Configure(true, first.HeadName, custom.HeadName, later.HeadName);
         Check(DIYChefCustomisation.defaultChefID == 0, "official first remains both initial and fallback");
         Check(DIYChefCustomisation.Warnings.Count == 0, "valid official default has no warning");
@@ -127,6 +164,7 @@ static class ChefDefaultsRegression
         Configure(true, first.HeadName);
         DIYChefCustomisation.userDIYChefID[0] = 348;
         CheckInitial(0, -1);
+        DIYChefCustomisation.VerifyRollback();
         Configure(false);
         Check(!DIYChefCustomisation.Enabled && DIYChefCustomisation.defaultChefID == 127,
             "missing or empty preferences disable custom defaults");
@@ -216,7 +254,7 @@ public static class Localization
 
 namespace OC2DIYChef
 {
-    public sealed class DIYChefAvatarData : ChefAvatarData { public int LocalID; }
+    public sealed class DIYChefAvatarData : ChefAvatarData { public int LocalID; public string DirectoryKey; public byte? LegacyID; }
     public static partial class DIYChefCustomisation
     {
         public static KeyValuePair<string, string>[] preferredChefs;
@@ -229,7 +267,57 @@ namespace OC2DIYChef
     }
     internal static class PlayerHatNetwork
     {
+        internal static void Refresh() { }
         internal static readonly List<User> Sent = new List<User>();
         internal static void Send(User user) { Sent.Add(user); }
+    }
+}
+
+namespace UnityEngine
+{
+    static class Time { internal const float realtimeSinceStartup = 0; }
+    static class Object { internal static void Destroy(object value) { } }
+}
+
+namespace OC2DIYChef
+{
+    static class ResourceCache { internal static List<object> All = new List<object>(); }
+    static class GameUtils { internal static MetaGameProgress GetMetaGameProgress() { return new MetaGameProgress(); } }
+    static class DIYChefPlugin
+    {
+        internal static void Log(string message) { }
+        internal static void Warn(string message) { }
+    }
+    public static partial class DIYChefCustomisation
+    {
+        static bool registered = true, enableLobbySwitchChef;
+        static ChefCatalog Catalog { get; set; }
+        static readonly List<object> diyHats = new List<object>();
+        static System.Collections.IEnumerator LoadAllDIYHat(bool refresh)
+        {
+            diyHats.Add(new object());
+            yield break;
+        }
+        static void LoadAllDIYChef(MetaGameProgress progress)
+        {
+            diyChefs.Add(new DIYChefAvatarData());
+            ResourceCache.All.Add(new object());
+            defaultChefHead = "invalid";
+            throw new IOException("simulate interrupted catalog refresh");
+        }
+
+        internal static void VerifyRollback()
+        {
+            string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            preferenceFile = new ChefPreferenceFile(root);
+            int before = diyChefs.Count;
+            var choices = preferredChefs;
+            string fallback = defaultChefHead;
+            UpdatePreferences();
+            ChefPreferenceDocument retry;
+            if (diyChefs.Count != before || diyHats.Count != 0 || ResourceCache.All.Count != 0 ||
+                choices != preferredChefs || defaultChefHead != fallback || PreferenceRevision != 0 ||
+                !preferenceFile.TryRead(5, out retry)) throw new Exception("incomplete refresh rollback");
+        }
     }
 }
