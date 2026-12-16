@@ -2,6 +2,8 @@
 
 2026-12-17 · 在 48 张 2048 × 2048 厨师原图上测量 WebP Q95 再压缩的误差。41 张不透明图用 DXT1，7 张含透明度的图用 DXT5。所有测试均离线进行。
 
+后续的 [完整 Mipmap 与实机验证](mip-validation.md) 覆盖 Win32 编码、整名厨师热加载、Unity 上传和原生着色器渲染，另列两张手部贴图的缩小层透明度问题。
+
 ## 复现
 
 在仓库根目录使用 Windows、Visual Studio 2022 C++ 工具链（含 CMake）、uv 和 Python 3.12。构建脚本把固定提交的编码器源码放入被忽略的 `artifacts/dxt-encoders/vendor`，按 SHA-256 核验后编译独立的 x64 和 Win32 程序。插件不依赖这些工具。
