@@ -54,6 +54,8 @@ uv run --python 3.12 tools/research/appearance-quality/probe.py "D:/path/to/Reso
 - **原生细节。** 只看 48 张 2048 源图，缩小后再放大回 2048，不经过有损编码。1024 和 512 分别为 39.27、35.54 dB，最差窗口为 23.51、39.97。YING 在 1024 时也有可见的线条软化。
 - **Alpha。** 1024 WebP 各档解码 Alpha 与缩放后输入逐像素一致。AVIF Q85 最大偏差 24，DXT5 为 51。单独比较 1024 缩放时，Lanczos 与面积平均对“完全透明”的判断在两张手部纹理上共相差 1608 个像素。若 8 张含透明度的图保留原尺寸、其他图限制 1024，全部使用 WebP Q95，载荷为 4.67 MiB。另一种组合为 1024 不透明 AVIF Q85 加透明 WebP Q95，共 2.68 MiB，512 视图 47.91 dB，编码 Alpha 偏差为零。
 
+后续的 [DXT 编码器对比](dxt/README.md) 在 48 张 2048 厨师贴图上测量 WebP Q95 再压缩，覆盖 stb_dxt、rgbcx、ICBC 和 ISPC，并对照 Win32 与 x64 的编码耗时。
+
 ### 运行时纹理预算
 
 | 策略 | 60 张完整 Mipmap 理论总量 MiB |
