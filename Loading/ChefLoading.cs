@@ -69,6 +69,9 @@ namespace OC2DIYChef
             try
             {
                 AppearanceCodec.Initialise(Path.Combine(AssetDiskCache.Root, "native"));
+                AppearanceTexture.Dxt1 = SystemInfo.SupportsTextureFormat(TextureFormat.DXT1);
+                AppearanceTexture.Dxt5 = SystemInfo.SupportsTextureFormat(TextureFormat.DXT5);
+                DIYChefPlugin.Log("Appearance textures: DXT1=" + AppearanceTexture.Dxt1 + " DXT5=" + AppearanceTexture.Dxt5);
                 PackageStore.Enabled = true;
             }
             catch (Exception error)

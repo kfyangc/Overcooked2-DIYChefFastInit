@@ -49,7 +49,7 @@ dotnet run --project tests/DiskCacheRegression.csproj -c Release -- --warm "<插
 
 | 项目 | 目标框架 | 外部依赖 | 覆盖范围 |
 | --- | --- | --- | --- |
-| AppearanceMonoRegression.csproj | net35 | 游戏 Mono、LZ4、ChefCodec | WIC 缩放、WebP、Zstd、DHCF 热读、量化回退、整包及模拟第三人转发 |
+| AppearanceMonoRegression.csproj | net35 | 游戏 Mono、LZ4、ChefCodec | WIC 缩放、WebP、Zstd、DHCF 热读、DXT1/5 缩小层、RGBA32 降级、损坏重建、取消释放、量化回退、整包及模拟第三人转发 |
 | AppearanceRegression.csproj | net10.0 | 无 | 指纹、索引损坏、四人快照、预览取消与断线重连 |
 | `ChefDefaultsRegression.csproj` | `net10.0` | 无 | `ChefDefaults`：官方/DIY 首位默认、联机替代顺序、`Chef_Snowman` 回退、纯 DIY 列表、未解锁过滤与初始同步派发 |
 | `ChefGridLoadingRegression.csproj` | `net11.0` | 无 | `ChefGridLoadingIndicator`：借用旋转图标与程序化回退环网格及旋转 |

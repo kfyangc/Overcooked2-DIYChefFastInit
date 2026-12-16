@@ -16,7 +16,7 @@
 # 1. 下载并校验固定版本的官方 x86 LZ4 动态库（写入被忽略的 lib/lz4-win-x86.dll）
 ./tools/Fetch-Lz4.ps1
 
-# 构建静态链接 WebP 和 Zstd 的 Win32 模块，需要 Visual Studio 2022 C++ 和 CMake
+# 构建静态链接 WebP、Zstd 和 rgbcx 的 Win32 模块，需要 Visual Studio 2022 C++ 和 CMake
 ./tools/Build-ChefCodec.ps1
 
 # 2. 编译 Release 产物（也可预先设置环境变量 OC2_GAME_DIR）
@@ -30,7 +30,7 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
   2. `third_party/lz4/LICENSE` → `OC2DIYChef.Native.LZ4.LICENSE`（随原生库写出 `LZ4-LICENSE.txt`）
   3. `assets/UI/grid-background-flat.png` → `OC2DIYChef.UI.GridBackgroundFlat.png`（厨师网格铺满宽度的蓝色餐具背景图）
 
-4. ChefCodec-x86.dll 及 libwebp COPYING、Zstd LICENSE 随插件嵌入，按原生模块摘要释放到缓存目录。
+  4. ChefCodec-x86.dll 及 libwebp COPYING、Zstd LICENSE、rgbcx MIT 许可随插件嵌入，按原生模块摘要释放到缓存目录。升级原生接口后须重新执行构建脚本。
 
 ### 版本号唯一来源
 

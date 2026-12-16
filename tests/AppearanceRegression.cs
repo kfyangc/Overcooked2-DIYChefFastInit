@@ -108,7 +108,8 @@ static class AppearanceRegression
         foreach (int i in new[] { 0, 1 })
         {
             var incompatible = Convert.FromBase64String(first);
-            incompatible[i]++;
+            if (i == 1) incompatible[i] = 1;
+            else incompatible[i]++;
             peer.Observe(Convert.ToBase64String(incompatible));
             Check(peer.Current == null, "version mismatch");
         }
@@ -126,6 +127,13 @@ static class AppearanceRegression
         string first = AppearancePackage.Digest(a), second = AppearancePackage.Digest(b), third = AppearancePackage.Digest(c);
         var cache = new OnlineCache(root, 6);
         Check(cache.Store(first, a) && cache.Store(second, b), "within budget");
+        cache.StoreTexture(third, 3, path => { throw new Exception("derived file displaced a package"); });
+        var expanded = new OnlineCache(root, 9);
+        string texture = null;
+        expanded.StoreTexture(third, 3, path => { texture = path; File.WriteAllBytes(path, c); });
+        Check(texture != null && File.Exists(texture) && expanded.Store(third, c) && !File.Exists(texture)
+            && cache.Read(second) != null && cache.Read(first) != null, "discard derived files before packages");
+        File.Delete(Path.Combine(root, "online", PackageStore.FileKey(third) + ".pkg"));
         cache = new OnlineCache(root, 6);
         Check(cache.Read(first)[0] == 1, "restart reuse");
         cache.Pin(new[] { first });

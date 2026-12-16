@@ -37,7 +37,7 @@ namespace OC2DIYChef
     {
         internal string Source;
         internal byte[] Fingerprint, PNG;
-        internal bool GenerateMips = false;
+        internal bool FromPackage = false;
         internal CachedTexture Cached;
     }
 

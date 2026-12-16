@@ -15,3 +15,4 @@ OC2DIYChef 嵌入 LZ4 1.9.4 官方 Windows x86 动态库，用于纹理缓存的
 
 - [libwebp 1.6.0](https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz) 使用源码包的 COPYING，版权归 Google Inc. 所有。
 - [Zstandard 1.5.7](https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz) 使用源码包的 BSD LICENSE，版权归 Meta Platforms, Inc. 及其关联方所有。
+- [rgbcx 1.13](https://github.com/richgel999/bc7enc_rdo/tree/b9438627eef73a1157e84201b6fa6eb2ffd6d9f0) 使用 [MIT 许可](third_party/rgbcx/LICENSE)，版权归 Richard Geldreich, Jr. 所有。

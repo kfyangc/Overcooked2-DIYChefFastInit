@@ -52,12 +52,12 @@ namespace OC2DIYChef
 
         // A source key is local. Only the digest of a complete validated package
         // may be advertised to other members.
-        internal static RawResources Load(AppearanceSource source, Func<bool> cancelled)
+        internal static RawResources Load(AppearanceSource source, Func<bool> cancelled, bool validateOnly = false)
         {
-            lock (source) return LoadCore(source, cancelled, true);
+            lock (source) return LoadCore(source, cancelled, true, validateOnly);
         }
 
-        static RawResources LoadCore(AppearanceSource source, Func<bool> cancelled, bool create)
+        static RawResources LoadCore(AppearanceSource source, Func<bool> cancelled, bool create, bool validateOnly = false)
         {
             string key = source.Hash ?? source.Compute();
             source.Hash = key;
@@ -80,7 +80,7 @@ namespace OC2DIYChef
                 hash = AppearancePackage.Digest(bytes);
             }
             string body;
-            var result = AppearancePackage.Decode(bytes, hash, key, source.Hat, source.Allows, cancelled, out body);
+            var result = AppearancePackage.Decode(bytes, hash, key, source.Hat, source.Allows, cancelled, out body, validateOnly);
             try
             {
                 if (body != (source.Body ?? "")) throw new FormatException("Package template mismatch");

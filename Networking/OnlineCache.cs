@@ -11,7 +11,9 @@ namespace OC2DIYChef
         readonly HashSet<string> pinned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         static readonly object gate = new object();
 
-        internal OnlineCache(string root, long limit = 2L * 1024 * 1024 * 1024)
+        const long DefaultLimit = 2L * 1024 * 1024 * 1024;
+
+        internal OnlineCache(string root, long limit = DefaultLimit)
         {
             directory = Path.Combine(root, "online");
             this.limit = limit;
@@ -47,33 +49,50 @@ namespace OC2DIYChef
                 AppearancePackage.Digest(verified) != hash) return false;
             lock (gate)
             {
-                var folder = Directory.CreateDirectory(directory);
                 string name = PackageStore.FileKey(hash) + ".pkg";
-                string path = Path.Combine(directory, name);
-                long total = verified.Length;
-                var files = new List<FileInfo>();
-                foreach (var file in folder.GetFiles("*.pkg"))
-                {
-                    if (file.Name.Length != 68 || file.Name == name) continue;
-                    files.Add(file);
-                    total += file.Length;
-                }
-                files.Sort((a,b) => a.LastWriteTimeUtc.CompareTo(b.LastWriteTimeUtc));
-                foreach (var file in files)
-                {
-                    if (total <= limit) break;
-                    lock (pinned)
-                    {
-                        if (pinned.Contains(file.Name)) continue;
-                        long length = file.Length;
-                        file.Delete();
-                        total -= length;
-                    }
-                }
-                if (total > limit) return false;
-                PackageStore.Write(path, verified);
+                if (!Reserve(name, verified.Length, false)) return false;
+                PackageStore.Write(Path.Combine(directory, name), verified);
                 return true;
             }
+        }
+
+        // A derived texture may replace other textures, never a transferable package.
+        internal void StoreTexture(string key, int length, Action<string> write)
+        {
+            string name = PackageStore.FileKey(key) + ".dxt";
+            lock (gate)
+                if (Reserve(name, length, true)) write(Path.Combine(directory, name));
+        }
+
+        bool Reserve(string name, int length, bool texture)
+        {
+            if (length <= 0 || length > limit) return false;
+            var folder = Directory.CreateDirectory(directory);
+            long total = length;
+            var files = new List<FileInfo>();
+            foreach (var file in folder.GetFiles())
+            {
+                if (file.Name.Length != 68 || file.Name == name) continue;
+                bool derived = file.Extension == ".dxt";
+                if (!derived && file.Extension != ".pkg") continue;
+                total += file.Length;
+                if (derived || !texture) files.Add(file);
+            }
+            if (total <= limit) return true;
+            files.Sort((a,b) => a.Extension == b.Extension
+                ? a.LastWriteTimeUtc.CompareTo(b.LastWriteTimeUtc) : a.Extension == ".dxt" ? -1 : 1);
+            foreach (var file in files)
+            {
+                if (total <= limit) break;
+                lock (pinned)
+                {
+                    if (pinned.Contains(file.Name)) continue;
+                    long size = file.Length;
+                    file.Delete();
+                    total -= size;
+                }
+            }
+            return total <= limit;
         }
     }
 }

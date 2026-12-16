@@ -9,6 +9,7 @@
 
 using Microsoft::WRL::ComPtr;
 #define API extern "C" __declspec(dllexport)
+constexpr UINT MaxEdge = 2048;
 
 struct Apartment {
     HRESULT status = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
@@ -33,9 +34,9 @@ API int ReadPng(const wchar_t* path, BYTE* pixels, int capacity, int* width, int
         !w || !h || w > 8192 || h > 8192 || w*h > 16777216) return 0;
     IWICBitmapSource* input = frame.Get();
     UINT edge = std::max(w, h);
-    if (edge > 1024) {
-        w = std::max(1u, (w*1024 + edge/2)/edge);
-        h = std::max(1u, (h*1024 + edge/2)/edge);
+    if (edge > MaxEdge) {
+        w = std::max(1u, (w*MaxEdge + edge/2)/edge);
+        h = std::max(1u, (h*MaxEdge + edge/2)/edge);
         if (FAILED(factory->CreateBitmapScaler(&scaler)) ||
             FAILED(scaler->Initialize(input, w, h, WICBitmapInterpolationModeFant))) return 0;
         input = scaler.Get();
@@ -50,7 +51,7 @@ API int ReadPng(const wchar_t* path, BYTE* pixels, int capacity, int* width, int
 }
 
 API int EncodeWebP(const BYTE* pixels, int w, int h, BYTE** output) {
-    if (w < 1 || h < 1 || w > 1024 || h > 1024) return 0;
+    if (w < 1 || h < 1 || w > int(MaxEdge) || h > int(MaxEdge)) return 0;
     return int(WebPEncodeRGBA(pixels, w, h, w*4, 95.0f, output));
 }
 
@@ -59,7 +60,7 @@ API void FreeWebP(BYTE* data) { WebPFree(data); }
 // Decode into caller-owned memory. Negative stride converts top-down WebP to Unity's bottom-up layout.
 API int DecodeWebP(const BYTE* bytes, int length, BYTE* pixels, int w, int h) {
     WebPDecoderConfig config;
-    if (length < 1 || w < 1 || h < 1 || w > 1024 || h > 1024 || !WebPInitDecoderConfig(&config) ||
+    if (length < 1 || w < 1 || h < 1 || w > int(MaxEdge) || h > int(MaxEdge) || !WebPInitDecoderConfig(&config) ||
         WebPGetFeatures(bytes, length, &config.input) != VP8_STATUS_OK ||
         config.input.width != w || config.input.height != h || config.input.has_animation) return 0;
     config.output.colorspace = MODE_RGBA;

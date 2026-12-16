@@ -3,6 +3,20 @@ Push-Location (Join-Path $PSScriptRoot '..')
 try {
 [void](New-Item -ItemType Directory -Path lib -Force)
 $lib=Join-Path (Get-Location) 'lib'
+$rgbcx = 'richgel999/bc7enc_rdo/b9438627eef73a1157e84201b6fa6eb2ffd6d9f0'
+$sources = @{
+    'rgbcx.h'        = '111BD4C0211ECA172BEC9D757E2E597A47C4E4731BB122C9E8761DCA85711BBA'
+    'rgbcx.cpp'      = '059243CE8E8E3EC634BC1E3DA3996115AAF36196A8D75A24D3DBB3C8BFE0CA98'
+    'rgbcx_table4.h' = '5051CF4CE17CB1F9D011EF788B7C8D174F2270532DA0514C9F394830BAB72F36'
+}
+[void](New-Item -ItemType Directory -Force -Path lib/rgbcx)
+foreach ($name in $sources.Keys) {
+    $target = Join-Path $lib "rgbcx/$name"
+    if (!(Test-Path -LiteralPath $target)) {
+        Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/$rgbcx/$name" -OutFile $target -TimeoutSec 45
+    }
+    if ((Get-FileHash -LiteralPath $target).Hash -ne $sources[$name]) { throw "Checksum mismatch: $target" }
+}
 foreach($item in @(@('https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz','libwebp-1.6.0.tar.gz'),@('https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz','zstd-1.5.7.tar.gz'))){
  $target=Join-Path $lib $item[1]
  if (!(Test-Path -LiteralPath $target)) { Invoke-WebRequest -UseBasicParsing -Uri $item[0] -OutFile $target -TimeoutSec 45 }

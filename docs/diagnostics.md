@@ -84,7 +84,7 @@
 
 ## 联机外观测试分支
 
-- [ ] 首次本地使用未缓存的高清样本，确认先显示原图，日志出现 Switched local textures to 1024 Q95 后观察同一模型的透明边缘和玩家色。切换或取消后不得串图。再次加载时核对 source=package。
+- [ ] 首次本地使用未缓存的高清样本，确认先显示原图，日志出现 Switched local textures to 2048 Q95 后观察同一模型的透明边缘和玩家色。切换或取消后不得串图。再次加载时核对 source=package、format 和 size，确认全不透明用 DXT1、带透明度用 DXT5，缺少对应设备支持时保持原尺寸 RGBA32。
 
 观察日志中的 package、provider、handshakeMs、verified bytes 和 elapsedMs。owner 表示从使用者取得，peer 表示从同房其他持有者取得。它们不能区分 Steam 直连和 Steam 中继。握手超时、数据停滞与回执超时分别记录。Keeping original in-game appearance 表示未能安全挂载部件。
 

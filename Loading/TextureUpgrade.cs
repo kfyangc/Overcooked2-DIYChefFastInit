@@ -80,7 +80,7 @@ namespace OC2DIYChef
                     if (keys.Count > 0) return;
                 }
                 target.OriginalFirst = false;
-                DIYChefPlugin.Log("Switched local textures to 1024 Q95: " + target.Name);
+                DIYChefPlugin.Log("Switched local textures to 2048 Q95: " + target.Name);
             }
             catch (Exception error)
             {

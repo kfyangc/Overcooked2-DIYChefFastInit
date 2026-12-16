@@ -63,7 +63,7 @@ namespace OC2DIYChef
                 Func<bool> cancel = () => closed || job.Cancelled;
                 if (job.Local != null)
                 {
-                    using (PackageStore.Load(job.Local, cancel)) { }
+                    using (PackageStore.Load(job.Local, cancel, validateOnly: true)) { }
                     if (job.Local.PackageHash == null) throw new IOException("Local cache unavailable");
                     return;
                 }
@@ -72,7 +72,7 @@ namespace OC2DIYChef
                     ?? cache.Read(item.Hash);
                 if (bytes == null) return;
                 using (AppearancePackage.Decode(bytes, item.Hash, item.Source, item.Hat ? "Hat" : null,
-                    DIYChefAvatarData.AllowsPart, cancel, out job.Body)) { }
+                    DIYChefAvatarData.AllowsPart, cancel, out job.Body, validateOnly: true)) { }
                 if (cancel()) return;
                 if (job.Download != null && !cache.Store(item.Hash, bytes))
                     throw new IOException("Online cache is full");

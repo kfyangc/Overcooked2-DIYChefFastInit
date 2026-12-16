@@ -134,7 +134,7 @@ namespace OC2DIYChef
         internal bool IsHat { get { return Source.Hat != null; } }
         internal void ReplaceOriginal(string key, CachedTexture texture)
         {
-            if (texture.Width > 1024 || texture.Height > 1024 || texture.NativePixels == null)
+            if (texture.Width > 2048 || texture.Height > 2048 || texture.NativePixels == null)
                 throw new Exception("invalid prepared texture " + key);
             Uploaded++;
         }

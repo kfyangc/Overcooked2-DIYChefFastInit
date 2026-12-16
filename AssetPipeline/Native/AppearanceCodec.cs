@@ -7,6 +7,11 @@ namespace OC2DIYChef
 {
     internal static class AppearanceCodec
     {
+        internal const int MaxEdge = 2048;
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        delegate int CheckOpaque(IntPtr pixels, int length);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        delegate int EncodeBlocks(IntPtr pixels, int w, int h, IntPtr output, int capacity, int block);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         delegate int Read([MarshalAs(UnmanagedType.LPWStr)] string path, IntPtr pixels, int size, out int w, out int h);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -28,6 +33,8 @@ namespace OC2DIYChef
         static Release release;
         static Decode decode;
         static Transform pack, unpack;
+        static CheckOpaque opaque;
+        static EncodeBlocks blocks;
 
         static T Bind<T>(string name) where T : class
         {
@@ -47,7 +54,7 @@ namespace OC2DIYChef
             if (IntPtr.Size != 4) throw new PlatformNotSupportedException();
             Directory.CreateDirectory(directory);
             var assembly = Assembly.GetExecutingAssembly();
-            foreach (string license in new[] { "WebP", "Zstd" })
+            foreach (string license in new[] { "WebP", "Zstd", "rgbcx" })
                 using (var source = assembly.GetManifestResourceStream("OC2DIYChef." + license + ".LICENSE"))
                 using (var reader = new StreamReader(source))
                     File.WriteAllText(Path.Combine(directory, license + "-LICENSE.txt"), reader.ReadToEnd());
@@ -84,6 +91,8 @@ namespace OC2DIYChef
             encode = Bind<Encode>("EncodeWebP");
             release = Bind<Release>("FreeWebP");
             decode = Bind<Decode>("DecodeWebP");
+            opaque = Bind<CheckOpaque>("IsOpaque");
+            blocks = Bind<EncodeBlocks>("EncodeDxt");
             pack = Bind<Transform>("Pack");
             unpack = Bind<Transform>("Unpack");
         }
@@ -111,7 +120,7 @@ namespace OC2DIYChef
 
         internal static unsafe NativePixelBuffer Pixels(byte[] webp, int width, int height, bool mips = false)
         {
-            if (width < 1 || height < 1 || width > 1024 || height > 1024) throw new FormatException("WebP dimensions");
+            if (width < 1 || height < 1 || width > MaxEdge || height > MaxEdge) throw new FormatException("WebP dimensions");
             int length = width * height * 4;
             int size = length;
             if (mips)
@@ -139,6 +148,21 @@ namespace OC2DIYChef
                 return pixels;
             }
             catch { pixels.Dispose(); throw; }
+        }
+
+        internal static bool IsOpaque(NativePixelBuffer rgba, int width, int height)
+        {
+            int length = checked(width * height * 4);
+            if (length > rgba.Length) throw new ArgumentException();
+            return opaque(rgba.Pointer, length) == 1;
+        }
+
+        // The encoder consumes the base layer as scratch for the smaller levels.
+        internal static void EncodeDxt(NativePixelBuffer rgba, int width, int height, NativePixelBuffer output, int block)
+        {
+            if (checked(width * height * 4) > rgba.Length ||
+                blocks(rgba.Pointer, width, height, output.Pointer, output.Length, block) != output.Length)
+                throw new FormatException("DXT encode");
         }
 
         internal static unsafe byte[] Compress(byte[] bytes)

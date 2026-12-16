@@ -68,7 +68,7 @@ namespace OC2DIYChef.Research
                 if (worker.OriginalFirst != original || worker.Data.Textures.Count == 0)
                     throw new Exception("wrong foreground path");
                 foreach (var input in worker.Data.Textures.Values)
-                    if (input.GenerateMips == original || !original && input.Cached.NativePixels == null)
+                    if (input.FromPackage == original || !original && input.Cached.NativePixels == null)
                         throw new Exception("wrong foreground texture");
             }
             finally { worker.Cancel(); }
@@ -125,14 +125,92 @@ namespace OC2DIYChef.Research
             }
         }
 
+        static unsafe byte[] TestWebP(int w, int h, bool alpha)
+        {
+            using (var pixels = new NativePixelBuffer(w*h*4))
+            {
+                var data = (byte*)pixels.Pointer;
+                for (int i = 0; i < pixels.Length; i++)
+                    data[i] = i % 4 == 3 ? (byte)255 : (byte)(i % 251);
+                if (alpha) data[pixels.Length-1] = 254;
+                return AppearanceCodec.WebP(pixels, w, h);
+            }
+        }
+
+        static string CheckTexture(byte[] bytes, int w, int h, TextureFormat format, int length, int levels)
+        {
+            using (var texture = AppearanceTexture.Load(bytes, w, h, null))
+            using (var hash = AssetHash.Create())
+            {
+                if (texture.Width != w || texture.Height != h || texture.Format != (int)format ||
+                    texture.PixelLength != length || texture.MipCount != levels)
+                    throw new Exception("bad layout for " + format);
+                hash.Append(texture.NativePixels.Pointer, texture.PixelLength);
+                return BitConverter.ToString(hash.Finish());
+            }
+        }
+
+        static void CheckDxt(string output)
+        {
+            string root = Path.Combine(output, "dxt-" + Guid.NewGuid().ToString("N"));
+            AssetDiskCache.Root = root;
+            try
+            {
+                AppearanceTexture.Dxt1 = AppearanceTexture.Dxt5 = true;
+                byte[] opaque = TestWebP(8, 4, false), alpha = TestWebP(4, 8, true);
+                string expected = CheckTexture(opaque, 8, 4, TextureFormat.DXT1, 40, 4);
+                string path = Directory.GetFiles(Path.Combine(root, "online"), "*.dxt")[0];
+                DateTime old = DateTime.UtcNow.AddDays(-1);
+                File.SetLastWriteTimeUtc(path, old);
+                if (expected != CheckTexture(opaque, 8, 4, TextureFormat.DXT1, 40, 4) ||
+                    File.GetLastWriteTimeUtc(path) <= old.AddHours(1)) throw new Exception("DXT reuse");
+                try { AppearanceTexture.Load(opaque, 8, 4, () => true).Dispose(); throw new Exception("cancel ignored"); }
+                catch (OperationCanceledException) { }
+                byte[] saved = File.ReadAllBytes(path);
+                saved[saved.Length-1] ^= 1;
+                File.WriteAllBytes(path, saved);
+                if (CheckTexture(opaque, 8, 4, TextureFormat.DXT1, 40, 4) != expected ||
+                    File.ReadAllBytes(path)[saved.Length-1] == saved[saved.Length-1]) throw new Exception("DXT repair");
+                CheckTexture(alpha, 4, 8, TextureFormat.DXT5, 80, 4);
+                CheckTexture(TestWebP(12, 4, true), 12, 4, TextureFormat.DXT5, 112, 4);
+                AppearanceTexture.Dxt5 = false;
+                CheckTexture(alpha, 4, 8, TextureFormat.RGBA32, 172, 1);
+                AppearanceTexture.Dxt1 = false;
+                CheckTexture(opaque, 8, 4, TextureFormat.RGBA32, 172, 1);
+                CheckTexture(TestWebP(2048, 2048, false), 2048, 2048, TextureFormat.RGBA32, 22369620, 1);
+                AppearanceTexture.Dxt1 = AppearanceTexture.Dxt5 = true;
+                CheckTexture(TestWebP(7, 5, false), 7, 5, TextureFormat.RGBA32, 168, 1);
+                int calls = 0;
+                try { AppearanceTexture.Load(TestWebP(16, 4, true), 16, 4, () => ++calls == 3).Dispose();
+                    throw new Exception("cold conversion ignored cancellation"); }
+                catch (OperationCanceledException) { }
+                if (NativePixelBuffer.AllocatedBytes != 0) throw new Exception("DXT leak");
+                Console.WriteLine("PASS DXT1/5 full chains, RGBA fallback, repair, LRU touch and cancellation");
+            }
+            finally
+            {
+                AssetDiskCache.Root = output;
+                // Windows can briefly defer removal of a replaced cache file.
+                for (int i = 0; Directory.Exists(root); i++)
+                {
+                    try { Directory.Delete(root, true); }
+                    catch (IOException) { if (i >= 5) throw; System.Threading.Thread.Sleep(50); }
+                }
+            }
+        }
+
         static void Packages(string root, string output)
         {
             CheckFallback();
+            CheckDxt(output);
             PackageStore.Enabled = true;
             var files = new List<string>();
             var sizes = new List<int>();
             var encodes = new List<double>();
             var decodes = new List<double>();
+            var warm = new List<double>();
+            int dxt1 = 0, dxt5 = 0, rgba = 0;
+            long resident = 0;
             int hats = 0;
             foreach (string path in Directory.GetDirectories(root))
             {
@@ -159,9 +237,24 @@ namespace OC2DIYChef.Research
                 {
                     decodes.Add(watch.Elapsed.TotalMilliseconds);
                     if (body != (source.Body ?? "") || data.Meshes.Count == 0) throw new Exception("package mismatch");
+                    foreach (var input in data.Textures.Values)
+                    {
+                        resident += input.Cached.PixelLength;
+                        if (input.Cached.Format == (int)TextureFormat.DXT1) dxt1++;
+                        else if (input.Cached.Format == (int)TextureFormat.DXT5) dxt5++;
+                        else rgba++;
+                    }
                 }
+                watch.Reset(); watch.Start();
+                using (AppearancePackage.Decode(bytes, hash, source.Hash, hat, x => true, null, out body))
+                    warm.Add(watch.Elapsed.TotalMilliseconds);
                 if (sizes.Count == 1)
                 {
+                    bytes[4] = 1;
+                    try { AppearancePackage.Decode(bytes, AppearancePackage.Digest(bytes), source.Hash, hat, x => true, null, out body).Dispose();
+                        throw new Exception("old package accepted"); }
+                    catch (FormatException) { }
+                    bytes[4] = AppearanceSource.ResourceFormatVersion;
                     FirstDisplay(source);
                     RoomProbe.Run(bytes, hash, source.Hash);
                     using (PackageStore.Load(source, null)) { }
@@ -190,12 +283,25 @@ namespace OC2DIYChef.Research
             sizes.Sort();
             Report("package encode", encodes);
             Report("package decode", decodes);
+            Report("warm package decode", warm);
+            Console.WriteLine("DXT1=" + dxt1 + " DXT5=" + dxt5 + " RGBA32=" + rgba + " textureBytes=" + resident);
             Console.WriteLine("packages=" + sizes.Count + " hats=" + hats + " medianBytes=" + sizes[sizes.Count/2] +
                 " maxBytes=" + sizes[sizes.Count-1] + " peakWorkingSet=" + ProcessMemory.Peak());
             Console.WriteLine("digest=" + AppearancePackage.Digest(System.Text.Encoding.UTF8.GetBytes(string.Join("", lines.ToArray()))));
         }
 
         public static void Run()
+        {
+            try { RunProbe(); }
+            catch (Exception ex)
+            {
+                // The embedded runtime can fail while formatting an exception's stack trace.
+                Console.Error.WriteLine(ex.GetType().Name + " " + ex.Message);
+                throw;
+            }
+        }
+
+        static void RunProbe()
         {
             string root = Environment.GetEnvironmentVariable("CHEF_SAMPLES");
             string output = Path.GetFullPath("artifacts/codec-probe");
@@ -218,7 +324,7 @@ namespace OC2DIYChef.Research
             foreach (string file in Directory.GetFiles(root, "t_*.png", SearchOption.AllDirectories))
             {
                 int w, h;
-                using (var pixels = new NativePixelBuffer(1024 * 1024 * 4))
+                using (var pixels = new NativePixelBuffer(AppearanceCodec.MaxEdge * AppearanceCodec.MaxEdge * 4))
                 {
                     var sw = Stopwatch.StartNew();
                     AppearanceCodec.ReadPng(file, pixels, out w, out h);

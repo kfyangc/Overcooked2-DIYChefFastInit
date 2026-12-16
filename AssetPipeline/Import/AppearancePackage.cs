@@ -99,7 +99,7 @@ namespace OC2DIYChef
                     Material(writer, pair.Value);
                 }
                 writer.Write((byte)textures.Count);
-                using (var pixels = new NativePixelBuffer(1024*1024*4))
+                using (var pixels = new NativePixelBuffer(AppearanceCodec.MaxEdge * AppearanceCodec.MaxEdge * 4))
                     foreach (var pair in textures)
                     {
                         Cancel(cancelled);
@@ -145,7 +145,7 @@ namespace OC2DIYChef
         }
 
         internal static RawResources Decode(byte[] bytes, string expected, string source, string hat,
-            Predicate<string> allowed, Func<bool> cancelled, out string body)
+            Predicate<string> allowed, Func<bool> cancelled, out string body, bool validateOnly = false)
         {
             Check(bytes.Length <= MaxSize && expected == Digest(bytes));
             var raw = new RawResources();
@@ -177,19 +177,23 @@ namespace OC2DIYChef
                     }
                     int textures = reader.ReadByte();
                     Check(textures > 0 && textures <= count);
+                    // Preserve the 32 MiB geometry limit above. Charge full RGBA
+                    // even for block cache hits so admission is device-independent.
+                    budget += 32 * 1024 * 1024;
                     for (int i = 0; i < textures; i++)
                     {
                         Cancel(cancelled);
                         string name = Part(reader, hat, allowed, true);
                         int w = reader.ReadUInt16(), h = reader.ReadUInt16(), length = reader.ReadInt32();
-                        Check(w > 0 && h > 0 && w <= 1024 && h <= 1024 && length > 0 &&
+                        Check(w > 0 && h > 0 && w <= AppearanceCodec.MaxEdge && h <= AppearanceCodec.MaxEdge && length > 0 &&
                             length <= stream.Length - stream.Position);
                         budget -= w*h*4;
                         Check(budget >= 0);
-                        var texture = new CachedTexture { Width = w, Height = h, MipCount = 1,
-                            Format = (int)UnityEngine.TextureFormat.RGBA32 };
-                        raw.Textures.Add("t_" + name, new RawTexture { Cached = texture, GenerateMips = true });
-                        texture.NativePixels = AppearanceCodec.Pixels(reader.ReadBytes(length), w, h, true);
+                        var input = new RawTexture { FromPackage = true };
+                        raw.Textures.Add("t_" + name, input);
+                        var texture = AppearanceTexture.Load(reader.ReadBytes(length), w, h, cancelled);
+                        if (validateOnly) texture.Dispose();
+                        else input.Cached = texture;
                     }
                     Check(stream.Position == stream.Length);
                     foreach (string part in raw.Meshes.Keys)

@@ -9,7 +9,7 @@ namespace OC2DIYChef
     // Only immutable strings and a pure part-name predicate cross the Unity thread boundary.
     internal sealed class AppearanceSource
     {
-        internal const byte ResourceFormatVersion = 1;
+        internal const byte ResourceFormatVersion = 2;
         internal readonly string DirectoryPath, Body, Hat;
         internal readonly Predicate<string> Allows;
         internal volatile string Hash, Error, PackageHash;

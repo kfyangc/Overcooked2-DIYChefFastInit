@@ -57,6 +57,41 @@ namespace OC2DIYChef
             return ImportFailed || FailedModels.Contains(type);
         }
 
+        static long TextureBytes(Texture2D texture)
+        {
+            var format = texture.format;
+            int w = texture.width, h = texture.height;
+            if (format == TextureFormat.DXT1 || format == TextureFormat.DXT5)
+            {
+                int levels;
+                return AppearanceTexture.Layout(w, h, format == TextureFormat.DXT1 ? 8 : 16, out levels);
+            }
+            long size = 0;
+            int count = texture.mipmapCount;
+            for (int i = 0; i < count; i++)
+            {
+                size += (long)w * h * (format == TextureFormat.RGB24 ? 3 : 4);
+                w = Math.Max(1, w/2);
+                h = Math.Max(1, h/2);
+            }
+            return size;
+        }
+
+        static Texture2D Upload(CachedTexture cached, bool package)
+        {
+            var texture = new Texture2D(cached.Width, cached.Height, (TextureFormat)cached.Format,
+                package || cached.MipCount > 1);
+            try
+            {
+                if (cached.NativePixels != null)
+                    texture.LoadRawTextureData(cached.NativePixels.Pointer, cached.NativePixels.Length);
+                else texture.LoadRawTextureData(cached.Pixels);
+                texture.Apply(package && cached.Format == (int)TextureFormat.RGBA32, true);
+                return texture;
+            }
+            catch { Object.Destroy(texture); throw; }
+        }
+
         internal IEnumerator Prepare(ChefMeshReplacer.ChefModelType type)
         {
             int checkpoint = owned.Count;
@@ -113,17 +148,8 @@ namespace OC2DIYChef
                             Texture2D texture;
                             if (input.Cached != null)
                             {
-                                var cached = input.Cached;
-                                texture = Own(new Texture2D(cached.Width, cached.Height,
-                                    (TextureFormat)cached.Format, input.GenerateMips || cached.MipCount > 1), 0);
-                                try
-                                {
-                                    if (cached.NativePixels != null)
-                                        texture.LoadRawTextureData(cached.NativePixels.Pointer, cached.NativePixels.Length);
-                                    else texture.LoadRawTextureData(cached.Pixels);
-                                    texture.Apply(input.GenerateMips, true);
-                                }
-                                finally { cached.Dispose(); }
+                                using (var cached = input.Cached)
+                                    texture = Own(Upload(cached, input.FromPackage), 0);
                             }
                             else
                             {
@@ -139,11 +165,12 @@ namespace OC2DIYChef
                                     AssetDiskCache.QueueTextureWrite(input.Source, input.Fingerprint, cached);
                                 }
                             }
-                            Bytes += (long)texture.width * texture.height * 4 * 4 / 3;
+                            Bytes += TextureBytes(texture);
                             Textures.Add(key, texture);
                             raw.Textures.Remove(key);
                             DIYChefPlugin.Log("Texture " + Name + "/" + key + " source=" +
-                                (input.GenerateMips ? "package" : input.Cached != null ? input.Cached.Compressed ? "disk-lz4" : "disk-pixels" : "png") +
+                                (input.FromPackage ? "package" : input.Cached != null ? input.Cached.Compressed ? "disk-lz4" : "disk-pixels" : "png") +
+                                " format=" + texture.format + " size=" + texture.width + "x" + texture.height +
                                 " decodeUploadMs=" + upload.Elapsed.TotalMilliseconds.ToString("F2"));
                             yield return null;
                         }
@@ -200,11 +227,9 @@ namespace OC2DIYChef
         {
             Texture2D previous;
             if (!Textures.TryGetValue(key, out previous) || previous == null) return;
-            var texture = new Texture2D(cached.Width, cached.Height, (TextureFormat)cached.Format, true);
+            var texture = Upload(cached, true);
             try
             {
-                texture.LoadRawTextureData(cached.NativePixels.Pointer, cached.NativePixels.Length);
-                texture.Apply(true, true);
                 foreach (var item in owned)
                     ResourceUse.ReplaceDiffuse(item as Material, previous, texture);
                 ResourceUse.ReplaceLiveDiffuse(previous, texture);
@@ -218,7 +243,7 @@ namespace OC2DIYChef
                 throw;
             }
             Textures[key] = texture;
-            Bytes += ((long)texture.width * texture.height - (long)previous.width * previous.height) * 4 * 4 / 3;
+            Bytes += TextureBytes(texture) - TextureBytes(previous);
             owned.Remove(previous);
             owned.Add(texture);
             Object.Destroy(previous);

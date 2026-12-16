@@ -18,6 +18,7 @@
     <EmbeddedResource Include="../lib/ChefCodec-x86.dll" LogicalName="OC2DIYChef.Native.ChefCodec.x86" />
     <EmbeddedResource Include="../lib/libwebp-1.6.0/COPYING" LogicalName="OC2DIYChef.WebP.LICENSE" />
     <EmbeddedResource Include="../lib/zstd-1.5.7/LICENSE" LogicalName="OC2DIYChef.Zstd.LICENSE" />
+    <EmbeddedResource Include="../third_party/rgbcx/LICENSE" LogicalName="OC2DIYChef.rgbcx.LICENSE" />
     <EmbeddedResource Include="../lib/lz4-win-x86.dll" LogicalName="OC2DIYChef.Native.LZ4.x86" />
     <Reference Include="$(ManagedDir)/mscorlib.dll;$(ManagedDir)/System.dll;$(ManagedDir)/System.Core.dll;$(ManagedDir)/UnityEngine*.dll" Private="false" />
   </ItemGroup>
