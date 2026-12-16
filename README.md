@@ -67,7 +67,7 @@ Close the game and restore your backed-up DLL (or remove `DIYChefFastInit.dll`).
 - **DIY hats**: Copy the hat folder into `OC2DIYChef/Resources/HATS/` and reference it by folder name.
 - **Multiplayer display**:
   - **This test branch shares confirmed appearances automatically.** Compatible Steam lobby members try to match local content and fetch missing packages on entry and after confirmation. Browsing and cancelling keep previews local. If no provider is reachable, the official fallback remains visible. Live multiplayer verification is pending.
-  - Members can serve verified packages still in use in the room. Cache files can be extracted. Keep private creations out of multiplayer. Downloads do not enter your personal roster.
+  - Keep private creations out of multiplayer. Automatically downloaded appearances are for display only and do not enter your personal roster.
   - The online cache under BepInEx/cache/DIYChefFastInit/online has a 2 GiB budget and evicts idle entries in least-recently-used order. All uploads share [Network] MaxUploadKiBps, default 1024 and range 32 to 8192.
   - For hats (after receiving a compatible confirmed appearance): peers render hats from the sender's reported `prefer.txt` / slot choices rather than their own `prefer.txt`. If a peer lacks your DIY chef, they see your online fallback official chef wearing your `prefer.txt` hat for that fallback chef (ignoring your active slot override). If a synced slot hat is missing locally, it falls back to the peer's reported `prefer.txt` hat for that chef first, and then to the game's default hat state.
 
