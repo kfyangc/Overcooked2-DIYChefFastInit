@@ -81,8 +81,6 @@ namespace OC2DIYChef
         ChefGridGraphic backDepth, backFace, backKeyCap;
         Image backIcon;
         Text heading, statusPillText, backLabel, backKey;
-        readonly List<Suppressor> eventSuppressors = new List<Suppressor>();
-        readonly HashSet<T17EventSystem> suppressedEventSystems = new HashSet<T17EventSystem>();
         readonly ChefGridButtonPrompts backPrompts = new ChefGridButtonPrompts();
         ChefGridControls backControls = new ChefGridControls();
         PlayerGameInput backInput;
@@ -169,7 +167,7 @@ namespace OC2DIYChef
             SyncPlayers();
             if (focused == null) return;
             BuildUI();
-            SuppressFrontendEventSystems();
+            if (owner is FrontendChefMenu) ChefGridFrontendGuard.Begin(owner);
             try { portraits = new ChefGridPortraits(focused.View); }
             catch (Exception ex) { DIYChefPlugin.Warn("Portrait studio unavailable; chef names remain selectable: " + ex); }
             openedFrame = Time.frameCount;
@@ -249,7 +247,7 @@ namespace OC2DIYChef
                     cursor.Layout = new ChefGridPanelLayout(i, cursors.Count, activeDensity);
                     cursor.FirstRow = cursor.Layout.Follow(cursor.FirstRow, cursor.Index, entries.Count);
                 }
-                if (canvasObject != null) { DestroyUI(); BuildUI(); SuppressFrontendEventSystems(); }
+                if (canvasObject != null) { DestroyUI(); BuildUI(); if (owner is FrontendChefMenu) ChefGridFrontendGuard.Begin(owner); }
             }
             if (!ready.Complete && exitRequest == ExitRequest.Accept) exitRequest = ExitRequest.None;
             if (ready.Complete && exitRequest == ExitRequest.None) RequestExit(ExitRequest.Accept);
@@ -614,7 +612,7 @@ namespace OC2DIYChef
             frame.anchoredPosition = Vector2.zero;
             if (owner.CachedEventSystem != null) owner.CachedEventSystem.SetSelectedGameObject(null);
 
-            // Transparent full-screen raycast catcher so clicks outside the floating board never bleed through.
+            // Semi-transparent dark scrim backdrop absorbing outside clicks while keeping the 3D scene visible.
             var backdrop = Box(frame, "Backdrop", -1600f, -800f, 5120f, 2680f, 0f, ChefGridTheme.BackdropTop, ChefGridTheme.BackdropBottom);
             backdrop.raycastTarget = true;
 
@@ -687,35 +685,6 @@ namespace OC2DIYChef
             {
                 BuildPlayerPanel(cursor, loadingArtwork);
             }
-        }
-
-        void SuppressFrontendEventSystems()
-        {
-            if (!(owner is FrontendChefMenu)) return;
-            TrySuppressEventSystem(owner.CachedEventSystem);
-            var manager = T17EventSystemsManager.Instance;
-            if (manager == null) return;
-            var users = ClientUserSystem.m_Users;
-            for (int i = 0; i < users.Count; i++)
-            {
-                var user = users._items[i];
-                if (!user.IsLocal || user.GamepadUser == null) continue;
-                TrySuppressEventSystem(manager.GetEventSystemForGamepadUser(user.GamepadUser));
-            }
-        }
-
-        void TrySuppressEventSystem(T17EventSystem events)
-        {
-            if (events == null || !suppressedEventSystems.Add(events)) return;
-            eventSuppressors.Add(events.Disable(this));
-        }
-
-        void ReleaseFrontendEventSystems()
-        {
-            for (int i = 0; i < eventSuppressors.Count; i++)
-                if (eventSuppressors[i] != null) eventSuppressors[i].Release();
-            eventSuppressors.Clear();
-            suppressedEventSystems.Clear();
         }
 
         void BuildPlayerPanel(Cursor cursor, Sprite loadingArtwork)
@@ -1219,7 +1188,7 @@ namespace OC2DIYChef
 
         internal void CloseGrid()
         {
-            ReleaseFrontendEventSystems();
+            if (owner is FrontendChefMenu) ChefGridFrontendGuard.End(Time.frameCount);
             hatEdits.Dispose();
             backPrompts.Reset();
             backIdentity = null;
@@ -1261,12 +1230,27 @@ namespace OC2DIYChef
             if (flow != null) flow.PushForwardCamera();
         }
 
+        [HarmonyPrefix, HarmonyPatch(typeof(FrontendRootMenu), "Update")]
+        static void BeforeFrontendRootUpdate(FrontendRootMenu __instance)
+        {
+            ChefGridFrontendGuard.BeforeRootUpdate(__instance);
+        }
+
         [HarmonyPrefix, HarmonyPatch(typeof(FrontendRootMenu), "DoNavigateOnUICancel")]
         static bool CancelFrontendGrid()
         {
-            if (ChefGridMenu.Active == null || !ChefGridMenu.Active.IsOpen) return true;
-            ChefGridMenu.Active.RequestCancel();
-            return false;
+            if (ChefGridMenu.Active != null && ChefGridMenu.Active.IsOpen)
+            {
+                ChefGridMenu.Active.RequestCancel();
+                return false;
+            }
+            return !ChefGridFrontendGuard.Blocking;
+        }
+
+        [HarmonyPostfix, HarmonyPatch(typeof(FrontendRootMenu), "OnDestroy")]
+        static void DestroyFrontendRoot()
+        {
+            ChefGridFrontendGuard.Shutdown();
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(InGameRootMenu), "DoNavigateOnUICancel")]
@@ -1372,6 +1356,139 @@ namespace OC2DIYChef
         static bool SuppressOriginalPlayerMenu(FrontendChefCustomisation __instance)
         {
             return ChefGridMenu.Active == null || !ChefGridMenu.Active.Owns(__instance);
+        }
+    }
+
+    // Prevents FrontendRootMenu.Update from observing the JustReleased edge of the
+    // Esc/B press that closed the instant-dismiss chef grid (which would otherwise
+    // pop up the native main-menu Quit Game dialog).
+    internal static class ChefGridFrontendGuard
+    {
+        static readonly FieldInfo cancelButtonField = AccessTools.Field(typeof(FrontendRootMenu), "m_uiCancelButton");
+        static readonly List<Suppressor> suppressors = new List<Suppressor>();
+        static readonly HashSet<T17EventSystem> suppressed = new HashSet<T17EventSystem>();
+        static readonly List<ILogicalButton> watched = new List<ILogicalButton>();
+        static bool open, blocking;
+        static int closedFrame, releaseFrame = -1;
+
+        internal static bool Blocking { get { return blocking; } }
+
+        internal static void Begin(BaseMenuBehaviour owner)
+        {
+            open = true;
+            blocking = true;
+            releaseFrame = -1;
+            if (owner != null) Suppress(owner.CachedEventSystem);
+            var flow = T17FrontendFlow.Instance;
+            var root = flow != null ? flow.m_Rootmenu : null;
+            if (root != null) Suppress(root.CachedEventSystem);
+            var manager = T17EventSystemsManager.Instance;
+            var playerManager = GameUtils.RequestManager<PlayerManager>();
+            watched.Clear();
+            var users = ClientUserSystem.m_Users;
+            for (int i = 0; i < users.Count; i++)
+            {
+                var user = users._items[i];
+                if (!user.IsLocal) continue;
+                if (manager != null && user.GamepadUser != null)
+                    Suppress(manager.GetEventSystemForGamepadUser(user.GamepadUser));
+                if (playerManager != null)
+                {
+                    var mapping = user.PadSide == PadSide.Both ? playerManager.UnsidedAmbiMapping : playerManager.SidedAmbiMapping;
+                    var input = new PlayerGameInput((ControlPadInput.PadNum)user.Engagement, user.PadSide, mapping);
+                    watched.Add(PlayerInputLookup.GetFixedButton(PlayerInputLookup.LogicalButtonID.UICancel, input));
+                    watched.Add(PlayerInputLookup.GetFixedButton(PlayerInputLookup.LogicalButtonID.UISelect, input));
+                }
+            }
+            DrainCancel(root);
+        }
+
+        internal static void End(int frame)
+        {
+            if (!open) return;
+            open = false;
+            closedFrame = frame;
+            releaseFrame = -1;
+            var flow = T17FrontendFlow.Instance;
+            DrainCancel(flow != null ? flow.m_Rootmenu : null);
+        }
+
+        internal static void BeforeRootUpdate(FrontendRootMenu root)
+        {
+            if (!blocking) return;
+            DrainCancel(root);
+        }
+
+        internal static void UpdateFrame()
+        {
+            if (!blocking || open) return;
+            var flow = T17FrontendFlow.Instance;
+            var root = flow != null ? flow.m_Rootmenu : null;
+            DrainCancel(root);
+            if (IsClosingInputHeld(root))
+            {
+                releaseFrame = -1;
+                return;
+            }
+            if (Time.frameCount <= closedFrame) return;
+            if (releaseFrame < 0)
+            {
+                releaseFrame = Time.frameCount;
+                return;
+            }
+            if (Time.frameCount > releaseFrame) Release();
+        }
+
+        internal static void Shutdown()
+        {
+            open = false;
+            Release();
+        }
+
+        static bool IsClosingInputHeld(FrontendRootMenu root)
+        {
+            if (Input.GetMouseButton(0) || Input.GetKey(KeyCode.Escape) ||
+                Input.GetKey(KeyCode.Return) || Input.GetKey(KeyCode.KeypadEnter) || Input.GetKey(KeyCode.Space))
+                return true;
+            var rootCancel = root == null || cancelButtonField == null ? null : cancelButtonField.GetValue(root) as ILogicalButton;
+            if (rootCancel != null && rootCancel.IsDown()) return true;
+            for (int i = 0; i < watched.Count; i++)
+                if (watched[i] != null && watched[i].IsDown()) return true;
+            return false;
+        }
+
+        static void DrainCancel(FrontendRootMenu root)
+        {
+            var button = root == null || cancelButtonField == null ? null : cancelButtonField.GetValue(root) as ILogicalButton;
+            Claim(button);
+            for (int i = 0; i < watched.Count; i++) Claim(watched[i]);
+        }
+
+        static void Claim(ILogicalButton button)
+        {
+            if (button == null) return;
+            button.HasUnclaimedPressEvent();
+            button.ClaimPressEvent();
+            button.HasUnclaimedReleaseEvent();
+            button.ClaimReleaseEvent();
+        }
+
+        static void Suppress(T17EventSystem events)
+        {
+            var token = DIYChefPlugin.Instance;
+            if (events == null || token == null || !suppressed.Add(events)) return;
+            suppressors.Add(events.Disable(token));
+        }
+
+        static void Release()
+        {
+            blocking = false;
+            releaseFrame = -1;
+            for (int i = 0; i < suppressors.Count; i++)
+                if (suppressors[i] != null) suppressors[i].Release();
+            suppressors.Clear();
+            suppressed.Clear();
+            watched.Clear();
         }
     }
 }

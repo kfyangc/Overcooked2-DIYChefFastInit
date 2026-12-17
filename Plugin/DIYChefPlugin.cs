@@ -10,6 +10,7 @@ namespace OC2DIYChef
     public class DIYChefPlugin : BaseUnityPlugin
     {
         static DIYChefPlugin pluginInstance;
+        internal static DIYChefPlugin Instance { get { return pluginInstance; } }
         static Harmony patcher;
         ConfigSettings configSettings;
 
@@ -69,6 +70,7 @@ namespace OC2DIYChef
 
         void LateUpdate()
         {
+            ChefGridFrontendGuard.UpdateFrame();
             ChefGridFrontendUpdate.Tick();
             FrontendCancelTrace.Observe();
             ChefGridLobby.UpdateFrame();
@@ -81,6 +83,7 @@ namespace OC2DIYChef
         {
             ChefGridLobby.ShutdownActive();
             if (ChefGridMenu.Active != null) ChefGridMenu.Active.CloseGrid();
+            ChefGridFrontendGuard.Shutdown();
             ChefGridTheme.Shutdown();
             ChefGridEngagementGuard.Shutdown();
             ChefGridPortraitCache.Shutdown();

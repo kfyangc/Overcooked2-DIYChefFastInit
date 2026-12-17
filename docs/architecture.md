@@ -74,7 +74,7 @@
 
 ### 网格画布与并发选人（`ChefGridMenu` / `ChefGridPanelLayout` / `ChefGridRoster` / `ChefGridReadySet`）
 
-- 主菜单、世界地图暂停菜单与街机/对战大厅三处入口全部统一挂载于独立顶层 1920×1080 `ScreenSpaceOverlay` 画布（`Expand` 适配，`sortingOrder = 2000`），采用全透明背景吸收画板外点击（透出实时 3D 场景与立体画板阴影），避免主菜单底层 `Friends` 穿透与缩放差异，并在主菜单打开期间同样禁用本地 `T17EventSystem`。三处共用同一套左上角返回胶囊按钮（置于倾斜标题横幅左侧，含矢量返回箭头、真实手柄图标/键帽与悬停高亮），彻底释放底部空间使主画板拉高至 `1000px`。所有圆角渐变面板、阴影、圆角头像裁剪与锁头/对勾/箭头图标由程序化 `ChefGridGraphic : MaskableGraphic` 直接绘制，无需每格模板遮罩。
+- 主菜单、世界地图暂停菜单与街机/对战大厅三处入口全部统一挂载于独立顶层 1920×1080 `ScreenSpaceOverlay` 画布（`Expand` 适配，`sortingOrder = 2000`），采用半透明暗底背景吸收画板外点击（透出实时 3D 场景与立体画板阴影），避免主菜单底层 `Friends` 穿透与缩放差异；主菜单打开与关闭松键过渡期通过 `ChefGridFrontendGuard` 持续禁用本地 `T17EventSystem` 并排空 `FrontendRootMenu.m_uiCancelButton` 的释放沿，防止瞬时退出时误触官方“退出游戏”弹窗。三处共用同一套左上角返回胶囊按钮（置于倾斜标题横幅左侧，含矢量返回箭头、真实手柄图标/键帽与悬停高亮），彻底释放底部空间使主画板拉高至 `1000px`。所有圆角渐变面板、阴影、圆角头像裁剪与锁头/对勾/箭头图标由程序化 `ChefGridGraphic : MaskableGraphic` 直接绘制，无需每格模板遮罩。
 - 1P 采用“左卡墙（可配 `Comfortable` 9×6 或 `Compact` 10×7）+ 右独立浮雕详情卡”双栏布局；2–4 位本地玩家在主画板内并排等宽浮雕玩家卡（4 行，列数为 **6 / 4 / 3 列**，与 1P 宽松模式统一为 `124×124 px` 单格尺寸，确认键缩进右侧文字列下方，双人按钮宽度上限 `360px` 并居中，释放左侧全高给更大的动态实时预览舞台）。玩家顶栏与选中卡采用由 `SelectedChefData.Colour.MaskColour × 4` 派生的三阶立体渐变（含自动高对比文字色），未选中头像保持原亮度。
 - 各本地玩家并行移动、换帽与独立确认（再按确认可重新编辑自己）；全部确认后统一提交退出。**仅 P1** 触发取消，取消通过按稳定输入身份 `(engagement, split)` 记录的 `ChefSelectionSnapshot` 与 `PlayerHatTransaction` 还原全部参与者的初始官方厨师、DIY ID 与帽子。
 - 鼠标悬停选格（不自动滚动）、单击直接确认；静止鼠标不抢占手柄光标。
