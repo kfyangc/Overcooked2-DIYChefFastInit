@@ -318,7 +318,7 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "联机共享自定义外观时的总上传限速（32–8192 KiB/s），所有上传共用此上限。下次进入房间时生效。";
             t[(int)TextKey.ConsentTitle] = "联机厨师显示说明";
             t[(int)TextKey.ConsentTermsHeading] = "联机时队友能看到我的自制厨师吗？";
-            t[(int)TextKey.ConsentTermsBody] = "开启后，哪怕队友没装你的自制厨师或帽子，也能直接看到你穿的样子（仅显示，不会加进队友的列表）。\n如果队友本来就装了同款，不管开不开都能互相看到；设为「私有」的厨师和帽子绝不会发给别人。";
+            t[(int)TextKey.ConsentTermsBody] = "开启后，哪怕队友没装你的自制厨师或帽子，也能直接看到你的外观（仅显示，不会加进队友的列表）。\n如果队友本来就装了同款，不管开不开都能互相看到；设为「私有」的厨师和帽子绝不会发给别人。";
             t[(int)TextKey.ConsentGuideHeading] = "在哪里随时开关或设为私有？";
             t[(int)TextKey.ConsentGuideBody] = "1. 总开关：在「选择厨师」界面顶部点击「联机分享」。\n2. 单个厨师私有：选中自制厨师，点击「额外厨师 · 公开/私有」。\n3. 单个帽子私有：切换到自制帽子，点击右侧的锁图标即可切换。";
             t[(int)TextKey.ConsentToggleTitle] = "联机时让队友看到我的自制厨师和帽子";
@@ -386,7 +386,7 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "連線分享自訂外觀時的總上傳限速（32–8192 KiB/s），所有上傳共用此上限。下次進入房間時生效。";
             t[(int)TextKey.ConsentTitle] = "連線廚師顯示說明";
             t[(int)TextKey.ConsentTermsHeading] = "連線時隊友能看到我的自訂廚師嗎？";
-            t[(int)TextKey.ConsentTermsBody] = "開啟後，就算隊友沒裝你的自訂廚師或帽子，也能直接看到你穿的樣子（僅供顯示，不會加入隊友清單）。\n如果隊友本來就裝了同款，無論開關都能互相看到；設為「私有」的廚師與帽子絕不會傳給別人。";
+            t[(int)TextKey.ConsentTermsBody] = "開啟後，就算隊友沒裝你的自訂廚師或帽子，也能直接看到你的外觀（僅供顯示，不會加入隊友清單）。\n如果隊友本來就裝了同款，無論開關都能互相看到；設為「私有」的廚師與帽子絕不會傳給別人。";
             t[(int)TextKey.ConsentGuideHeading] = "在哪裡隨時開關或設為私有？";
             t[(int)TextKey.ConsentGuideBody] = "1. 總開關：在「選擇廚師」介面頂部點擊「連線分享」。\n2. 單個廚師私有：選中自訂廚師，點擊「自訂廚師 · 公開/私有」。\n3. 單個帽子私有：切換到自訂帽子，點擊右側的鎖圖示即可切換。";
             t[(int)TextKey.ConsentToggleTitle] = "連線時讓隊友看到我的自訂廚師和帽子";
