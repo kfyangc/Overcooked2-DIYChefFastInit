@@ -402,6 +402,22 @@ internal static class I18nRegression
         settings.Dispose();
         Assert(provider.LastLease != null && provider.LastLease.Disposed, "Dispose must release OC2ModSettings lease");
         Assert(warnings.Count == 0, "Expected no warnings during healthy ConfigSettings lifecycle");
+
+        // Verify 12-language round-trip for RandomChefMode formatter & parser.
+        RandomChefMode[] randomModes = { RandomChefMode.Off, RandomChefMode.OnStartup, RandomChefMode.PerLevel };
+        foreach (SupportedLanguages lang in I18n.AllLanguages)
+        {
+            foreach (RandomChefMode mode in randomModes)
+            {
+                string label = ConfigSettings.FormatRandomChefMode(lang, mode);
+                Assert(!string.IsNullOrEmpty(label), "Blank RandomChefMode label for " + lang + "." + mode);
+                Assert((RandomChefMode)ConfigSettings.ParseRandomChefMode(label) == mode,
+                    "RandomChefMode parse mismatch for " + lang + "." + mode + " (" + label + ")");
+                Assert((RandomChefMode)ConfigSettings.ParseRandomChefMode(mode.ToString()) == mode,
+                    "RandomChefMode raw enum parse mismatch for " + mode);
+            }
+        }
+
         Chainloader.PluginInfos.Clear();
         I18n.LanguageOverride = null;
     }

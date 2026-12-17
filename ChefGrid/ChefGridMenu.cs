@@ -33,7 +33,7 @@ namespace OC2DIYChef
             internal ChefGridLivePreview Preview;
             internal ChefGridPanelLayout Layout;
             internal int FirstRow;
-            internal bool HoverConfirm, HoverScroll, HoverChefPrivacy;
+            internal bool HoverConfirm, HoverRandom, HoverScroll, HoverChefPrivacy;
             internal int HoverHatPart = -1;
             internal Panel UI;
         }
@@ -58,6 +58,7 @@ namespace OC2DIYChef
             internal ChefGridGraphic HatMidDepth, HatMidFace;
             internal ChefGridGraphic HatNextDepth, HatNextFace, HatNextIcon;
             internal ChefGridGraphic HatLockDepth, HatLockFace, HatLockIcon;
+            internal ChefGridGraphic RandomDepth, RandomFace, RandomIcon;
             internal ChefGridGraphic ConfirmDepth, ConfirmFace, ConfirmKeyCap;
             internal Text Name, Kind, Position, Status, Accept, Key, Player, Hat, Hint;
             internal Image Icon;
@@ -81,18 +82,19 @@ namespace OC2DIYChef
         RectTransform frame;
         Font bodyFont, displayFont;
         ChefGridGraphic statusPillDepth, statusPillFace;
+        ChefGridGraphic randomModeDepth, randomModeFace, randomModeIcon;
         ChefGridGraphic shareDepth, shareFace, shareIcon;
         ChefGridGraphic shareInfoDepth, shareInfoFace;
         ChefGridGraphic backDepth, backFace, backKeyCap;
         Image backIcon;
-        Text heading, statusPillText, shareText, shareInfoText, backLabel, backKey;
+        Text heading, statusPillText, randomModeText, shareText, shareInfoText, backLabel, backKey;
         readonly ChefGridButtonPrompts backPrompts = new ChefGridButtonPrompts();
         ChefGridControls backControls = new ChefGridControls();
         PlayerGameInput backInput;
         ILogicalButton backButton;
         long? backIdentity;
         Vector3 lastMouse;
-        bool hoverBack, hoverShare, hoverShareInfo;
+        bool hoverBack, hoverRandomMode, hoverShare, hoverShareInfo;
         string panelSignature;
         ChefGridPortraits portraits;
         Cursor focused;
@@ -502,11 +504,13 @@ namespace OC2DIYChef
         void Mouse()
         {
             hoverBack = false;
+            hoverRandomMode = false;
             hoverShare = false;
             hoverShareInfo = false;
             foreach (var cursor in cursors)
             {
                 cursor.HoverConfirm = false;
+                cursor.HoverRandom = false;
                 cursor.HoverScroll = false;
                 cursor.HoverChefPrivacy = false;
                 cursor.HoverHatPart = -1;
@@ -537,6 +541,17 @@ namespace OC2DIYChef
             {
                 hoverBack = true;
                 if (click) RequestExit(ExitRequest.Cancel);
+                return;
+            }
+
+            if (ChefGridPanelLayout.RandomMode(cursors.Count).Contains(x, y))
+            {
+                hoverRandomMode = true;
+                if (click)
+                {
+                    RandomChef.CycleMode();
+                    GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
+                }
                 return;
             }
 
@@ -572,6 +587,13 @@ namespace OC2DIYChef
                 {
                     cursor.HoverConfirm = true;
                     if (click) Accept(cursor);
+                    return;
+                }
+
+                if (!ready.IsConfirmed(cursor.Key) && layout.RandomPick.Contains(x, y))
+                {
+                    cursor.HoverRandom = true;
+                    if (click) RollRandomChef(cursor);
                     return;
                 }
 
@@ -709,7 +731,7 @@ namespace OC2DIYChef
 
             // Tilted +1° title banner shifted cleanly to the right of the Back pill.
             string titleSample = I18n.Format(TextKey.GridTitle, entries.Count);
-            float bannerWidth = Mathf.Clamp(220f + titleSample.Length * 26f, 460f, 680f);
+            float bannerWidth = Mathf.Clamp(220f + titleSample.Length * 26f, 440f, 560f);
             float bannerX = backRect.X + backRect.Width + 16f;
             var bannerDepth = Box(frame, "BannerDepth", bannerX, 33f, bannerWidth, 92f, 22f, ChefGridTheme.BannerDepth);
             var banner = Box(frame, "Banner", bannerX, 26f, bannerWidth, 92f, 22f, ChefGridTheme.BannerTop, ChefGridTheme.BannerBottom);
@@ -725,6 +747,18 @@ namespace OC2DIYChef
             heading.resizeTextMinSize = 22;
             heading.resizeTextMaxSize = 40;
             AddShadow(heading);
+
+            // Top-right random-chef mode cycle pill sitting left of ShareInfo.
+            var randomRect = ChefGridPanelLayout.RandomMode(cursors.Count);
+            randomModeDepth = Box(frame, "RandomModeDepth", randomRect.X, randomRect.Y + 5f, randomRect.Width, randomRect.Height, 27f, ChefGridTheme.ButtonDepth);
+            randomModeFace = Box(frame, "RandomModeFace", randomRect.X, randomRect.Y, randomRect.Width, randomRect.Height, 27f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+            randomModeIcon = Box(randomModeFace.transform, "RandomModeIcon", 16f, (randomRect.Height - 26f) * 0.5f, 26f, 26f, 0f,
+                Color.white, Color.white, ChefGridGraphic.ShapeKind.Dice);
+            randomModeText = Label(randomModeFace.transform, "RandomModeText", "", 48f, 0f, randomRect.Width - 62f, randomRect.Height, 22, Color.white, true, TextAnchor.MiddleCenter);
+            randomModeText.resizeTextForBestFit = true;
+            randomModeText.resizeTextMinSize = 12;
+            randomModeText.resizeTextMaxSize = 22;
+            AddShadow(randomModeText);
 
             // Top-right sharing guide/agreement '?' circle button sitting immediately left of ShareToggle.
             var infoRect = ChefGridPanelLayout.ShareInfo(cursors.Count);
@@ -749,14 +783,13 @@ namespace OC2DIYChef
             // Top-right team readiness pill (shown in multiplayer only; 1P already shows status on the detail card header).
             if (cursors.Count > 1)
             {
-                float pillX = 1476f;
-                float pillW = ChefGridPanelLayout.ContentRight - pillX;
-                statusPillDepth = Box(frame, "StatusPillDepth", pillX, 71f, pillW, 54f, 27f, ChefGridTheme.ButtonDepth);
-                statusPillFace = Box(frame, "StatusPillFace", pillX, 66f, pillW, 54f, 27f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
-                statusPillText = Label(statusPillFace.transform, "StatusPillText", "", 18f, 0f, pillW - 36f, 54f, 25, Color.white, true);
+                var statusRect = ChefGridPanelLayout.StatusPill(cursors.Count);
+                statusPillDepth = Box(frame, "StatusPillDepth", statusRect.X, statusRect.Y + 5f, statusRect.Width, statusRect.Height, 27f, ChefGridTheme.ButtonDepth);
+                statusPillFace = Box(frame, "StatusPillFace", statusRect.X, statusRect.Y, statusRect.Width, statusRect.Height, 27f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+                statusPillText = Label(statusPillFace.transform, "StatusPillText", "", 16f, 0f, statusRect.Width - 32f, statusRect.Height, 24, Color.white, true);
                 statusPillText.resizeTextForBestFit = true;
-                statusPillText.resizeTextMinSize = 14;
-                statusPillText.resizeTextMaxSize = 25;
+                statusPillText.resizeTextMinSize = 13;
+                statusPillText.resizeTextMaxSize = 24;
             }
 
             foreach (var cursor in cursors)
@@ -955,8 +988,17 @@ namespace OC2DIYChef
             ui.Hint.resizeTextMinSize = 10;
             ui.Hint.resizeTextMaxSize = l.SinglePlayer ? 17 : 14;
 
-            // Full-width elevated confirm button.
+            // One-click random-roll dice button beside the elevated confirm button.
             float confirmRadius = l.SinglePlayer ? 18f : 15f;
+            float diceSize = l.SinglePlayer ? 36f : l.RandomPick.Height >= 54f ? 28f : 24f;
+            ui.RandomDepth = Box(frame, "RandomDepth_" + cursor.Player, l.RandomPick.X, l.RandomPick.Y + 5f, l.RandomPick.Width, l.RandomPick.Height,
+                confirmRadius, ChefGridTheme.ButtonDepth);
+            ui.RandomFace = Box(frame, "RandomFace_" + cursor.Player, l.RandomPick.X, l.RandomPick.Y, l.RandomPick.Width, l.RandomPick.Height,
+                confirmRadius, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+            ui.RandomIcon = Box(ui.RandomFace.transform, "RandomIcon", (l.RandomPick.Width - diceSize) * 0.5f, (l.RandomPick.Height - diceSize) * 0.5f,
+                diceSize, diceSize, 0f, Color.white, Color.white, ChefGridGraphic.ShapeKind.Dice);
+
+            // Elevated confirm button.
             ui.ConfirmDepth = Box(frame, "ConfirmDepth_" + cursor.Player, l.Confirm.X, l.Confirm.Y + 5f, l.Confirm.Width, l.Confirm.Height,
                 confirmRadius, ChefGridTheme.ButtonDepth);
             ui.ConfirmFace = Box(frame, "ConfirmFace_" + cursor.Player, l.Confirm.X, l.Confirm.Y, l.Confirm.Width, l.Confirm.Height,
@@ -970,6 +1012,30 @@ namespace OC2DIYChef
         {
             heading.text = I18n.Format(TextKey.GridTitle, entries.Count);
             if (backLabel != null) backLabel.text = I18n.Get(TextKey.GridBack);
+
+            RandomChefMode randomMode = RandomChef.Mode;
+            if (randomModeFace != null && randomModeDepth != null && randomModeText != null)
+            {
+                randomModeText.text = I18n.Get(
+                    randomMode == RandomChefMode.OnStartup ? TextKey.GridRandomStartup :
+                    randomMode == RandomChefMode.PerLevel ? TextKey.GridRandomPerLevel :
+                    TextKey.GridRandomOff);
+                if (hoverRandomMode)
+                {
+                    randomModeFace.Fill(ChefGridTheme.HoverTop, ChefGridTheme.HoverBottom);
+                    randomModeDepth.Fill(ChefGridTheme.HoverDepth);
+                }
+                else if (randomMode != RandomChefMode.Off)
+                {
+                    randomModeFace.Fill(ChefGridTheme.ReadyTop, ChefGridTheme.ReadyBottom);
+                    randomModeDepth.Fill(ChefGridTheme.ReadyDepth);
+                }
+                else
+                {
+                    randomModeFace.Fill(ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+                    randomModeDepth.Fill(ChefGridTheme.ButtonDepth);
+                }
+            }
 
             if (shareInfoFace != null && shareInfoDepth != null)
             {
@@ -1201,6 +1267,13 @@ namespace OC2DIYChef
                     ui.Hint.text = I18n.Get(chefPrivate ? TextKey.GridHintChefPrivate : TextKey.GridHintChefPublic);
                 else if (hoverLock)
                     ui.Hint.text = I18n.Get(hatPrivate ? TextKey.GridHintHatPrivate : TextKey.GridHintHatPublic);
+                else if (cursor.HoverRandom)
+                    ui.Hint.text = I18n.Get(TextKey.GridHintRandomRoll);
+                else if (hoverRandomMode)
+                    ui.Hint.text = I18n.Get(
+                        randomMode == RandomChefMode.OnStartup ? TextKey.GridHintRandomStartup :
+                        randomMode == RandomChefMode.PerLevel ? TextKey.GridHintRandomPerLevel :
+                        TextKey.GridHintRandomOff);
                 else if (hoverShareInfo)
                     ui.Hint.text = I18n.Get(TextKey.GridHintShareInfo);
                 else if (hoverShare && !sharingOn)
@@ -1214,6 +1287,27 @@ namespace OC2DIYChef
                 ui.ScrollThumbRect.anchoredPosition = new Vector2(l.ScrollLeft + ChefGridPanelLayout.ScrollWidth * 0.5f,
                     -l.ThumbTop(cursor.FirstRow, entries.Count) - height * 0.5f);
                 ui.ScrollThumb.Fill(cursor.HoverScroll || l.Dragging ? ChefGridTheme.ScrollThumbHover : ChefGridTheme.ScrollThumb);
+
+                // One-click random dice button state
+                bool randomInteractive = !confirmed && selected != null;
+                if (!randomInteractive)
+                {
+                    ui.RandomFace.Fill(ChefGridTheme.MutedTop, ChefGridTheme.MutedBottom);
+                    ui.RandomDepth.Fill(ChefGridTheme.MutedDepth);
+                    ui.RandomIcon.Fill(ChefGridTheme.SubInk);
+                }
+                else if (cursor.HoverRandom)
+                {
+                    ui.RandomFace.Fill(ChefGridTheme.HoverTop, ChefGridTheme.HoverBottom);
+                    ui.RandomDepth.Fill(ChefGridTheme.HoverDepth);
+                    ui.RandomIcon.Fill(Color.white);
+                }
+                else
+                {
+                    ui.RandomFace.Fill(ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+                    ui.RandomDepth.Fill(ChefGridTheme.ButtonDepth);
+                    ui.RandomIcon.Fill(Color.white);
+                }
 
                 // Confirm button state
                 if (selected == null)
@@ -1301,6 +1395,33 @@ namespace OC2DIYChef
             }
         }
 
+        void RollRandomChef(Cursor cursor)
+        {
+            if (cursor == null || ready.IsConfirmed(cursor.Key) || entries == null || entries.Count == 0) return;
+            var selectable = new List<int>(entries.Count);
+            int currentSelectable = -1;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].Locked) continue;
+                if (i == cursor.Index) currentSelectable = selectable.Count;
+                selectable.Add(i);
+            }
+            if (selectable.Count == 0) return;
+
+            var taken = new HashSet<int>();
+            foreach (var other in cursors)
+            {
+                if (other == cursor || !IsSelectable(other.Index)) continue;
+                int mapped = selectable.IndexOf(other.Index);
+                if (mapped >= 0) taken.Add(mapped);
+            }
+
+            int pick = RandomChefPicker.PickIndex(selectable.Count, currentSelectable, taken, RandomChef.NextInt);
+            if (pick < 0) return;
+            if (Select(cursor, selectable[pick]))
+                GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
+        }
+
         static string CustomChefDirectoryKey(ChefGridEntry entry)
         {
             if (entry == null || entry.CustomID == ChefIdentity.Official) return null;
@@ -1326,12 +1447,14 @@ namespace OC2DIYChef
             frame = null;
             heading = null;
             statusPillText = null;
+            randomModeText = null;
             shareText = null;
             shareInfoText = null;
             backLabel = null;
             backKey = null;
             backIcon = null;
             statusPillDepth = statusPillFace = null;
+            randomModeDepth = randomModeFace = randomModeIcon = null;
             shareDepth = shareFace = shareIcon = null;
             shareInfoDepth = shareInfoFace = null;
             backDepth = backFace = backKeyCap = null;

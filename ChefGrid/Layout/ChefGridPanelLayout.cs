@@ -33,17 +33,30 @@ namespace OC2DIYChef
         internal const float ScrollWidth = 12f;
         internal static readonly ChefGridActionRect Back = new ChefGridActionRect(30f, 34f, 248f, 76f);
 
+        internal static ChefGridActionRect StatusPill(int count)
+        {
+            return count > 1
+                ? new ChefGridActionRect(1576f, 66f, ContentRight - 1576f, 54f)
+                : new ChefGridActionRect(0f, 0f, 0f, 0f);
+        }
+
         internal static ChefGridActionRect ShareToggle(int count)
         {
             return count <= 1
                 ? new ChefGridActionRect(1496f, 66f, 340f, 54f)
-                : new ChefGridActionRect(1148f, 66f, 312f, 54f);
+                : new ChefGridActionRect(1296f, 66f, 268f, 54f);
         }
 
         internal static ChefGridActionRect ShareInfo(int count)
         {
             var toggle = ShareToggle(count);
             return new ChefGridActionRect(toggle.X - 12f - toggle.Height, toggle.Y, toggle.Height, toggle.Height);
+        }
+
+        internal static ChefGridActionRect RandomMode(int count)
+        {
+            var info = ShareInfo(count);
+            return new ChefGridActionRect(info.X - 12f - 252f, info.Y, 252f, info.Height);
         }
 
         internal readonly bool SinglePlayer;
@@ -75,6 +88,7 @@ namespace OC2DIYChef
         internal readonly float HintTop, HintHeight;
 
         internal readonly ChefGridActionRect ChefPrivacy;
+        internal readonly ChefGridActionRect RandomPick;
         internal readonly ChefGridActionRect Confirm;
 
         internal bool Dragging { get; private set; }
@@ -157,7 +171,10 @@ namespace OC2DIYChef
                 HintTop = HatTop + HatHeight + 12f;
                 HintHeight = 28f;
 
-                Confirm = new ChefGridActionRect(DetailTextLeft, CardTop + CardHeight - 28f - 76f, DetailTextWidth, 76f);
+                float confirmY = CardTop + CardHeight - 28f - 76f;
+                const float actionGap = 8f;
+                RandomPick = new ChefGridActionRect(DetailTextLeft, confirmY, 76f, 76f);
+                Confirm = new ChefGridActionRect(DetailTextLeft + 76f + actionGap, confirmY, DetailTextWidth - 76f - actionGap, 76f);
             }
             else
             {
@@ -240,7 +257,10 @@ namespace OC2DIYChef
                 HatGap = count == 4 ? 4f : 6f;
 
                 HintTop = HatTop + HatHeight + hintTopGap;
-                Confirm = new ChefGridActionRect(DetailTextLeft, HintTop + HintHeight + confirmTopGap, DetailTextWidth, confirmHeight);
+                float confirmY = HintTop + HintHeight + confirmTopGap;
+                const float actionGap = 8f;
+                RandomPick = new ChefGridActionRect(DetailTextLeft, confirmY, confirmHeight, confirmHeight);
+                Confirm = new ChefGridActionRect(DetailTextLeft + confirmHeight + actionGap, confirmY, DetailTextWidth - confirmHeight - actionGap, confirmHeight);
             }
         }
 
