@@ -76,14 +76,13 @@ namespace OC2DIYChef
 
         GameObject canvasObject;
         RectTransform frame;
-        Camera uiCamera;
-        bool usingFrontendLegend;
         Font bodyFont, displayFont;
         ChefGridGraphic statusPillDepth, statusPillFace;
-        GameObject nativeLegendRoot;
         ChefGridGraphic backDepth, backFace, backKeyCap;
         Image backIcon;
         Text heading, statusPillText, backLabel, backKey;
+        readonly List<Suppressor> eventSuppressors = new List<Suppressor>();
+        readonly HashSet<T17EventSystem> suppressedEventSystems = new HashSet<T17EventSystem>();
         readonly ChefGridButtonPrompts backPrompts = new ChefGridButtonPrompts();
         ChefGridControls backControls = new ChefGridControls();
         PlayerGameInput backInput;
@@ -170,6 +169,7 @@ namespace OC2DIYChef
             SyncPlayers();
             if (focused == null) return;
             BuildUI();
+            SuppressFrontendEventSystems();
             try { portraits = new ChefGridPortraits(focused.View); }
             catch (Exception ex) { DIYChefPlugin.Warn("Portrait studio unavailable; chef names remain selectable: " + ex); }
             openedFrame = Time.frameCount;
@@ -249,7 +249,7 @@ namespace OC2DIYChef
                     cursor.Layout = new ChefGridPanelLayout(i, cursors.Count, activeDensity);
                     cursor.FirstRow = cursor.Layout.Follow(cursor.FirstRow, cursor.Index, entries.Count);
                 }
-                if (canvasObject != null) { DestroyUI(); BuildUI(); }
+                if (canvasObject != null) { DestroyUI(); BuildUI(); SuppressFrontendEventSystems(); }
             }
             if (!ready.Complete && exitRequest == ExitRequest.Accept) exitRequest = ExitRequest.None;
             if (ready.Complete && exitRequest == ExitRequest.None) RequestExit(ExitRequest.Accept);
@@ -506,7 +506,7 @@ namespace OC2DIYChef
             }
 
             Vector2 point;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, Input.mousePosition, uiCamera, out point)) return;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, Input.mousePosition, null, out point)) return;
             float x = point.x + ChefGridPanelLayout.CanvasWidth * 0.5f;
             float y = ChefGridPanelLayout.CanvasHeight * 0.5f - point.y;
             bool moved = (Input.mousePosition - lastMouse).sqrMagnitude > 0.1f;
@@ -526,7 +526,8 @@ namespace OC2DIYChef
                 }
             }
 
-            if (ChefGridPanelLayout.Back.Contains(x, y))
+            var backRect = ChefGridPanelLayout.Back;
+            if (backRect.Contains(x, y) || (x < backRect.X && y >= backRect.Y && y < backRect.Y + backRect.Height))
             {
                 hoverBack = true;
                 if (click) RequestExit(ExitRequest.Cancel);
@@ -596,52 +597,22 @@ namespace OC2DIYChef
             ownsBodyFont = true;
             displayFont = ChefGridTheme.ResolveDisplayFont(bodyFont);
 
-            // Mount inside ScreenSpaceCanvas below Friends/Legend on the main menu (matching LevelBrowser),
-            // so the native bottom-left Legend bar & back arrow render natively on top of the board.
-            usingFrontendLegend = false;
-            uiCamera = null;
-            Canvas hostCanvas = null;
-            Transform friendsSibling = null;
-            if (owner is FrontendChefMenu)
-            {
-                var flow = T17FrontendFlow.Instance;
-                var root = flow != null ? flow.m_Rootmenu : null;
-                var legendText = root != null ? root.m_t17LegendText : null;
-                hostCanvas = legendText != null ? legendText.canvas : null;
-                if (hostCanvas != null) friendsSibling = hostCanvas.transform.Find("Friends");
-            }
+            // Always host on a unified root ScreenSpaceOverlay canvas (1920x1080 Expand, sortingOrder 2000)
+            // so Main Menu, World Map, and Arcade/Versus Lobby share identical scaling, layering, and footer chrome.
+            canvasObject = new GameObject("DIYChef grid", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            // Keep this a root canvas. A canvas below the original menu inherits its transform scale
+            // and becomes a nested canvas, so CanvasScaler cannot size it to the actual screen.
+            var canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 2000;
+            var scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(ChefGridPanelLayout.CanvasWidth, ChefGridPanelLayout.CanvasHeight);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
-            if (hostCanvas != null && friendsSibling != null)
-            {
-                canvasObject = new GameObject("DIYChef grid", typeof(RectTransform));
-                canvasObject.layer = hostCanvas.gameObject.layer;
-                frame = (RectTransform)canvasObject.transform;
-                frame.SetParent(hostCanvas.transform, false);
-                frame.SetSiblingIndex(friendsSibling.GetSiblingIndex());
-                frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(0.5f, 0.5f);
-                frame.sizeDelta = new Vector2(ChefGridPanelLayout.CanvasWidth, ChefGridPanelLayout.CanvasHeight);
-                frame.anchoredPosition = Vector2.zero;
-                frame.localScale = Vector3.one;
-                uiCamera = hostCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : hostCanvas.worldCamera;
-                usingFrontendLegend = true;
-            }
-            else
-            {
-                canvasObject = new GameObject("DIYChef grid", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-                // Keep this a root canvas. A canvas below the original menu inherits its transform scale
-                // and becomes a nested canvas, so CanvasScaler cannot size it to the actual screen.
-                var canvas = canvasObject.GetComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 2000;
-                var scaler = canvasObject.GetComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(ChefGridPanelLayout.CanvasWidth, ChefGridPanelLayout.CanvasHeight);
-                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-
-                frame = Rect(canvasObject.transform, "Frame", 0f, 0f, ChefGridPanelLayout.CanvasWidth, ChefGridPanelLayout.CanvasHeight);
-                frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 0.5f);
-                frame.anchoredPosition = Vector2.zero;
-            }
+            frame = Rect(canvasObject.transform, "Frame", 0f, 0f, ChefGridPanelLayout.CanvasWidth, ChefGridPanelLayout.CanvasHeight);
+            frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 0.5f);
+            frame.anchoredPosition = Vector2.zero;
             if (owner.CachedEventSystem != null) owner.CachedEventSystem.SetSelectedGameObject(null);
 
             // Oversized gradient backdrop so ultrawide and tall aspect ratios stay covered seamlessly.
@@ -692,71 +663,66 @@ namespace OC2DIYChef
                 BuildPlayerPanel(cursor, loadingArtwork);
             }
 
-            // On the main menu, ScreenSpaceCanvas's native Legend bar sits directly above our board.
-            // On the world map / lobby, clone PauseMenuCanvas/Legend if present, else use our styled Back pill.
-            if (!usingFrontendLegend && !TryClonePauseLegend())
+            // Unified native-style bottom-left Legend ribbon across Main Menu, World Map, and Arcade/Versus Lobby.
+            var backRect = ChefGridPanelLayout.Back;
+            const float leftBleed = 1600f;
+            backDepth = Box(frame, "LegendDepth", -leftBleed, backRect.Y + 4f, leftBleed + backRect.Width, backRect.Height,
+                18f, ChefGridTheme.LegendDepth, null, ChefGridGraphic.ShapeKind.LegendRibbon);
+            backFace = Box(frame, "LegendFace", -leftBleed, backRect.Y, leftBleed + backRect.Width, backRect.Height,
+                18f, ChefGridTheme.LegendTop, ChefGridTheme.LegendBottom, ChefGridGraphic.ShapeKind.LegendRibbon);
+
+            var legendContent = Rect(frame, "LegendContent", backRect.X, backRect.Y, backRect.Width, backRect.Height);
+            Box(legendContent, "BackArrowShadow", 32f, 14f, 48f, 38f, 0f,
+                new Color(0.03f, 0.14f, 0.22f, 0.45f), null, ChefGridGraphic.ShapeKind.BackArrow);
+            Box(legendContent, "BackArrow", 32f, 11f, 48f, 38f, 0f,
+                Color.white, Color.white, ChefGridGraphic.ShapeKind.BackArrow);
+
+            backKeyCap = Box(legendContent, "BackKeyCap", 100f, 13f, 68f, 36f, 10f,
+                ChefGridTheme.KeyCapTop, ChefGridTheme.KeyCapBottom);
+            backKey = Label(backKeyCap.transform, "BackKey", "", 6f, 0f, 56f, 36f, 18, Ink, true);
+            backKey.resizeTextForBestFit = true;
+            backKey.resizeTextMinSize = 11;
+            backKey.resizeTextMaxSize = 18;
+
+            backIcon = Rect(legendContent, "BackKeyIcon", 114f, 11f, 40f, 40f).gameObject.AddComponent<Image>();
+            backIcon.preserveAspect = true;
+            backIcon.raycastTarget = false;
+
+            backLabel = Label(legendContent, "BackLabel", I18n.Get(TextKey.GridBack), 180f, 0f, backRect.Width - 208f, backRect.Height,
+                25, Color.white, true, TextAnchor.MiddleLeft);
+            backLabel.resizeTextForBestFit = true;
+            backLabel.resizeTextMinSize = 14;
+            backLabel.resizeTextMaxSize = 25;
+            AddShadow(backLabel);
+        }
+
+        void SuppressFrontendEventSystems()
+        {
+            if (!(owner is FrontendChefMenu)) return;
+            TrySuppressEventSystem(owner.CachedEventSystem);
+            var manager = T17EventSystemsManager.Instance;
+            if (manager == null) return;
+            var users = ClientUserSystem.m_Users;
+            for (int i = 0; i < users.Count; i++)
             {
-                backDepth = Box(frame, "BackDepth", 48f, 979f, 232f, 58f, 22f, ChefGridTheme.ButtonDepth);
-                backFace = Box(frame, "BackFace", 48f, 974f, 232f, 58f, 22f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
-                BuildActionLabel(backFace.transform, 232f, 58f, 24, out backLabel, out backIcon, out backKeyCap, out backKey);
-                backLabel.text = I18n.Get(TextKey.GridBack);
+                var user = users._items[i];
+                if (!user.IsLocal || user.GamepadUser == null) continue;
+                TrySuppressEventSystem(manager.GetEventSystemForGamepadUser(user.GamepadUser));
             }
         }
 
-        bool TryClonePauseLegend()
+        void TrySuppressEventSystem(T17EventSystem events)
         {
-            try
-            {
-                // Match LevelBrowser's map legend discovery: PauseMenuCanvas/Legend/Text.
-                Transform searchRoot = null;
-                var inGame = T17InGameFlow.Instance;
-                if (inGame != null && inGame.m_Rootmenu != null) searchRoot = inGame.m_Rootmenu.transform;
-                else if (owner != null) searchRoot = owner.transform.root;
-                if (searchRoot == null) return false;
+            if (events == null || !suppressedEventSystems.Add(events)) return;
+            eventSuppressors.Add(events.Disable(this));
+        }
 
-                T17Text source = null;
-                foreach (var text in searchRoot.GetComponentsInChildren<T17Text>(true))
-                {
-                    if (text != null && text.name == "Text" && text.transform.parent != null &&
-                        text.transform.parent.name == "Legend" && text.GetComponent<EmbeddedDeviceIconTextLookup>() != null)
-                    {
-                        source = text;
-                        break;
-                    }
-                }
-                if (source == null) return false;
-
-                nativeLegendRoot = Instantiate(source.transform.parent.gameObject, frame, false);
-                nativeLegendRoot.name = "DIYChefPauseLegend";
-                var rect = (RectTransform)nativeLegendRoot.transform;
-                rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
-                rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.sizeDelta = new Vector2(978f, 62f);
-                rect.anchoredPosition = new Vector2(489f, -1005f);
-                rect.localScale = Vector3.one;
-                nativeLegendRoot.SetActive(true);
-
-                foreach (var raycaster in nativeLegendRoot.GetComponentsInChildren<GraphicRaycaster>(true))
-                    raycaster.enabled = false;
-                foreach (var selectable in nativeLegendRoot.GetComponentsInChildren<Selectable>(true))
-                    selectable.enabled = false;
-                foreach (var group in nativeLegendRoot.GetComponentsInChildren<CanvasGroup>(true))
-                {
-                    group.alpha = 1f;
-                    group.interactable = false;
-                    group.blocksRaycasts = false;
-                }
-                foreach (var graphic in nativeLegendRoot.GetComponentsInChildren<Graphic>(true))
-                    graphic.raycastTarget = false;
-                return true;
-            }
-            catch (Exception ex)
-            {
-                if (nativeLegendRoot != null) Object.Destroy(nativeLegendRoot);
-                nativeLegendRoot = null;
-                DIYChefPlugin.Warn("Pause legend clone unavailable; using fallback back button: " + ex.Message);
-                return false;
-            }
+        void ReleaseFrontendEventSystems()
+        {
+            for (int i = 0; i < eventSuppressors.Count; i++)
+                if (eventSuppressors[i] != null) eventSuppressors[i].Release();
+            eventSuppressors.Clear();
+            suppressedEventSystems.Clear();
         }
 
         void BuildPlayerPanel(Cursor cursor, Sprite loadingArtwork)
@@ -1092,12 +1058,12 @@ namespace OC2DIYChef
                 ShowPrompt(ui.Icon, ui.ConfirmKeyCap, ui.Key, ui.Prompts.Accept);
             }
 
-            // Fallback Back button hover styling (when neither frontend Legend nor PauseMenuCanvas/Legend is active)
+            // Unified footer Legend bar hover styling & device-adaptive return prompt
             if (backFace != null && backDepth != null)
             {
-                backFace.Fill(hoverBack ? ChefGridTheme.HoverTop : ChefGridTheme.ButtonTop,
-                    hoverBack ? ChefGridTheme.HoverBottom : ChefGridTheme.ButtonBottom);
-                backDepth.Fill(hoverBack ? ChefGridTheme.HoverDepth : ChefGridTheme.ButtonDepth);
+                backFace.Fill(hoverBack ? ChefGridTheme.HoverTop : ChefGridTheme.LegendTop,
+                    hoverBack ? ChefGridTheme.HoverBottom : ChefGridTheme.LegendBottom);
+                backDepth.Fill(hoverBack ? ChefGridTheme.HoverDepth : ChefGridTheme.LegendDepth);
                 backPrompts.Refresh(backInput, null, backButton);
                 ShowPrompt(backIcon, backKeyCap, backKey, backPrompts.Back);
             }
@@ -1155,11 +1121,8 @@ namespace OC2DIYChef
         {
             if (canvasObject != null) { canvasObject.SetActive(false); Object.Destroy(canvasObject); canvasObject = null; }
             frame = null;
-            uiCamera = null;
-            usingFrontendLegend = false;
             heading = null;
             statusPillText = null;
-            nativeLegendRoot = null;
             backLabel = null;
             backKey = null;
             backIcon = null;
@@ -1263,6 +1226,7 @@ namespace OC2DIYChef
 
         internal void CloseGrid()
         {
+            ReleaseFrontendEventSystems();
             hatEdits.Dispose();
             backPrompts.Reset();
             backIdentity = null;

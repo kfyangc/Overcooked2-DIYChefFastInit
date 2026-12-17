@@ -31,7 +31,7 @@ namespace OC2DIYChef
         internal const float BoardLeft = 48f, BoardTop = 56f, BoardWidth = 1824f, BoardHeight = 888f;
         internal const float ContentLeft = 84f, ContentTop = 158f, ContentRight = 1836f, ContentBottom = 908f;
         internal const float ScrollWidth = 12f;
-        internal static readonly ChefGridActionRect Back = new ChefGridActionRect(0f, 966f, 420f, 76f);
+        internal static readonly ChefGridActionRect Back = new ChefGridActionRect(0f, 974f, 380f, 62f);
 
         internal readonly bool SinglePlayer;
         internal readonly ChefGridDensity Density;

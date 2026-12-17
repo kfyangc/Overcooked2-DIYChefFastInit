@@ -14,7 +14,9 @@ namespace OC2DIYChef
             Lock,
             Check,
             ChevronLeft,
-            ChevronRight
+            ChevronRight,
+            LegendRibbon,
+            BackArrow
         }
 
         internal ShapeKind Shape = ShapeKind.Box;
@@ -70,6 +72,12 @@ namespace OC2DIYChef
                     return;
                 case ShapeKind.ChevronRight:
                     PopulateChevron(vh, box, false);
+                    return;
+                case ShapeKind.LegendRibbon:
+                    PopulateLegendRibbon(vh, box);
+                    return;
+                case ShapeKind.BackArrow:
+                    PopulateBackArrow(vh, box);
                     return;
                 default:
                     PopulateRoundedBox(vh, box);
@@ -247,6 +255,75 @@ namespace OC2DIYChef
             Vector2 bot = c + new Vector2(-sign * side * 0.16f, -side * 0.30f);
             AddStroke(vh, top, tip, thickness);
             AddStroke(vh, tip, bot, thickness);
+        }
+
+        void PopulateLegendRibbon(VertexHelper vh, Rect box)
+        {
+            Vector4 uv = new Vector4(0f, 0f, 1f, 1f);
+            float slant = Mathf.Clamp(Radius, 0f, box.width * 0.25f);
+            Vector2 bl = new Vector2(box.xMin, box.yMin);
+            Vector2 tl = new Vector2(box.xMin, box.yMax);
+            Vector2 tr = new Vector2(box.xMax, box.yMax);
+            Vector2 br = new Vector2(box.xMax - slant, box.yMin);
+
+            // Core ribbon quad (0..3).
+            AddPoint(vh, box, uv, bl, false);
+            AddPoint(vh, box, uv, tl, false);
+            AddPoint(vh, box, uv, tr, false);
+            AddPoint(vh, box, uv, br, false);
+            vh.AddTriangle(0, 1, 2);
+            vh.AddTriangle(0, 2, 3);
+
+            // Antialiased 1.1px feather on top, slanted right, and bottom edges.
+            Vector2 rightNormal = new Vector2(box.height, -slant).normalized * 1.1f;
+            Vector2 topOuter = new Vector2(0f, 1.1f);
+            Vector2 botOuter = new Vector2(0f, -1.1f);
+            int baseIdx = vh.currentVertCount;
+            AddPoint(vh, box, uv, tl + topOuter, true);          // +0
+            AddPoint(vh, box, uv, tr + topOuter, true);          // +1
+            AddPoint(vh, box, uv, tr + rightNormal, true);       // +2
+            AddPoint(vh, box, uv, br + rightNormal, true);       // +3
+            AddPoint(vh, box, uv, br + botOuter, true);          // +4
+            AddPoint(vh, box, uv, bl + botOuter, true);          // +5
+
+            // Top edge feather
+            vh.AddTriangle(1, baseIdx + 0, baseIdx + 1);
+            vh.AddTriangle(1, baseIdx + 1, 2);
+            // Top-right corner join
+            vh.AddTriangle(2, baseIdx + 1, baseIdx + 2);
+            // Slanted right edge feather
+            vh.AddTriangle(2, baseIdx + 2, baseIdx + 3);
+            vh.AddTriangle(2, baseIdx + 3, 3);
+            // Bottom-right corner join
+            vh.AddTriangle(3, baseIdx + 3, baseIdx + 4);
+            // Bottom edge feather
+            vh.AddTriangle(3, baseIdx + 4, baseIdx + 5);
+            vh.AddTriangle(3, baseIdx + 5, 0);
+        }
+
+        void PopulateBackArrow(VertexHelper vh, Rect box)
+        {
+            float w = box.width;
+            float h = box.height;
+            float cy = box.center.y;
+            float headX = box.xMin + w * 0.48f;
+            float neckX = box.xMin + w * 0.42f;
+
+            // Left-pointing arrowhead triangle.
+            int headStart = vh.currentVertCount;
+            vh.AddVert(new Vector2(box.xMin, cy), color, Vector2.zero);
+            vh.AddVert(new Vector2(headX, box.yMax), color, Vector2.zero);
+            vh.AddVert(new Vector2(headX, box.yMin), color, Vector2.zero);
+            vh.AddTriangle(headStart, headStart + 1, headStart + 2);
+
+            // Gently tapered shaft matching Overcooked 2's stylized back arrow.
+            int shaftStart = vh.currentVertCount;
+            vh.AddVert(new Vector2(neckX, cy - h * 0.23f), color, Vector2.zero);
+            vh.AddVert(new Vector2(neckX, cy + h * 0.23f), color, Vector2.zero);
+            vh.AddVert(new Vector2(box.xMax, cy + h * 0.16f), color, Vector2.zero);
+            vh.AddVert(new Vector2(box.xMax, cy - h * 0.16f), color, Vector2.zero);
+            vh.AddTriangle(shaftStart, shaftStart + 1, shaftStart + 2);
+            vh.AddTriangle(shaftStart, shaftStart + 2, shaftStart + 3);
         }
 
         void AddStroke(VertexHelper vh, Vector2 a, Vector2 b, float thickness)
