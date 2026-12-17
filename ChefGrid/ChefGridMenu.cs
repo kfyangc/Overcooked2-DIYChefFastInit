@@ -273,7 +273,9 @@ namespace OC2DIYChef
             catch (Exception ex)
             {
                 failed = true;
+                var frontend = owner as FrontendChefMenu;
                 CloseGrid();
+                ChefGridPatches.RestoreCameraAfterFallback(frontend);
                 DIYChefPlugin.Warn("Chef grid closed after an error; original menu retained: " + ex);
             }
         }
@@ -1132,29 +1134,98 @@ namespace OC2DIYChef
     [HarmonyPatch]
     internal static class ChefGridPatches
     {
+        static bool suppressCameraTransition;
+        static bool suppressedPushForward;
+        static FrontendChefMenu skippedCameraMenu;
+
+        internal static void RestoreCameraAfterFallback(FrontendChefMenu menu)
+        {
+            if (menu == null || skippedCameraMenu != menu) return;
+            skippedCameraMenu = null;
+            var flow = T17FrontendFlow.Instance;
+            if (flow != null) flow.PushForwardCamera();
+        }
+
         [HarmonyPrefix, HarmonyPatch(typeof(GamepadEngagementManager), "Update")]
         static void GuardEngagement(GamepadEngagementManager __instance, ILogicalButton[] ___m_cancelButtons)
         {
             ChefGridEngagementGuard.BeforeUpdate(__instance, ___m_cancelButtons);
         }
 
+        [HarmonyPrefix, HarmonyPatch(typeof(FrontendChefMenu), "Show")]
+        static void ShowPrefix()
+        {
+            suppressedPushForward = false;
+            suppressCameraTransition = ChefGridMenu.Enabled;
+        }
+
+        [HarmonyPrefix, HarmonyPatch(typeof(T17FrontendFlow), "PushForwardCamera")]
+        static bool SkipPushForwardCamera()
+        {
+            if (!suppressCameraTransition) return true;
+            suppressedPushForward = true;
+            return false;
+        }
+
+        [HarmonyPrefix, HarmonyPatch(typeof(FrontendChefMenu), "Hide")]
+        static void HidePrefix(FrontendChefMenu __instance)
+        {
+            suppressCameraTransition = skippedCameraMenu == __instance;
+        }
+
+        [HarmonyPrefix, HarmonyPatch(typeof(T17FrontendFlow), "PullBackCamera")]
+        static bool SkipPullBackCamera()
+        {
+            return !suppressCameraTransition;
+        }
+
         [HarmonyPostfix, HarmonyPatch(typeof(FrontendChefMenu), "Show")]
         static void Show(FrontendChefMenu __instance, bool __result)
         {
+            bool skipped = suppressedPushForward;
+            suppressCameraTransition = false;
+            suppressedPushForward = false;
             if (__result)
             {
                 ChefGridMenu.Show(__instance);
                 var grid = __instance.GetComponent<ChefGridMenu>();
-                if (grid != null && grid.IsOpen && T17FrontendFlow.Instance != null)
-                    ChefGridFrontendUpdate.Arm(T17FrontendFlow.Instance.m_Rootmenu);
+                if (grid != null && grid.IsOpen)
+                {
+                    if (skipped) skippedCameraMenu = __instance;
+                    if (T17FrontendFlow.Instance != null)
+                        ChefGridFrontendUpdate.Arm(T17FrontendFlow.Instance.m_Rootmenu);
+                }
+                else if (skipped && T17FrontendFlow.Instance != null)
+                {
+                    // Grid fell back to the native carousel; restore the native camera push-in.
+                    T17FrontendFlow.Instance.PushForwardCamera();
+                }
             }
+        }
+
+        [HarmonyFinalizer, HarmonyPatch(typeof(FrontendChefMenu), "Show")]
+        static void ShowFinalizer()
+        {
+            suppressCameraTransition = false;
+            suppressedPushForward = false;
         }
 
         [HarmonyPostfix, HarmonyPatch(typeof(FrontendChefMenu), "Hide")]
         static void Hide(FrontendChefMenu __instance, bool __result)
         {
-            var grid = __instance.GetComponent<ChefGridMenu>();
-            if (__result && grid != null) grid.CloseGrid();
+            suppressCameraTransition = false;
+            if (__result)
+            {
+                if (skippedCameraMenu == __instance) skippedCameraMenu = null;
+                var grid = __instance.GetComponent<ChefGridMenu>();
+                if (grid != null) grid.CloseGrid();
+            }
+        }
+
+        [HarmonyFinalizer, HarmonyPatch(typeof(FrontendChefMenu), "Hide")]
+        static void HideFinalizer()
+        {
+            suppressCameraTransition = false;
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(FrontendChefMenu), "Update")]
