@@ -52,7 +52,10 @@ namespace OC2DIYChef
             internal Cell[] Cells;
             internal RectTransform Grid, ScrollThumbRect;
             internal ChefGridGraphic HeaderFill, ReadyBadgeBg, ReadyCheck, ScrollThumb;
-            internal ChefGridGraphic KindPill, HatDepth, HatFace, HatPrevBg, HatMidBg, HatNextBg;
+            internal ChefGridGraphic KindPill;
+            internal ChefGridGraphic HatPrevDepth, HatPrevFace, HatPrevIcon;
+            internal ChefGridGraphic HatMidDepth, HatMidFace;
+            internal ChefGridGraphic HatNextDepth, HatNextFace, HatNextIcon;
             internal ChefGridGraphic ConfirmDepth, ConfirmFace, ConfirmKeyCap;
             internal Text Name, Kind, Position, Status, Accept, Key, Player, Hat, Hint;
             internal Image Icon;
@@ -882,29 +885,38 @@ namespace OC2DIYChef
             ui.Position.resizeTextMinSize = 11;
             ui.Position.resizeTextMaxSize = l.SinglePlayer ? 20 : 16;
 
-            // Elevated hat selector pill with vector chevrons and per-segment hover highlights.
-            float hatRadius = l.SinglePlayer ? 16f : 13f;
-            ui.HatDepth = Box(frame, "HatDepth_" + cursor.Player, l.HatLeft, l.HatTop + 4f, l.HatWidth, l.HatHeight,
-                hatRadius, ChefGridTheme.ButtonDepth);
-            ui.HatFace = Box(frame, "HatFace_" + cursor.Player, l.HatLeft, l.HatTop, l.HatWidth, l.HatHeight,
-                hatRadius, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
-            Transform ht = ui.HatFace.transform;
+            // Three-pill elevated hat stepper: independent left/right chevron buttons + center hat pill.
+            float hatRadius = l.SinglePlayer ? 15f : 12f;
             float arrowW = l.HatArrowWidth;
-            float midW = l.HatWidth - arrowW * 2f;
-            ui.HatPrevBg = Box(ht, "HatPrevBg", 2f, 2f, arrowW - 2f, l.HatHeight - 4f, Math.Max(6f, hatRadius - 2f), Color.clear);
-            ui.HatMidBg = Box(ht, "HatMidBg", arrowW, 2f, midW, l.HatHeight - 4f, 6f, Color.clear);
-            ui.HatNextBg = Box(ht, "HatNextBg", l.HatWidth - arrowW, 2f, arrowW - 2f, l.HatHeight - 4f, Math.Max(6f, hatRadius - 2f), Color.clear);
+            float hatGap = l.HatGap;
+            float midX = l.HatLeft + arrowW + hatGap;
+            float midW = l.HatWidth - (arrowW + hatGap) * 2f;
+            float nextX = l.HatLeft + l.HatWidth - arrowW;
+            float chevSize = l.SinglePlayer ? 24f : l.HatHeight >= 46f ? 20f : 18f;
 
-            float chevSize = l.SinglePlayer ? 24f : 18f;
-            Box(ht, "HatPrevIcon", (arrowW - chevSize) * 0.5f, (l.HatHeight - chevSize) * 0.5f, chevSize, chevSize, 0f,
-                Color.white, Color.white, ChefGridGraphic.ShapeKind.ChevronLeft);
-            Box(ht, "HatNextIcon", l.HatWidth - arrowW + (arrowW - chevSize) * 0.5f, (l.HatHeight - chevSize) * 0.5f, chevSize, chevSize, 0f,
-                Color.white, Color.white, ChefGridGraphic.ShapeKind.ChevronRight);
+            ui.HatPrevDepth = Box(frame, "HatPrevDepth_" + cursor.Player, l.HatLeft, l.HatTop + 4f, arrowW, l.HatHeight,
+                hatRadius, ChefGridTheme.ButtonDepth);
+            ui.HatPrevFace = Box(frame, "HatPrevFace_" + cursor.Player, l.HatLeft, l.HatTop, arrowW, l.HatHeight,
+                hatRadius, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+            ui.HatPrevIcon = Box(ui.HatPrevFace.transform, "HatPrevIcon", (arrowW - chevSize) * 0.5f, (l.HatHeight - chevSize) * 0.5f,
+                chevSize, chevSize, 0f, Color.white, Color.white, ChefGridGraphic.ShapeKind.ChevronLeft);
 
-            ui.Hat = Label(ht, "HatValue", "", arrowW + 4f, 0f, midW - 8f, l.HatHeight, l.SinglePlayer ? 22 : 18, Color.white, false);
+            ui.HatMidDepth = Box(frame, "HatMidDepth_" + cursor.Player, midX, l.HatTop + 4f, midW, l.HatHeight,
+                hatRadius, ChefGridTheme.IdlePillDepth);
+            ui.HatMidFace = Box(frame, "HatMidFace_" + cursor.Player, midX, l.HatTop, midW, l.HatHeight,
+                hatRadius, ChefGridTheme.IdlePillTop, ChefGridTheme.IdlePillBottom);
+            ui.Hat = Label(ui.HatMidFace.transform, "HatValue", "", 10f, 0f, midW - 20f, l.HatHeight,
+                l.SinglePlayer ? 22 : l.HatHeight >= 46f ? 20 : 18, Ink, false);
             ui.Hat.resizeTextForBestFit = true;
             ui.Hat.resizeTextMinSize = 11;
-            ui.Hat.resizeTextMaxSize = l.SinglePlayer ? 22 : 18;
+            ui.Hat.resizeTextMaxSize = l.SinglePlayer ? 22 : l.HatHeight >= 46f ? 20 : 18;
+
+            ui.HatNextDepth = Box(frame, "HatNextDepth_" + cursor.Player, nextX, l.HatTop + 4f, arrowW, l.HatHeight,
+                hatRadius, ChefGridTheme.ButtonDepth);
+            ui.HatNextFace = Box(frame, "HatNextFace_" + cursor.Player, nextX, l.HatTop, arrowW, l.HatHeight,
+                hatRadius, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+            ui.HatNextIcon = Box(ui.HatNextFace.transform, "HatNextIcon", (arrowW - chevSize) * 0.5f, (l.HatHeight - chevSize) * 0.5f,
+                chevSize, chevSize, 0f, Color.white, Color.white, ChefGridGraphic.ShapeKind.ChevronRight);
 
             // Hat cycle hint.
             ui.Hint = Label(frame, "CustomizeHint_" + cursor.Player, "", l.DetailTextLeft, l.HintTop, l.DetailTextWidth, l.HintHeight,
@@ -1013,19 +1025,35 @@ namespace OC2DIYChef
                 ui.Kind.text = selected == null ? "" : I18n.Get(isCustom ? TextKey.GridKindCustom : TextKey.GridKindOriginal);
                 ui.Position.text = (cursor.Index + 1) + " / " + entries.Count;
 
-                // Hat control styling & segment hover highlight
+                // Hat stepper styling: each of the three pills highlights cleanly on hover
                 string hat = PlayerHats.Get(ClientUserSystem.m_Users._items[cursor.Player]);
                 ui.Hat.text = selected == null ? "" : HatLabel(hat);
                 bool hatInteractive = !confirmed && selected != null;
-                ui.HatFace.Fill(hatInteractive ? ChefGridTheme.ButtonTop : ChefGridTheme.MutedTop,
-                    hatInteractive ? ChefGridTheme.ButtonBottom : ChefGridTheme.MutedBottom);
-                ui.HatDepth.Fill(hatInteractive ? ChefGridTheme.ButtonDepth : ChefGridTheme.MutedDepth);
-                ui.HatPrevBg.Fill(hatInteractive && cursor.HoverHatPart == 0 ? ChefGridTheme.HoverTop : Color.clear,
-                    hatInteractive && cursor.HoverHatPart == 0 ? ChefGridTheme.HoverBottom : Color.clear);
-                ui.HatMidBg.Fill(hatInteractive && cursor.HoverHatPart == 1 ? ChefGridTheme.HoverTop : Color.clear,
-                    hatInteractive && cursor.HoverHatPart == 1 ? ChefGridTheme.HoverBottom : Color.clear);
-                ui.HatNextBg.Fill(hatInteractive && cursor.HoverHatPart == 2 ? ChefGridTheme.HoverTop : Color.clear,
-                    hatInteractive && cursor.HoverHatPart == 2 ? ChefGridTheme.HoverBottom : Color.clear);
+                bool hoverPrev = hatInteractive && cursor.HoverHatPart == 0;
+                bool hoverMid = hatInteractive && cursor.HoverHatPart == 1;
+                bool hoverNext = hatInteractive && cursor.HoverHatPart == 2;
+
+                PaintHatArrow(ui.HatPrevDepth, ui.HatPrevFace, ui.HatPrevIcon, hatInteractive, hoverPrev);
+                PaintHatArrow(ui.HatNextDepth, ui.HatNextFace, ui.HatNextIcon, hatInteractive, hoverNext);
+
+                if (!hatInteractive)
+                {
+                    ui.HatMidDepth.Fill(ChefGridTheme.MutedDepth);
+                    ui.HatMidFace.Fill(ChefGridTheme.MutedTop, ChefGridTheme.MutedBottom);
+                    ui.Hat.color = ChefGridTheme.SubInk;
+                }
+                else if (hoverMid)
+                {
+                    ui.HatMidDepth.Fill(ChefGridTheme.HoverDepth);
+                    ui.HatMidFace.Fill(ChefGridTheme.HoverTop, ChefGridTheme.HoverBottom);
+                    ui.Hat.color = Color.white;
+                }
+                else
+                {
+                    ui.HatMidDepth.Fill(ChefGridTheme.IdlePillDepth);
+                    ui.HatMidFace.Fill(ChefGridTheme.IdlePillTop, ChefGridTheme.IdlePillBottom);
+                    ui.Hat.color = Ink;
+                }
 
                 string button = ChefGridButtonPrompts.Describe(cursor.Input, cursor.Customize);
                 ui.Hint.text = selected == null ? "" : I18n.Format(TextKey.GridHintCycleHat, button);
@@ -1072,6 +1100,28 @@ namespace OC2DIYChef
                 backDepth.Fill(hoverBack ? ChefGridTheme.HoverDepth : ChefGridTheme.ButtonDepth);
                 backPrompts.Refresh(backInput, null, backButton);
                 ShowPrompt(backIcon, backKeyCap, backKey, backPrompts.Back);
+            }
+        }
+
+        static void PaintHatArrow(ChefGridGraphic depth, ChefGridGraphic face, ChefGridGraphic icon, bool interactive, bool hovered)
+        {
+            if (!interactive)
+            {
+                depth.Fill(ChefGridTheme.MutedDepth);
+                face.Fill(ChefGridTheme.MutedTop, ChefGridTheme.MutedBottom);
+                icon.Fill(ChefGridTheme.SubInk);
+            }
+            else if (hovered)
+            {
+                depth.Fill(ChefGridTheme.HoverDepth);
+                face.Fill(ChefGridTheme.HoverTop, ChefGridTheme.HoverBottom);
+                icon.Fill(Color.white);
+            }
+            else
+            {
+                depth.Fill(ChefGridTheme.ButtonDepth);
+                face.Fill(ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+                icon.Fill(Color.white);
             }
         }
 

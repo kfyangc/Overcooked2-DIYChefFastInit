@@ -120,6 +120,7 @@ static class ChefGridParallelRegression
                 panel.DetailTextLeft > panel.PreviewLeft + panel.PreviewWidth &&
                 panel.DetailTextLeft + panel.DetailTextWidth <= panel.CardLeft + panel.CardWidth &&
                 panel.DetailTextWidth >= 180f &&
+                panel.DetailTextWidth <= 360.001f &&
                 panel.MetaTop > panel.NameTop + panel.NameHeight &&
                 panel.HatTop > panel.MetaTop + panel.MetaHeight &&
                 panel.HintTop > panel.HatTop + panel.HatHeight &&
@@ -216,9 +217,11 @@ static class ChefGridParallelRegression
             "Panel margins and an empty roster do not hover-select a chef");
 
         Check(panel.HatAction(panel.HatLeft + 2f, panel.HatTop + 2f) == 0 &&
+            panel.HatAction(panel.HatLeft + panel.HatArrowWidth + panel.HatGap * 0.5f, panel.HatTop + 2f) == -1 &&
             panel.HatAction(panel.HatLeft + panel.HatWidth * 0.5f, panel.HatTop + 2f) == 1 &&
+            panel.HatAction(panel.HatLeft + panel.HatWidth - panel.HatArrowWidth - panel.HatGap * 0.5f, panel.HatTop + 2f) == -1 &&
             panel.HatAction(panel.HatLeft + panel.HatWidth - 2f, panel.HatTop + 2f) == 2,
-            "Hat controls retain independent previous, default and next mouse targets");
+            "Hat controls retain independent previous, default and next pills separated by non-interactive gaps");
         Check(panel.HatAction(panel.HatLeft + 2f, panel.HatTop + panel.HatHeight + 2f) == -1 &&
             panel.HatAction(panel.PreviewLeft + 2f, panel.PreviewTop + 2f) == -1 &&
             panel.HatAction(panel.Left, panel.GridTop) == -1,

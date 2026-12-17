@@ -58,7 +58,7 @@ namespace OC2DIYChef
         internal readonly float NameTop, NameHeight;
         internal readonly float MetaTop, MetaHeight;
         internal readonly float KindLeft, KindWidth, PositionLeft, PositionWidth;
-        internal readonly float HatLeft, HatTop, HatWidth, HatHeight, HatArrowWidth;
+        internal readonly float HatLeft, HatTop, HatWidth, HatHeight, HatArrowWidth, HatGap;
         internal readonly float HintTop, HintHeight;
 
         internal readonly ChefGridActionRect Confirm;
@@ -137,6 +137,7 @@ namespace OC2DIYChef
                 HatWidth = DetailTextWidth;
                 HatHeight = 52f;
                 HatArrowWidth = 48f;
+                HatGap = 6f;
 
                 HintTop = HatTop + HatHeight + 8f;
                 HintHeight = 28f;
@@ -182,42 +183,48 @@ namespace OC2DIYChef
                 float detailZoneBottom = CardTop + CardHeight - 14f;
                 float detailZoneHeight = detailZoneBottom - detailZoneTop;
 
-                float previewGap = count == 4 ? 10f : 16f;
-                NameHeight = 36f;
-                MetaHeight = 26f;
-                HatHeight = 42f;
+                float previewGap = count == 2 ? 32f : count == 3 ? 16f : 10f;
+                NameHeight = count == 2 ? 38f : 36f;
+                MetaHeight = count == 2 ? 28f : 26f;
+                HatHeight = count == 2 ? 46f : 42f;
                 HintHeight = 24f;
-                float confirmHeight = 48f;
-                float rightStackHeight = NameHeight + 6f + MetaHeight + 10f + HatHeight + 6f + HintHeight + 12f + confirmHeight;
+                float confirmHeight = count == 2 ? 54f : 48f;
+                float hatTopGap = count == 2 ? 12f : 10f;
+                float hintTopGap = count == 2 ? 8f : 6f;
+                float confirmTopGap = count == 2 ? 14f : 12f;
+                float rightStackHeight = NameHeight + 6f + MetaHeight + hatTopGap + HatHeight + hintTopGap + HintHeight + confirmTopGap + confirmHeight;
 
-                PreviewWidth = count == 2 ? 260f : count == 3 ? 236f : 196f;
+                PreviewWidth = count == 2 ? 270f : count == 3 ? 236f : 196f;
                 PreviewHeight = Math.Min(detailZoneHeight, Math.Max(PreviewWidth, rightStackHeight));
                 PreviewSize = Math.Min(PreviewWidth, PreviewHeight);
 
                 float blockHeight = Math.Max(PreviewHeight, rightStackHeight);
                 float blockTop = detailZoneTop + (detailZoneHeight - blockHeight) * 0.5f;
 
-                PreviewLeft = CardLeft + pad;
+                float maxInnerWidth = CardWidth - pad * 2f;
+                DetailTextWidth = Math.Min(maxInnerWidth - PreviewWidth - previewGap, 360f);
+                float detailBlockWidth = PreviewWidth + previewGap + DetailTextWidth;
+                PreviewLeft = CardLeft + (CardWidth - detailBlockWidth) * 0.5f;
                 PreviewTop = blockTop + (blockHeight - PreviewHeight) * 0.5f;
 
                 DetailTextLeft = PreviewLeft + PreviewWidth + previewGap;
-                DetailTextWidth = CardLeft + CardWidth - pad - DetailTextLeft;
 
                 float textTop = blockTop + (blockHeight - rightStackHeight) * 0.5f;
                 NameTop = textTop;
                 MetaTop = NameTop + NameHeight + 6f;
                 KindLeft = DetailTextLeft;
-                KindWidth = DetailTextWidth * 0.56f;
+                KindWidth = count == 2 ? 156f : Math.Min(DetailTextWidth * 0.56f, 164f);
                 PositionLeft = KindLeft + KindWidth + 6f;
                 PositionWidth = DetailTextLeft + DetailTextWidth - PositionLeft;
 
                 HatLeft = DetailTextLeft;
-                HatTop = MetaTop + MetaHeight + 10f;
+                HatTop = MetaTop + MetaHeight + hatTopGap;
                 HatWidth = DetailTextWidth;
-                HatArrowWidth = count == 4 ? 32f : 38f;
+                HatArrowWidth = count == 2 ? 44f : count == 3 ? 38f : 34f;
+                HatGap = count == 4 ? 4f : 6f;
 
-                HintTop = HatTop + HatHeight + 6f;
-                Confirm = new ChefGridActionRect(DetailTextLeft, HintTop + HintHeight + 12f, DetailTextWidth, confirmHeight);
+                HintTop = HatTop + HatHeight + hintTopGap;
+                Confirm = new ChefGridActionRect(DetailTextLeft, HintTop + HintHeight + confirmTopGap, DetailTextWidth, confirmHeight);
             }
         }
 
@@ -306,7 +313,9 @@ namespace OC2DIYChef
             {
                 if (x < HatLeft + HatArrowWidth) return 0;
                 if (x >= HatLeft + HatWidth - HatArrowWidth) return 2;
-                return 1;
+                float midLeft = HatLeft + HatArrowWidth + HatGap;
+                float midRight = HatLeft + HatWidth - HatArrowWidth - HatGap;
+                if (x >= midLeft && x < midRight) return 1;
             }
             return -1;
         }
