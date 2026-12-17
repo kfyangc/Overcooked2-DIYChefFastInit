@@ -296,6 +296,18 @@ internal static class I18nRegression
             TextKey.ConfigGridEnabledName,
             TextKey.ConfigGridEnabledDesc,
             20);
+        var densityEntry = settings.Bind(
+            config,
+            "ChefSelection",
+            "SinglePlayerDensity",
+            ChefGridDensity.Comfortable,
+            null,
+            TextKey.ConfigGroupChefSelection,
+            TextKey.ConfigGridDensityName,
+            TextKey.ConfigGridDensityDesc,
+            15,
+            ConfigSettings.FormatGridDensity,
+            ConfigSettings.ParseGridDensity);
         var uploadEntry = settings.Bind(
             config,
             "Network",
@@ -309,15 +321,34 @@ internal static class I18nRegression
 
         Assert(gridEntry.Description.Description == I18n.Get(SupportedLanguages.English, TextKey.ConfigGridEnabledDesc),
             "GridEnabled .cfg description must stay English");
+        Assert(densityEntry.Description.Description == I18n.Get(SupportedLanguages.English, TextKey.ConfigGridDensityDesc),
+            "SinglePlayerDensity .cfg description must stay English");
         Assert(uploadEntry.Description.Description == I18n.Get(SupportedLanguages.English, TextKey.ConfigMaxUploadKiBpsDesc),
             "MaxUploadKiBps .cfg description must stay English");
         Assert(uploadEntry.Description.AcceptableValues is AcceptableValueRange<int>,
             "MaxUploadKiBps must expose AcceptableValueRange<int>");
 
+        // Verify 12-language enum round-trip reversibility.
+        ChefGridDensity[] densityValues = { ChefGridDensity.Comfortable, ChefGridDensity.Compact };
+        foreach (ChefGridDensity value in densityValues)
+        {
+            Assert((ChefGridDensity)ConfigSettings.ParseGridDensity(value.ToString()) == value,
+                "ParseGridDensity must accept raw enum name " + value);
+            foreach (SupportedLanguages lang in I18n.AllLanguages)
+            {
+                string label = ConfigSettings.FormatGridDensity(lang, value);
+                Assert(!string.IsNullOrEmpty(label) && label.Trim().Length > 0, "Blank density label for " + lang + "." + value);
+                Assert((ChefGridDensity)ConfigSettings.ParseGridDensity(label) == value,
+                    "ParseGridDensity must round-trip " + lang + "." + value + " (" + label + ")");
+            }
+        }
+
         var gridAttrs = gridEntry.Description.Tags[0] as ConfigurationManagerAttributes;
+        var densityAttrs = densityEntry.Description.Tags[0] as ConfigurationManagerAttributes;
         var uploadAttrs = uploadEntry.Description.Tags[0] as ConfigurationManagerAttributes;
-        Assert(gridAttrs != null && uploadAttrs != null, "Public entries must attach ConfigurationManagerAttributes");
-        Assert(gridAttrs.Order == 20 && uploadAttrs.Order == 10, "Order should follow descending priority");
+        Assert(gridAttrs != null && densityAttrs != null && uploadAttrs != null, "Public entries must attach ConfigurationManagerAttributes");
+        Assert(gridAttrs.Order == 20 && densityAttrs.Order == 15 && uploadAttrs.Order == 10, "Order should follow descending priority");
+        Assert(densityAttrs.ObjToStr != null && densityAttrs.StrToObj != null, "Enum entry must provide ObjToStr/StrToObj");
 
         // Without OC2ModSettings: Category is localized for ConfigurationManager.
         Chainloader.PluginInfos.Clear();
@@ -356,6 +387,8 @@ internal static class I18nRegression
                 "group/Network",
                 "config/ChefSelection/GridEnabled",
                 "config/ChefSelection/GridEnabled/description",
+                "config/ChefSelection/SinglePlayerDensity",
+                "config/ChefSelection/SinglePlayerDensity/description",
                 "config/Network/MaxUploadKiBps",
                 "config/Network/MaxUploadKiBps/description"
             };

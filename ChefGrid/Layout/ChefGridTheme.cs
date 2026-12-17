@@ -1,137 +1,182 @@
-using AssetBundles;
-using System;
-using System.IO;
-using System.Reflection;
 using UnityEngine;
-using UnityEngine.Sprites;
 using UnityEngine.UI;
 
 namespace OC2DIYChef
 {
-    // Own one edited flat-bottom background, borrowing only the native header.
-    // Never clone menu behaviours or load a second copy of the game's bundle24.
+    internal struct ChefGridPlayerSwatch
+    {
+        internal Color Top;
+        internal Color Bottom;
+        internal Color Depth;
+        internal Color Text;
+        internal Color Badge;
+    }
+
+    // LevelBrowser-aligned palette, player-colour derivation, and safe font resolution.
     internal static class ChefGridTheme
     {
-        const string BackgroundResource = "OC2DIYChef.UI.GridBackgroundFlat.png";
-        const string HeaderName = "t_ui_dialog_header_01_d";
-        static Sprite background, header;
-        static Texture2D backgroundTexture;
-        static bool backgroundAttempted;
-        static bool reportedMissing;
-
-        internal static readonly Color Ink = new Color(0.12f, 0.27f, 0.36f);
-        internal static readonly Color Cell = new Color(0.25f, 0.51f, 0.66f, 0.2f);
-        internal static readonly Color Control = new Color(0.25f, 0.49f, 0.63f, 0.85f);
-
-        internal static void Apply(Image panel, Image title)
+        internal static Color Rgb(int hex, byte alpha = 255)
         {
-            if (background == null || header == null) Resolve();
-            Apply(panel, background, new Color(0.61f, 0.79f, 0.89f));
-            Apply(title, header, new Color(0.21f, 0.66f, 0.77f));
-            if ((background == null || header == null) && !reportedMissing)
+            return new Color32((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex, alpha);
+        }
+
+        // Semi-transparent dark scrim backdrop & 3-layer floating main board
+        internal static readonly Color BackdropTop = Rgb(0x061018, 125);
+        internal static readonly Color BackdropBottom = Rgb(0x03080e, 158);
+        internal static readonly Color BoardDepth = Rgb(0x092e45, 215);
+        internal static readonly Color BoardRim = Rgb(0xf3fdff);
+        internal static readonly Color BoardTop = Rgb(0xcceefb);
+        internal static readonly Color BoardBottom = Rgb(0x7cc4e6);
+
+        // Tilted header banner & chef-hat emblem
+        internal static readonly Color BannerTop = Rgb(0x48d0e1);
+        internal static readonly Color BannerBottom = Rgb(0x2099be);
+        internal static readonly Color BannerDepth = Rgb(0x216e98);
+        internal static readonly Color HatSeam = Rgb(0x35acca);
+
+        // Elevated cards, portrait cells & preview stage (soft sky-blue, never stark white)
+        internal static readonly Color CardTop = Rgb(0xebf9ff);
+        internal static readonly Color CardBottom = Rgb(0xd2eefb);
+        internal static readonly Color CardDepth = Rgb(0x629fbe);
+        internal static readonly Color DetailDepth = Rgb(0x639fbe);
+        internal static readonly Color Divider = Rgb(0xb5dff1);
+
+        internal static readonly Color CellTop = Rgb(0xc8eaf8);
+        internal static readonly Color CellBottom = Rgb(0x9ed3eb);
+        internal static readonly Color CellSelectedTop = Rgb(0xe0f5ff);
+        internal static readonly Color CellSelectedBottom = Rgb(0xb9e3f7);
+
+        internal static readonly Color PreviewStageTop = Rgb(0xc5eaf9);
+        internal static readonly Color PreviewStageBottom = Rgb(0x92cee9);
+        internal static readonly Color PreviewStageDepth = Rgb(0x71b0cf);
+
+        internal static readonly Color Ink = Rgb(0x144565);
+        internal static readonly Color SubInk = Rgb(0x427892);
+        internal static readonly Color Deep = Rgb(0x216e98);
+
+        // Controls: idle, active/blue, hover/amber, ready/emerald
+        internal static readonly Color IdlePillTop = Rgb(0xb9e4f4);
+        internal static readonly Color IdlePillBottom = Rgb(0xa5d8ed);
+        internal static readonly Color IdlePillDepth = Rgb(0x84bdd6);
+
+        internal static readonly Color ButtonTop = Rgb(0x3284ad);
+        internal static readonly Color ButtonBottom = Rgb(0x216e98);
+        internal static readonly Color ButtonDepth = Rgb(0x17557d);
+
+        // Unified footer Legend ribbon (native Overcooked 2 slanted bar aesthetic)
+        internal static readonly Color LegendTop = Rgb(0x3a7f9f, 232);
+        internal static readonly Color LegendBottom = Rgb(0x235b7a, 240);
+        internal static readonly Color LegendDepth = Rgb(0x0c2d42, 235);
+
+        internal static readonly Color HoverTop = Rgb(0xffb745);
+        internal static readonly Color HoverBottom = Rgb(0xff8628);
+        internal static readonly Color HoverDepth = Rgb(0xcc661d);
+
+        internal static readonly Color ReadyTop = Rgb(0x39b87c);
+        internal static readonly Color ReadyBottom = Rgb(0x238f5d);
+        internal static readonly Color ReadyDepth = Rgb(0x176340);
+
+        internal static readonly Color MutedTop = Rgb(0xc7dce6);
+        internal static readonly Color MutedBottom = Rgb(0xb2cdd9);
+        internal static readonly Color MutedDepth = Rgb(0x8aa8b8);
+
+        // Locked overlay & tags
+        internal static readonly Color LockedTop = new Color(0.03f, 0.24f, 0.35f, 0.50f);
+        internal static readonly Color LockedBottom = new Color(0.02f, 0.16f, 0.25f, 0.84f);
+        internal static readonly Color TagOfficialTop = Rgb(0xd4eef9);
+        internal static readonly Color TagOfficialBottom = Rgb(0xbce2f3);
+        internal static readonly Color TagCustomTop = Rgb(0xffe9c7);
+        internal static readonly Color TagCustomBottom = Rgb(0xffd494);
+        internal static readonly Color TagCustomInk = Rgb(0x8c4308);
+        internal static readonly Color KeyCapTop = Color.white;
+        internal static readonly Color KeyCapBottom = Rgb(0xe4f5fc);
+
+        // Scrollbar
+        internal static readonly Color ScrollTrack = Rgb(0x98cfe5);
+        internal static readonly Color ScrollThumb = Rgb(0x216e98);
+        internal static readonly Color ScrollThumbHover = Rgb(0xff9b33);
+
+        // Legacy colour fallback kept for callers/tests if needed.
+        internal static readonly Color Cell = CardBottom;
+        internal static readonly Color Control = ButtonTop;
+
+        static Font cachedNativeFont;
+        static bool nativeFontProbed;
+
+        internal static ChefGridPlayerSwatch DerivePlayerSwatch(Color baseColour)
+        {
+            Color clamped = new Color(
+                Mathf.Clamp01(baseColour.r),
+                Mathf.Clamp01(baseColour.g),
+                Mathf.Clamp01(baseColour.b),
+                1f);
+            Color top = Color.Lerp(clamped, Color.white, 0.20f);
+            Color bottom = new Color(clamped.r * 0.90f, clamped.g * 0.90f, clamped.b * 0.90f, 1f);
+            Color depth = new Color(clamped.r * 0.56f, clamped.g * 0.56f, clamped.b * 0.56f, 1f);
+            float luminance = clamped.r * 0.299f + clamped.g * 0.587f + clamped.b * 0.114f;
+            Color text = luminance > 0.62f ? Ink : Color.white;
+            Color badge = luminance > 0.62f ? new Color(0.08f, 0.27f, 0.40f, 0.18f) : new Color(0f, 0f, 0f, 0.22f);
+            return new ChefGridPlayerSwatch
             {
-                reportedMissing = true;
-                DIYChefPlugin.Warn("Chef grid artwork is unavailable; using the blue palette.");
+                Top = top,
+                Bottom = bottom,
+                Depth = depth,
+                Text = text,
+                Badge = badge
+            };
+        }
+
+        internal static bool PrefersNativeDisplayFont(SupportedLanguages language)
+        {
+            switch (language)
+            {
+                case SupportedLanguages.Chinese:
+                case SupportedLanguages.ChineseTraditional:
+                case SupportedLanguages.Japanese:
+                case SupportedLanguages.Korean:
+                case SupportedLanguages.Russian:
+                    return false;
+                default:
+                    return true;
             }
         }
 
-        static void Apply(Image image, Sprite sprite, Color fallback)
+        internal static Font ResolveDisplayFont(Font fallback)
         {
-            image.sprite = sprite;
-            // These native sprites have irregular silhouettes and no nine-slice
-            // borders. Simple matches the original Image's rendering mode.
-            image.type = Image.Type.Simple;
-            image.preserveAspect = false;
-            image.color = sprite == null ? fallback : Color.white;
-            image.raycastTarget = false;
-            if (sprite != null) FitVisibleArtwork(image, sprite);
-        }
-
-        static void FitVisibleArtwork(Image image, Sprite sprite)
-        {
-            // The large dialog trims about 126 transparent pixels vertically.
-            // Fit its visible artwork to the requested box, otherwise the white
-            // edge shrinks inward and the footer falls outside the panel.
-            var padding = DataUtility.GetPadding(sprite);
-            var source = sprite.rect;
-            float width = source.width - padding.x - padding.z;
-            float height = source.height - padding.y - padding.w;
-            if (width <= 0 || height <= 0) return;
-            var rect = image.rectTransform;
-            // Keep an unpadded axis stretched to its parent. The dialog has no
-            // horizontal padding, so it continues to fill wider aspect ratios.
-            if (padding.x != 0 || padding.z != 0)
+            if (!PrefersNativeDisplayFont(I18n.CurrentLanguage)) return fallback;
+            if (cachedNativeFont != null) return cachedNativeFont;
+            if (!nativeFontProbed)
             {
-                float x = rect.rect.width / width;
-                rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, source.width * x);
-                rect.anchoredPosition += new Vector2((padding.z - padding.x) * x * 0.5f, 0);
-            }
-            if (padding.y != 0 || padding.w != 0)
-            {
-                float y = rect.rect.height / height;
-                rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, source.height * y);
-                rect.anchoredPosition += new Vector2(0, (padding.w - padding.y) * y * 0.5f);
-            }
-        }
-
-        static void Resolve()
-        {
-            if (background == null && !backgroundAttempted) LoadBackground();
-            foreach (var sprite in Resources.FindObjectsOfTypeAll<Sprite>())
-            {
-                if (sprite.name == HeaderName) header = sprite;
-            }
-            if (header != null) return;
-            // A lobby can have the shared UI bundle resident without its options
-            // menu instantiated. Read only that existing bundle, preserving its
-            // native reference counts and scene-loading lifecycle.
-            string error;
-            var loaded = AssetBundleManager.GetLoadedAssetBundle("bundle24", out error);
-            if (loaded == null || loaded.m_AssetBundle == null) return;
-            header = loaded.m_AssetBundle.LoadAsset<Sprite>("assets/gui/menu/" + HeaderName + ".png");
-        }
-
-        static void LoadBackground()
-        {
-            backgroundAttempted = true;
-            try
-            {
-                using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(BackgroundResource))
+                nativeFontProbed = true;
+                try
                 {
-                    if (stream == null) throw new FileNotFoundException(BackgroundResource);
-                    using (var reader = new BinaryReader(stream))
+                    var texts = Resources.FindObjectsOfTypeAll<T17Text>();
+                    Font candidate = null;
+                    for (int i = 0; i < texts.Length; i++)
                     {
-                        backgroundTexture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                        backgroundTexture.hideFlags = HideFlags.HideAndDontSave;
-                        if (!backgroundTexture.LoadImage(reader.ReadBytes((int)stream.Length), true))
-                            throw new FormatException("Could not decode the flat grid background");
+                        var text = texts[i];
+                        if (text == null || text.font == null) continue;
+                        if (text.gameObject.activeInHierarchy)
+                        {
+                            candidate = text.font;
+                            break;
+                        }
+                        if (candidate == null) candidate = text.font;
                     }
+                    cachedNativeFont = candidate;
                 }
-                backgroundTexture.filterMode = FilterMode.Bilinear;
-                backgroundTexture.wrapMode = TextureWrapMode.Clamp;
-                background = Sprite.Create(backgroundTexture,
-                    new Rect(0, 0, backgroundTexture.width, backgroundTexture.height), new Vector2(0.5f, 0.5f),
-                    100, 0, SpriteMeshType.FullRect);
-                background.name = "DIYChef flat grid background";
-                background.hideFlags = HideFlags.HideAndDontSave;
+                catch
+                {
+                    cachedNativeFont = null;
+                }
             }
-            catch (Exception error)
-            {
-                if (background != null) UnityEngine.Object.Destroy(background);
-                if (backgroundTexture != null) UnityEngine.Object.Destroy(backgroundTexture);
-                background = null;
-                backgroundTexture = null;
-                DIYChefPlugin.Warn("Grid background load failed: " + error.Message);
-            }
+            return cachedNativeFont != null ? cachedNativeFont : fallback;
         }
 
         internal static void Shutdown()
         {
-            if (background != null) UnityEngine.Object.Destroy(background);
-            if (backgroundTexture != null) UnityEngine.Object.Destroy(backgroundTexture);
-            background = header = null;
-            backgroundTexture = null;
-            backgroundAttempted = reportedMissing = false;
+            cachedNativeFont = null;
+            nativeFontProbed = false;
         }
     }
 }

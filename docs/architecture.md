@@ -9,7 +9,7 @@
 ### 启动与补丁注册顺序（`DIYChefPlugin`）
 
 - 插件 GUID 为 `dev.gua.overcooked.diychef`（与上游 `OC2DIYChef` 及 Harmony ID 保持一致，配置文件沿用 `BepInEx/config/dev.gua.overcooked.diychef.cfg`）。
-- `Awake()` 通过 `ConfigSettings` 绑定公开配置项（`[ChefSelection] GridEnabled`、`[Network] MaxUploadKiBps`），并以 `Browsable = false` 隐藏内部/诊断键（`[Loading] Diagnostics`、`[PlayerHats] Player<N>Split<S>`），随后尝试零依赖反射连接 `OC2ModSettings` 并注册全部 Harmony 补丁（`Patch`、`FrontendChefCustomisationPatch`、`ChefGridPatches`、`FrontendCancelTrace`、`ChefGridFrontendUpdate`、`ChefGridLobbyPatches`、`ChefGridPlayerMenu`、`ChefGridWorldMap`、`OnlinePatch`、`SteamAppearance`、`Patch.PatchInternal`）。
+- `Awake()` 通过 `ConfigSettings` 绑定公开配置项（`[ChefSelection] GridEnabled`、`[ChefSelection] SinglePlayerDensity`、`[Network] MaxUploadKiBps`），并以 `Browsable = false` 隐藏内部/诊断键（`[Loading] Diagnostics`、`[PlayerHats] Player<N>Split<S>`），随后尝试零依赖反射连接 `OC2ModSettings` 并注册全部 Harmony 补丁（`Patch`、`FrontendChefCustomisationPatch`、`ChefGridPatches`、`FrontendCancelTrace`、`ChefGridFrontendUpdate`、`ChefGridLobbyPatches`、`ChefGridPlayerMenu`、`ChefGridWorldMap`、`OnlinePatch`、`SteamAppearance`、`Patch.PatchInternal`）。
 - `Start()` 在 BepInEx Chainloader 创建完全部插件后再次尝试连接 `OC2ModSettings`、同步当前语言并初始化 `ModelTestCompatibility`；`Update()` 监测语言切换刷新配置元数据。
 - `OnDestroy()` 逆序安全释放大厅会话、网格菜单、主题贴图、输入屏蔽器、头像缓存、ModelTest 桥接、加载器、帽子事务与 `OC2ModSettings` 租约。
 
@@ -74,8 +74,8 @@
 
 ### 网格画布与并发选人（`ChefGridMenu` / `ChefGridPanelLayout` / `ChefGridRoster` / `ChefGridReadySet`）
 
-- 挂载于独立顶层 1280×720 `ScreenSpaceOverlay` 画布（`sortingOrder = 2000`），避免继承父菜单缩放破坏 `CanvasScaler`。
-- 1–4 位本地玩家并排各自独立面板：固定 4 行，列数按人数自适应为 **15 / 7 / 4 / 3 列**（72 px 格 + 4 px 间隙，间隙不命中）。玩家状态条与选框取 `SelectedChefData.Colour.MaskColour × 4`（钳位至 `[0, 1]`），黑色标签经 `alignByGeometry` 垂直居中；未选中头像保持原亮度（`UnselectedDimOpacity` 已移除）。
+- 主菜单、世界地图暂停菜单与街机/对战大厅三处入口全部统一挂载于独立顶层 1920×1080 `ScreenSpaceOverlay` 画布（`Expand` 适配，`sortingOrder = 2000`），采用半透明暗底背景吸收画板外点击（透出实时 3D 场景与立体画板阴影），避免主菜单底层 `Friends` 穿透与缩放差异；主菜单打开与关闭松键过渡期通过 `ChefGridFrontendGuard` 持续禁用本地 `T17EventSystem` 并排空 `FrontendRootMenu.m_uiCancelButton` 的释放沿，防止瞬时退出时误触官方“退出游戏”弹窗。三处共用同一套左上角返回胶囊按钮（置于倾斜标题横幅左侧，含矢量返回箭头、真实手柄图标/键帽与悬停高亮），彻底释放底部空间使主画板拉高至 `1000px`。所有圆角渐变面板、阴影、圆角头像裁剪与锁头/对勾/箭头图标由程序化 `ChefGridGraphic : MaskableGraphic` 直接绘制，无需每格模板遮罩。
+- 1P 采用“左卡墙（可配 `Comfortable` 9×6 或 `Compact` 10×7）+ 右独立浮雕详情卡”双栏布局；2–4 位本地玩家在主画板内并排等宽浮雕玩家卡（4 行，列数为 **6 / 4 / 3 列**，与 1P 宽松模式统一为 `124×124 px` 单格尺寸，确认键缩进右侧文字列下方，双人按钮宽度上限 `360px` 并居中，释放左侧全高给更大的动态实时预览舞台）。玩家顶栏与选中卡采用由 `SelectedChefData.Colour.MaskColour × 4` 派生的三阶立体渐变（含自动高对比文字色），未选中头像保持原亮度。
 - 各本地玩家并行移动、换帽与独立确认（再按确认可重新编辑自己）；全部确认后统一提交退出。**仅 P1** 触发取消，取消通过按稳定输入身份 `(engagement, split)` 记录的 `ChefSelectionSnapshot` 与 `PlayerHatTransaction` 还原全部参与者的初始官方厨师、DIY ID 与帽子。
 - 鼠标悬停选格（不自动滚动）、单击直接确认；静止鼠标不抢占手柄光标。
 - **未解锁官方厨师**：`ChefGridRoster.Build` 在 `Enabled` 时保留 `prefer.txt` 中未解锁官方厨师条目（`Locked = true`），网格原位渲染 `未解锁` / `LOCKED` 占位，不发起头像加载，禁止鼠标悬停/点击，并由 `ChefGridNavigation.MoveSelectable` 在方向键与翻页时跳过。
@@ -89,17 +89,17 @@
   - `ChefGridHeading` 在原版动画更新后将 `Jnt_Body` 水平朝向锁定为 `−21.6362°`，再修正 `Head` 水平朝向与身体对齐，同时保留点头/歪头/眨眼动作。
   - `ChefGridAlphaMask` 通过 `CommandBuffer`（`CameraEvent.AfterEverything`，`UI/Default` 仅写 `_ColorMask = Alpha`）为可见厨师渲染器补写透明通道（排除隐藏节点与粒子），解决原版 UI 厨师 Shader 只写 RGB 的问题。
 - **静态缩略图（`ChefGridPortraits` / `ChefGridPortraitCache`）**：
-  - 统一使用中性 `No_Team` 服装与厨师在 `prefer.txt` 中的默认帽，跨玩家与场景共享 128×128 缓存；离屏影棚采用单位缩放（1×），恢复中性预制体姿势并按骨骼权重剔除 `Eyes2_Blinks` 面片，结合脸部/眼睛/下巴标尺与烘焙顶点取景，经黑+白双底渲染由 `ChefGridTransparency.Combine` 数学还原透明通道，采样模式为 `Clamp` + `Bilinear`。
-  - 磁盘缓存键格式为 `"portrait-v10-default-hat|<headName>|<hat>|<yaw>|<colour>|<Assembly-CSharp.dll Size/Ticks>|<resourceFiles>"`（注意：程序集戳取自游戏 `Assembly-CSharp.dll`，修改插件构图时需手动递增 `portrait-vN` 版本前缀）。
-  - 生产查找顺序为 `.texture` → 同键旧 `.png`（通过上限 **8 MiB**、礼让模型写的 `TextureCacheWriteQueue` 异步迁移为 `.texture` 并入 LZ4HC 队列）→ 离屏渲染生成（直接读取 `GetRawTextureData`，不在主线程 `EncodeToPNG`）。当前生产代码 `ChefGridPortraits.TryLoad` 固定传入 `supplied = null`，**不加载作者 `preview.png`**。
+  - 统一使用中性 `No_Team` 服装与厨师在 `prefer.txt` 中的默认帽，跨玩家与场景共享 256×256 高清缓存；离屏影棚采用单位缩放（1×），恢复中性预制体姿势并按骨骼主导权重剔除 `Eyes2_Blinks` 面片，结合脸部/眼睛/下巴标尺与烘焙顶点取景，经黑+白双底渲染由 `ChefGridTransparency.Combine` 数学还原透明通道，采样模式为 `Clamp` + `Bilinear`。
+  - 磁盘缓存键格式为 `"portrait-v12-256-default-hat|<headName>|<hat>|<yaw>|<colour>|<Assembly-CSharp.dll Size/Ticks>|<resourceFiles>"`（注意：程序集戳取自游戏 `Assembly-CSharp.dll`，修改插件构图时需手动递增 `portrait-vN` 版本前缀）。
+  - 生产查找顺序为 `.texture` → 同键旧 `.png`（通过上限 **16 MiB**、礼让模型写的 `TextureCacheWriteQueue` 异步迁移为 `.texture` 并入 LZ4HC 队列）→ 离屏渲染生成（直接读取 `GetRawTextureData`，不在主线程 `EncodeToPNG`）。当前生产代码 `ChefGridPortraits.TryLoad` 固定传入 `supplied = null`，**不加载作者 `preview.png`**。
   - 预热批量读取预算 `6 ms/帧`，内存 LRU 上限 `Max(96, wanted.Count)`。
 
 ---
 
 ## 5. 输入保护、街机大厅与世界地图入口
 
-- **输入沿与设备提示（`ChefGridControls` / `ChefGridButtonPrompts`）**：独立处理初次按住吞沿、按下沿与方向长按重复（0.35 s 首次延迟 / 0.10 s 重复），同 `(pad, side)` 重绑定保持按住状态。分屏键盘上下轴读 `MovementY`（±0.75），确认/取消直读 InControl `KeyBindingSource`；`Esc` 统一作键盘返回，释放左 Ctrl 供换帽键使用。手柄与分屏键盘提示跟随真实键位映射，**非分屏键盘确认/返回固定显示 `Enter` / `Esc`**（换帽键仍跟随真实映射）。
-- **副玩家防误退与菜单恢复（`ChefGridEngagementGuard` / `ChefGridFrontendUpdate`）**：打开网格时向 `GamepadEngagementManager` 注册独立屏蔽令牌并排空原版 `m_cancelButtons`，直到关闭当帧结束且所有取消键松开后才释放，防止按 `Esc`/`B` 移除 P2–P4。`ChefGridFrontendUpdate` 在 `LateUpdate` 检测并补调停摆的原版 `FrontendRootMenu.Update()`，避免关闭主菜单网格后故事/设置页返回键失效。
+- **输入沿与设备提示（`ChefGridControls` / `ChefGridButtonPrompts`）**：独立处理初次按住吞沿、确认/换帽按下沿、返回松开沿（对齐原版菜单与 LevelBrowser 手感）与方向长按重复（0.35 s 首次延迟 / 0.10 s 重复），同 `(pad, side)` 重绑定保持按住状态。分屏键盘上下轴读 `MovementY`（±0.75），确认/取消直读 InControl `KeyBindingSource`；`Esc` 统一作键盘返回，释放左 Ctrl 供换帽键使用。手柄与分屏键盘提示跟随真实键位映射，**非分屏键盘确认/返回固定显示 `Enter` / `Esc`**（换帽键仍跟随真实映射）。
+- **副玩家防误退、主菜单零等待进出与菜单恢复（`ChefGridEngagementGuard` / `ChefGridPatches` / `ChefGridFrontendUpdate`）**：打开网格时向 `GamepadEngagementManager` 注册独立屏蔽令牌并排空原版 `m_cancelButtons`，直到关闭当帧结束且所有取消键松开后才释放，防止按 `Esc`/`B` 移除 P2–P4。主菜单 `FrontendChefMenu` 启用全屏网格时跳过原版 `PushForwardCamera` / `PullBackCamera` 约 2 秒镜头过渡动画，实现进出零延迟交互（网格关闭或异常退回原版轮播时自动恢复原版镜头）。`ChefGridFrontendUpdate` 在 `LateUpdate` 检测并补调停摆的原版 `FrontendRootMenu.Update()`，避免关闭主菜单网格后故事/设置页返回键失效。
 - **街机大厅与世界地图（`ChefGridPlayerMenu` / `ChefGridLobby` / `ChefGridWorldMap` / `ChefGridPauseGuard`）**：
   - 街机大厅在 `LocalSetup`、`OnlineSetup`、`LocalThemeSelection`、`OnlineThemeSelection`、`Matchmake` 状态下，仅借用原版按钮外观在本地玩家名字栏中插入独立行容器 `DIYChef_ChangeChefRow`，自行维护点击、悬停、焦点与导航（上行到顶不回绕），**不修改原版 `m_menuOptions`**，也绝不注入世界地图名字栏。
   - 世界地图暂停界面直接挂钩原版 `InGameCustomisation.{Show,Update,Hide,OnDestroy}` 复用同一网格；确认后调用 `menu.Hide()` 与 `ClosePauseMenu()` 返回地图，取消则停留在暂停界面。`ChefGridPauseGuard` 在 `ChefGridLobby.Blocking` 期间排空暂停与会话 UI 键，防止松键误重开或退出。关闭时仅还原仍由本模块持有的 `GameInputConfig`。

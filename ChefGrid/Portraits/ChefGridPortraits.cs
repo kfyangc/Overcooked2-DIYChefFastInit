@@ -12,7 +12,7 @@ namespace OC2DIYChef
     // One isolated, deferred FrontendChef renders small portraits. No roster-sized set of 3D models.
     internal sealed class ChefGridPortraits : IDisposable
     {
-        const int Size = 128;
+        const int Size = 256;
         int capacity = 96;
         readonly Dictionary<ChefGridEntry, Texture2D> images = new Dictionary<ChefGridEntry, Texture2D>();
         readonly LinkedList<ChefGridEntry> recent = new LinkedList<ChefGridEntry>();
@@ -74,7 +74,7 @@ namespace OC2DIYChef
         {
             string path;
             if (paths.TryGetValue(entry, out path)) return path;
-            var key = new StringBuilder("portrait-v10-default-hat|" + entry.Avatar.HeadName + "|" + entry.Hat + "|" +
+            var key = new StringBuilder("portrait-v12-256-default-hat|" + entry.Avatar.HeadName + "|" + entry.Hat + "|" +
                 scene.Actor.transform.localEulerAngles.y + "|" + colour.name);
             var game = new FileInfo(typeof(ChefAvatarData).Assembly.Location);
             key.Append('|').Append(game.Length).Append('|').Append(game.LastWriteTimeUtc.Ticks);

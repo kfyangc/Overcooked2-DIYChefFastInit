@@ -11,7 +11,7 @@ namespace OC2DIYChef
     // consumed here rather than requiring a second observation flag in each menu.
     internal sealed class ChefGridControls
     {
-        bool acceptWasDown, cancelWasDown, hatWasDown, needsNeutral;
+        bool acceptWasDown, cancelWasDown, cancelArmed, hatWasDown, needsNeutral;
         int previousDirection = -1;
         float repeatAt;
         bool hasBinding, observed;
@@ -26,7 +26,7 @@ namespace OC2DIYChef
             observed = false;
             boundPad = pad;
             boundSide = side;
-            acceptWasDown = cancelWasDown = hatWasDown = needsNeutral = false;
+            acceptWasDown = cancelWasDown = cancelArmed = hatWasDown = needsNeutral = false;
             previousDirection = -1;
             repeatAt = 0;
         }
@@ -35,9 +35,13 @@ namespace OC2DIYChef
         {
             active &= observed;
             observed = true;
+            bool cancelReleased = active && cancelArmed && !cancel;
+            if (!active) cancelArmed = false;
+            else if (cancel && !cancelWasDown) cancelArmed = true;
+            else if (!cancel) cancelArmed = false;
             var result = new ChefGridControlEvents {
                 Accept = active && accept && !acceptWasDown,
-                Cancel = active && cancel && !cancelWasDown,
+                Cancel = cancelReleased,
                 CycleHat = active && cycleHat && !hatWasDown,
                 Direction = -1 };
             acceptWasDown = accept;

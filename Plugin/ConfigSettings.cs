@@ -98,6 +98,55 @@ namespace OC2DIYChef
             return ConfigNameKey(section, key) + "/description";
         }
 
+        internal static string FormatGridDensity(object value)
+        {
+            return FormatGridDensity(I18n.CurrentLanguage, value);
+        }
+
+        internal static string FormatGridDensity(SupportedLanguages language, object value)
+        {
+            if (!(value is ChefGridDensity))
+            {
+                return value == null ? string.Empty : value.ToString();
+            }
+            ChefGridDensity density = (ChefGridDensity)value;
+            return I18n.Get(
+                language,
+                density == ChefGridDensity.Compact
+                    ? TextKey.ConfigGridDensityCompact
+                    : TextKey.ConfigGridDensityComfortable);
+        }
+
+        internal static object ParseGridDensity(string text)
+        {
+            string trimmed = text == null ? string.Empty : text.Trim();
+            if (trimmed.Length == 0)
+            {
+                throw new FormatException("ChefGridDensity value is empty.");
+            }
+            try
+            {
+                ChefGridDensity parsed = (ChefGridDensity)Enum.Parse(typeof(ChefGridDensity), trimmed, true);
+                if (Enum.IsDefined(typeof(ChefGridDensity), parsed)) return parsed;
+            }
+            catch
+            {
+            }
+            ChefGridDensity[] values = { ChefGridDensity.Comfortable, ChefGridDensity.Compact };
+            for (int i = 0; i < I18n.AllLanguages.Length; i++)
+            {
+                SupportedLanguages language = I18n.AllLanguages[i];
+                for (int j = 0; j < values.Length; j++)
+                {
+                    if (string.Equals(FormatGridDensity(language, values[j]), trimmed, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return values[j];
+                    }
+                }
+            }
+            throw new FormatException("Unknown ChefGridDensity value: " + trimmed);
+        }
+
         internal ConfigEntry<T> Bind<T>(
             ConfigFile config,
             string section,
