@@ -36,7 +36,10 @@ namespace OC2DIYChef
             var previous = preferredChefs;
             bool previousLobby = enableLobbySwitchChef;
             uint previousDefault = defaultChefID, previousInitial = initialChefID;
-            byte previousDIY = initialDIYChefID;
+            int previousDIY = initialDIYChefID;
+            string previousHead = defaultChefHead;
+            var previousCatalog = Catalog;
+            int chefs = diyChefs.Count, hatsCount = diyHats.Count, caches = ResourceCache.All.Count;
             try
             {
                 ChefPreferenceDocument document;
@@ -45,20 +48,28 @@ namespace OC2DIYChef
                 enableLobbySwitchChef = document.LobbySwitch;
                 var hats = LoadAllDIYHat(true);
                 while (hats.MoveNext()) { }
-                var chefs = LoadAllDIYChef(progress, true);
-                while (chefs.MoveNext()) { }
+                LoadAllDIYChef(progress);
                 ConfigureChefDefaults(progress, document.Chefs.Length != 0);
-                PreferenceRevision++;
-                PlayerHatNetwork.Refresh();
-                DIYChefPlugin.Log("Reloaded prefer.txt entries=" + preferredChefs.Length + " (existing chefs and resource caches preserved)");
             }
             catch (Exception error)
             {
                 preferredChefs = previous; enableLobbySwitchChef = previousLobby;
                 defaultChefID = previousDefault; initialChefID = previousInitial; initialDIYChefID = previousDIY;
+                defaultChefHead = previousHead;
+                Catalog = previousCatalog;
+                for (int i = chefs; i < diyChefs.Count; i++) UnityEngine.Object.Destroy(diyChefs[i]);
+                for (int i = hatsCount; i < diyHats.Count; i++) UnityEngine.Object.Destroy(diyHats[i]);
+                diyChefs.RemoveRange(chefs, diyChefs.Count - chefs);
+                diyHats.RemoveRange(hatsCount, diyHats.Count - hatsCount);
+                ResourceCache.All.RemoveRange(caches, ResourceCache.All.Count - caches);
                 preferenceFile.RetryNextCheck();
                 DIYChefPlugin.Warn("prefer.txt refresh kept the previous configuration: " + error.Message);
+                return;
             }
+            PreferenceRevision++;
+            IndexInstalled();
+            PlayerHatNetwork.Refresh();
+            DIYChefPlugin.Log("Reloaded prefer.txt entries=" + preferredChefs.Length);
         }
     }
 }

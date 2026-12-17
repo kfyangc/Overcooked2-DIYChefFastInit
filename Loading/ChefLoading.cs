@@ -30,6 +30,11 @@ namespace OC2DIYChef
         static readonly Dictionary<ResourceCache, ChefMeshReplacer.ChefModelType> warmups =
             new Dictionary<ResourceCache, ChefMeshReplacer.ChefModelType>();
 
+        internal static void WarmGame(DIYChefAvatarData chef)
+        {
+            warmups[chef.Resources] = ChefMeshReplacer.ChefModelType.InGame;
+        }
+
         internal static void WarmDefault(DIYChefAvatarData chef)
         {
             if (chef != null) warmups[chef.Resources] = ChefMeshReplacer.ChefModelType.FrontEnd;
@@ -61,6 +66,18 @@ namespace OC2DIYChef
                 "Cache parsed OBJ geometry, decoded textures and chef portraits on disk; changed source files rebuild automatically.").Value;
             AssetDiskCache.Root = Path.Combine(Paths.CachePath, "DIYChefFastInit");
             AssetDiskCache.Log = DIYChefPlugin.Log;
+            try
+            {
+                AppearanceCodec.Initialise(Path.Combine(AssetDiskCache.Root, "native"));
+                AppearanceTexture.Dxt1 = SystemInfo.SupportsTextureFormat(TextureFormat.DXT1);
+                AppearanceTexture.Dxt5 = SystemInfo.SupportsTextureFormat(TextureFormat.DXT5);
+                DIYChefPlugin.Log("Appearance textures: DXT1=" + AppearanceTexture.Dxt1 + " DXT5=" + AppearanceTexture.Dxt5);
+                PackageStore.Enabled = true;
+            }
+            catch (Exception error)
+            {
+                DIYChefPlugin.Warn("Appearance codec unavailable, using local source files: " + error.Message);
+            }
             AssetHash.Warning = DIYChefPlugin.Log;
             using (var checksum = AssetHash.Create())
                 DIYChefPlugin.Log("Disk cache checksum backend=" + (checksum.IsNative ? "windows-native" : "managed"));
@@ -90,7 +107,7 @@ namespace OC2DIYChef
             return null;
         }
 
-        static bool Wants(ResourceCache resource)
+        internal static bool Wants(ResourceCache resource)
         {
             if (warmups.ContainsKey(resource)) return true;
             foreach (var hat in requestedHats) if (hat.Resources == resource) return true;
@@ -132,7 +149,14 @@ namespace OC2DIYChef
                 replacer.ChefModel == null || replacer.GetChefData() == null ||
                 replacer.GetComponent<UIPlayerMenuBehaviour>() != null) &&
                 replacer.GetComponent<ChefGridPortraitActor>() == null)
+            {
+                if (PackageStore.Enabled)
+                {
+                    request.Force = true;
+                    pending[id] = request;
+                }
                 return true;
+            }
             pending[id] = request;
             return false; // No original setter state is changed; old model keeps animating.
         }
@@ -158,6 +182,18 @@ namespace OC2DIYChef
             var resource = Needed(request);
             if (resource == null)
             {
+                data = Resolve(data, request.Type);
+                return;
+            }
+            if (request.Type == ChefMeshReplacer.ChefModelType.InGame && replacer.GetComponent<LiveChefAppearance>() != null)
+            {
+                if (resource.Hat != null) RequestHat(resource.Hat);
+                return;
+            }
+            if (PackageStore.Enabled && pending.ContainsKey(replacer.GetInstanceID()))
+            {
+                // The first native setter can initialize the view with the official template.
+                // Apply the pending custom model once the worker finishes.
                 data = Resolve(data, request.Type);
                 return;
             }
@@ -278,6 +314,7 @@ namespace OC2DIYChef
                 catch (Exception ex) { DIYChefPlugin.Log("Apply failed " + request.Data.Character.HeadName + ": " + ex); }
                 finally { Applying = false; }
             }
+            TextureUpgrade.Update(active);
             Trim();
             Sample();
         }
@@ -308,7 +345,8 @@ namespace OC2DIYChef
             int chefs = ResourceCache.All.Count(x => !x.IsHat && x.Bytes != 0);
             long target = Math.Max(1, budget.Value) * 1024L * 1024L;
             int limit = Math.Max(1, count.Value);
-            foreach (var resource in ResourceCache.All.OrderBy(x => x.LastUsed))
+            if (total <= target && chefs <= limit) return;
+            foreach (var resource in ResourceCache.All.Where(x => x.Bytes != 0).OrderBy(x => x.LastUsed))
             {
                 if (total <= target && chefs <= limit) break;
                 if (resource.Bytes == 0 || resource.References != 0 || resource == active || Wants(resource)) continue;
@@ -346,6 +384,7 @@ namespace OC2DIYChef
 
         internal static void Shutdown()
         {
+            TextureUpgrade.Shutdown();
             AssetDiskCache.StopTextureCompression();
             pending.Clear(); requestedHats.Clear(); warmups.Clear(); CancelWork();
             ChefSelectionMenu.Clear();

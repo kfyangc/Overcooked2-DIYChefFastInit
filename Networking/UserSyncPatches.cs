@@ -24,7 +24,8 @@ namespace OC2DIYChef
 
         public static void DisconnectionHandlerGoOfflinePrefix()
         {
-            byte[] newDIYChefID = Enumerable.Repeat((byte)255, 4).ToArray();
+            SteamAppearance.End();
+            int[] newDIYChefID = Enumerable.Repeat(ChefIdentity.Official, 4).ToArray();
             int i1 = 0;
             FastList<User> clientUsers = ClientUserSystem.m_Users;
             for (int i = 0; i < clientUsers.Count; i++)
@@ -37,9 +38,9 @@ namespace OC2DIYChef
 
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ServerUserSystem), "ResetUsersToOfflineState")]
-        public static void ServerUserSystemResetUsersToOfflineStatePrefix(out byte[] __state)
+        public static void ServerUserSystemResetUsersToOfflineStatePrefix(out int[] __state)
         {
-            __state = Enumerable.Repeat((byte)255, 4).ToArray();
+            __state = Enumerable.Repeat(ChefIdentity.Official, 4).ToArray();
             int i1 = 0;
             FastList<User> clientUsers = ClientUserSystem.m_Users;
             for (int i = 0; i < clientUsers.Count; i++)
@@ -51,7 +52,7 @@ namespace OC2DIYChef
 
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ServerUserSystem), "ResetUsersToOfflineState")]
-        public static void ServerUserSystemResetUsersToOfflineStatePostfix(byte[] __state)
+        public static void ServerUserSystemResetUsersToOfflineStatePostfix(int[] __state)
         {
             Array.Copy(__state, DIYChefCustomisation.userDIYChefID, 4);
         }
@@ -65,43 +66,37 @@ namespace OC2DIYChef
                 User user = ClientUserSystem.m_Users._items[i];
                 if (user.IsLocal)
                 {
-                    DIYChefCustomisation.SendClientDIYChefMessage(DIYChefCustomisation.userDIYChefID[i], user);
                     PlayerHatNetwork.Send(user);
                 }
             }
         }
 
-        public static bool flag_ClientUserSystemOnUsersChangedPatch = true;
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ClientUserSystem), "OnUsersChanged")]
         public static void ClientUserSystemOnUsersChangedPatch(Serialisable message)
         {
-            if (flag_ClientUserSystemOnUsersChangedPatch)
-            {
-                var multiplayerController = GameUtils.RequestManager<MultiplayerController>();
-                if (multiplayerController == null || multiplayerController.IsServer()) return;
-                var usersChangedMessage = (UsersChangedMessage)message;
-                byte[] newDIYChefID = Enumerable.Repeat((byte)255, 4).ToArray();
-                FastList<User> users = ClientUserSystem.m_Users;
+            var multiplayerController = GameUtils.RequestManager<MultiplayerController>();
+            if (multiplayerController == null || multiplayerController.IsServer()) return;
+            var usersChangedMessage = (UsersChangedMessage)message;
+            int[] newDIYChefID = Enumerable.Repeat(ChefIdentity.Official, 4).ToArray();
+            FastList<User> users = ClientUserSystem.m_Users;
 
-                for (int i = 0; i < usersChangedMessage.m_Users.Count; i++)
+            for (int i = 0; i < usersChangedMessage.m_Users.Count; i++)
+            {
+                var userData = usersChangedMessage.m_Users._items[i];
+                var Machine = userData.machine;
+                var Engagement = userData.slot;
+                var Split = userData.splitStatus;
+                User user = UserSystemUtils.FindUser(users, null, Machine, Engagement, TeamID.Count, Split);
+                if (user == null && Split != User.SplitStatus.SplitPadGuest)
+                    user = UserSystemUtils.FindUser(users, null, Machine, Engagement, TeamID.Count);
+                if (user != null)
                 {
-                    var userData = usersChangedMessage.m_Users._items[i];
-                    var Machine = userData.machine;
-                    var Engagement = userData.slot;
-                    var Split = userData.splitStatus;
-                    User user = UserSystemUtils.FindUser(users, null, Machine, Engagement, TeamID.Count, Split);
-                    if (user == null && Split != User.SplitStatus.SplitPadGuest)
-                        user = UserSystemUtils.FindUser(users, null, Machine, Engagement, TeamID.Count);
-                    if (user != null)
-                    {
-                        int i1 = users.FindIndex(x => x == user);
-                        newDIYChefID[i] = DIYChefCustomisation.userDIYChefID[i1];
-                    }
+                    int i1 = users.FindIndex(x => x == user);
+                    newDIYChefID[i] = DIYChefCustomisation.userDIYChefID[i1];
                 }
-                Array.Copy(newDIYChefID, DIYChefCustomisation.userDIYChefID, 4);
             }
-            flag_ClientUserSystemOnUsersChangedPatch = true;
+            Array.Copy(newDIYChefID, DIYChefCustomisation.userDIYChefID, 4);
         }
 
     }

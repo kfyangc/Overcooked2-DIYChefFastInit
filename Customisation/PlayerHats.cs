@@ -78,13 +78,18 @@ namespace OC2DIYChef
         internal static void Receive(User.MachineID machine, EngagementSlot slot, User.SplitStatus split,
             string slotHat, string chefHat, string defaultHat)
         {
-            // Preserve unknown names for forwarding: the host may not own a hat
-            // that two other clients have installed. Resolve handles local fallback.
-            remote[Key(machine, slot, split)] = new PeerHats { Slot = slotHat, Chef = chefHat, Default = defaultHat };
+            string key = Key(machine, slot, split);
+            PeerHats previous;
+            if (remote.TryGetValue(key, out previous) && previous.Slot == slotHat &&
+                previous.Chef == chefHat && previous.Default == defaultHat) return;
+            remote[key] = new PeerHats { Slot = slotHat, Chef = chefHat, Default = defaultHat };
             Invalidate();
         }
 
-        internal static void Remove(User user) { remote.Remove(Key(user)); }
+        internal static void Remove(User user) { RemoveKey(Key(user)); }
+        internal static void RemoveKey(string key) { if (remote.Remove(key)) Invalidate(); }
+
+        internal static void ClearRemote() { remote.Clear(); Invalidate(); }
 
         internal static void Cycle(User user, int step)
         {
@@ -98,6 +103,7 @@ namespace OC2DIYChef
             var result = new List<string> { Inherit, "None", "Fancy", "Santa", "Baseballcap" };
             foreach (var hat in DIYChefCustomisation.diyHats)
             {
+                if (hat.Downloaded) continue;
                 string name = hat.HatName.Substring(4);
                 if (!result.Contains(name)) result.Add(name);
             }
@@ -111,7 +117,7 @@ namespace OC2DIYChef
         }
 
         // The outgoing view of a user's hats: local users report fresh resolutions,
-        // peers forward what they last reported.
+        // peer values are already resolved against this machine's installed catalog.
         internal static PeerHats Compose(User user)
         {
             if (user == null) return new PeerHats();
@@ -134,7 +140,7 @@ namespace OC2DIYChef
             int player = ClientUserSystem.m_Users.FindIndex(x => x == user);
             if (player >= 0 && player < DIYChefCustomisation.userDIYChefID.Length)
             {
-                var chef = DIYChefCustomisation.diyChefs.Find(x => x.id == DIYChefCustomisation.userDIYChefID[player]);
+                var chef = DIYChefCustomisation.diyChefs.Find(x => x.LocalID == DIYChefCustomisation.userDIYChefID[player]);
                 if (chef != null) return chef.HeadName;
             }
             var data = user.SelectedChefData;
@@ -146,8 +152,8 @@ namespace OC2DIYChef
         {
             int player = ClientUserSystem.m_Users.FindIndex(x => x == user);
             if (player < 0 || player >= DIYChefCustomisation.userDIYChefID.Length) return false;
-            byte id = DIYChefCustomisation.userDIYChefID[player];
-            return id != 255 && DIYChefCustomisation.diyChefs.Find(x => x.id == id) == null;
+            int id = DIYChefCustomisation.userDIYChefID[player];
+            return id != ChefIdentity.Official && DIYChefCustomisation.diyChefs.Find(x => x.LocalID == id) == null;
         }
 
         static string Prefer(string head)
@@ -159,14 +165,13 @@ namespace OC2DIYChef
         }
 
         // A peer's resolution applies as-is; a hat missing here shows the game's
-        // remembered default state instead of this viewer's prefer.txt. Until the
-        // peer's first packet arrives, the local preference still stands, as before.
-        static string PeerHat(User user, bool defaultChef, string fallbackHead)
+        // remembered default state. Peers without a declaration keep their native hats.
+        static string PeerHat(User user, bool defaultChef)
         {
             PeerHats peer;
-            if (!remote.TryGetValue(Key(user), out peer)) return Prefer(fallbackHead);
+            if (!remote.TryGetValue(Key(user), out peer)) return "";
             string hat = defaultChef ? peer.Default : peer.Chef;
-            return hat != "" && Available(hat) ? hat : "";
+            return hat != "" && hat != Inherit && Available(hat) ? hat : "";
         }
 
         internal static string Resolve(GameObject actor, string head)
@@ -175,10 +180,10 @@ namespace OC2DIYChef
             if (owner == null || owner.DefaultOnly) return Prefer(head);
             User user = owner.User;
             if (owner.DefaultFallback)
-                return user != null && !user.IsLocal ? PeerHat(user, true, head) : Prefer(head);
+                return user != null && !user.IsLocal ? PeerHat(user, true) : Prefer(head);
             string hat = Get(user);
             if (hat != Inherit && Available(hat)) return hat;
-            return user != null && !user.IsLocal ? PeerHat(user, false, head) : Prefer(head);
+            return user != null && !user.IsLocal ? PeerHat(user, false) : Prefer(head);
         }
 
         internal static void Bind(GameObject actor, User user, bool defaultOnly = false)

@@ -13,6 +13,8 @@ namespace OC2DIYChef
         static readonly FieldInfo chefsField = AccessTools.Field(typeof(ChefCustomiser), "m_chefCustomisations");
         static readonly FieldInfo replacerField = AccessTools.Field(typeof(FrontendChefCustomisation), "m_chef");
 
+        internal static bool Editing { get { return snapshots.Count != 0; } }
+
         internal static void Capture(ChefCustomiser customiser)
         {
             if (!DIYChefCustomisation.Enabled) return;
@@ -35,7 +37,7 @@ namespace OC2DIYChef
             for (int i = 0; i < users.Count && i < DIYChefCustomisation.userDIYChefID.Length; i++)
             {
                 var user = users._items[i];
-                byte id;
+                int id;
                 if (user.IsLocal && snapshot.TryGet((int)user.Engagement, (int)user.Split, out id))
                     DIYChefCustomisation.userDIYChefID[i] = id;
             }
@@ -56,7 +58,6 @@ namespace OC2DIYChef
                 for (int i = 0; i < users.Count && i < DIYChefCustomisation.userDIYChefID.Length; i++)
                     if (users._items[i].IsLocal)
                     {
-                        DIYChefCustomisation.SendClientDIYChefMessage(DIYChefCustomisation.userDIYChefID[i], users._items[i]);
                         PlayerHatNetwork.Send(users._items[i]);
                     }
             // Re-run the normal display path, which replaces stale requests in other views as well.

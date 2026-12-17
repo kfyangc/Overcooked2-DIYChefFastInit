@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.18)
+project(DxtBench LANGUAGES CXX)
+if(NOT MSVC OR NOT DEFINED VENDOR)
+    message(FATAL_ERROR "Use MSVC with -DVENDOR=<encoder source directory>")
+endif()
+add_executable(DxtBench bench.cpp "${VENDOR}/rgbcx.cpp")
+target_include_directories(DxtBench PRIVATE "${VENDOR}")
+target_compile_features(DxtBench PRIVATE cxx_std_17)

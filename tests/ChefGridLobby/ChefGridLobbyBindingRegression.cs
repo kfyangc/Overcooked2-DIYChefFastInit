@@ -32,7 +32,7 @@ static class ChefGridLobbyBindingRegression
             var target = User.Create(true, 0, PadSide.Both, 3);
             var neighbour = User.Create(true, 1, PadSide.Left, 8);
             ClientUserSystem.m_Users = new UserList(target, neighbour);
-            DIYChefCustomisation.userDIYChefID = new byte[] { 52, 63, 255, 255 };
+            DIYChefCustomisation.userDIYChefID = new int[] { 352, 63, -1, -1 };
             var original = target.SelectedChefData = new GameSession.SelectedChefData(
                 GameUtils.Directory.Avatars[3], new ChefColourData());
             var flow = T17FrontendFlow.Instance = new T17FrontendFlow { AutoOpenFrontendDlcData = dlc };
@@ -67,7 +67,7 @@ static class ChefGridLobbyBindingRegression
                 "Opening one local name binds every local neighbour read-only with independent selection data");
             Check(ClientMessenger.AvatarMessages == sent && ChefGridRoster.Selected.Count == savedSelections &&
                 target.SelectedChefAvatar == 3 && original.Character == GameUtils.Directory.Avatars[3] &&
-                DIYChefCustomisation.userDIYChefID[0] == 52,
+                DIYChefCustomisation.userDIYChefID[0] == 352,
                 "Opening the grid sends zero avatar messages and preserves official, custom and shared chef selection");
             Check(view.IsActive() && !view.enabled && FrontendChefCustomisation.ActivateCalls == activates,
                 "Synthetic views expose active grid input without enabling the native carousel or calling Activate");
@@ -105,7 +105,7 @@ static class ChefGridLobbyBindingRegression
                 DIYChefCustomisation.userDIYChefID[0] == 77 && neighbour.SelectedChefAvatar == 8,
                 "Identity-based rebinding reads the replacement user without changing its current choice or the neighbour");
             menu.Close();
-            Check(target.SelectedChefAvatar == 3 && DIYChefCustomisation.userDIYChefID[0] == 52 &&
+            Check(target.SelectedChefAvatar == 3 && DIYChefCustomisation.userDIYChefID[0] == 352 &&
                 neighbour.SelectedChefAvatar == 8 && DIYChefCustomisation.userDIYChefID[1] == 63 &&
                 ChefGridRoster.Selected.Count == savedSelections + 2,
                 "Explicit cancel restores both local snapshots, including the rebuilt target identity");

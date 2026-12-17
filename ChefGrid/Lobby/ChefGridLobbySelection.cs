@@ -10,7 +10,7 @@ namespace OC2DIYChef
         static readonly FieldInfo replacer = AccessTools.Field(typeof(FrontendChefCustomisation), "m_chef");
         readonly int engagement, split;
         readonly uint official;
-        readonly byte custom;
+        readonly int custom;
 
         ChefGridLobbySelection(User user, int index)
         {

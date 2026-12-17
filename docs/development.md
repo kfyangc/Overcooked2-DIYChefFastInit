@@ -16,16 +16,21 @@
 # 1. 下载并校验固定版本的官方 x86 LZ4 动态库（写入被忽略的 lib/lz4-win-x86.dll）
 ./tools/Fetch-Lz4.ps1
 
+# 构建静态链接 WebP、Zstd 和 rgbcx 的 Win32 模块，需要 Visual Studio 2022 C++ 和 CMake
+./tools/Build-ChefCodec.ps1
+
 # 2. 编译 Release 产物（也可预先设置环境变量 OC2_GAME_DIR）
 dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 ```
 
 - **构建产物**：`bin/Release/DIYChefFastInit.dll`（不复制游戏与 BepInEx 程序集）
 - **前置校验**：`CheckGameDirectory` 目标在编译前校验 `lib/lz4-win-x86.dll` 与 `$(GameDir)/Overcooked2_Data/Managed/Assembly-CSharp.dll` 是否存在
-- **内嵌资源**：[OC2DIYChef.csproj](../OC2DIYChef.csproj) 将以下 3 份资源直接嵌入插件 DLL，安装时只需单个 `DIYChefFastInit.dll`：
+- **内嵌资源**：[OC2DIYChef.csproj](../OC2DIYChef.csproj) 将以下资源直接嵌入插件 DLL，安装时只需单个 `DIYChefFastInit.dll`：
   1. `lib/lz4-win-x86.dll` → `OC2DIYChef.Native.LZ4.x86`（首次运行时释放至 `BepInEx/cache/DIYChefFastInit/native/`）
   2. `third_party/lz4/LICENSE` → `OC2DIYChef.Native.LZ4.LICENSE`（随原生库写出 `LZ4-LICENSE.txt`）
   3. `assets/UI/grid-background-flat.png` → `OC2DIYChef.UI.GridBackgroundFlat.png`（厨师网格铺满宽度的蓝色餐具背景图）
+
+  4. ChefCodec-x86.dll 及 libwebp COPYING、Zstd LICENSE、rgbcx MIT 许可随插件嵌入，按原生模块摘要释放到缓存目录。升级原生接口后须重新执行构建脚本。
 
 ### 版本号唯一来源
 

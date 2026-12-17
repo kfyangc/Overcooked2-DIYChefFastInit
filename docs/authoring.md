@@ -13,9 +13,7 @@ Place your chef folder under `BepInEx/plugins/OC2DIYChef/Resources/<FolderName>/
 - **Head mesh**: `Head.obj`
 - **Main texture & material**: `t_Head.png` and `m_Head.txt`
 - **Hand meshes**: `Hand_Grip_L.obj`, `Hand_Grip_R.obj`, `Hand_Open_L.obj`, `Hand_Open_R.obj` (only applied if the template body contains matching `Hand*` children)
-- **`INFO` file**: plain text key-value file containing at least `ID=<0..254>`:
-  - `ID` is an integer from `0` to `254` used for multiplayer messaging (`255` is invalid).
-  - IDs `0`–`63` are reserved for AYCE chef packs; choose values starting from `64` and avoid colliding with already published DIY chefs.
+- Keep the plain text **INFO file**. Its legacy ID can be omitted or repeated. Older tools may still require a unique number from 0 through 254.
   - Optional: `BODY=<OfficialHeadName>` selects a different official body template (for example `BODY=Chef_Snowman`).
 
 ### Optional part meshes

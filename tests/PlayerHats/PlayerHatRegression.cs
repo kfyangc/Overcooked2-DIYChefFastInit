@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BepInEx.Configuration;
 using BitStream;
 using OC2DIYChef;
@@ -76,25 +76,13 @@ static class PlayerHatRegression
         PlayerHats.Receive(remote, "PeerOnlyHat", "", "");
         Check(PlayerHats.Get(remote) == "PeerOnlyHat" && PlayerHats.Resolve(remoteActor, "Chef_Fox") == "",
             "an unavailable slot override is preserved for forwarding and renders the game default state");
-        DIYChefCustomisation.localClient = new Client(); PlayerHatNetwork.Send(p1);
-        var clientPacket = Roundtrip(DIYChefCustomisation.localClient.Last);
-        Check(!clientPacket.ServerSnapshot && clientPacket.Hats[0] == "巫师帽" && clientPacket.Users[0].m_Machine == User.MachineID.One,
-            "client transport preserves UTF-8 hat name and stable user identity");
+        DIYChefCustomisation.localClient = new Client();
         DIYChefCustomisation.localServer = new Server();
-        ServerUserSystem.m_Users._items = new[] { p1, remote, p2, split };
-        PlayerHatNetwork.Broadcast();
-        var snapshot = Roundtrip(DIYChefCustomisation.localServer.Last);
-        Check(snapshot.ServerSnapshot && snapshot.Users.Length == 4 && snapshot.Hats[1] == "PeerOnlyHat" && snapshot.Hats[3] == "Baseballcap",
-            "server snapshots include distinct whole/split hats and forward hats absent on the host");
-        var identity = new ChefAvatarMessage(); identity.Initialise(127, User.MachineID.Two, EngagementSlot.One, User.SplitStatus.Whole);
-        PlayerHatNetwork.Receive(Roundtrip(new PlayerHatMessage { Users = new[] { identity }, Hats = new[] { "Baseballcap" } }));
-        Check(PlayerHats.Get(remote) == "Baseballcap" && DIYChefCustomisation.localServer.Last.Hats[1] == "Baseballcap",
-            "a remote client's change is applied by the server and rebroadcast by stable identity");
-        // A late-joining client may receive the hat snapshot before the normal roster.
-        PlayerHats.Shutdown(); PlayerHats.Configure(config); DIYChefCustomisation.localServer = null;
-        ClientUserSystem.m_Users._items = new User[0]; PlayerHatNetwork.Receive(snapshot);
-        Check(PlayerHats.Get(remote) == "PeerOnlyHat", "early snapshots remain available when the user roster arrives later");
-        Check(PlayerHats.Get(p1) == "巫师帽", "server snapshots cannot replace locally saved choices");
+        var identity = new ChefAvatarMessage();
+        identity.Initialise(127, User.MachineID.Two, EngagementSlot.One, User.SplitStatus.Whole);
+        var legacy = Roundtrip(new PlayerHatMessage { Users = new[] { identity }, Hats = new[] { "Baseballcap" } });
+        Check(legacy.Hats[0] == "Baseballcap" && PlayerHats.Get(remote) == "PeerOnlyHat",
+            "decoding a legacy packet does not change remote state");
         var invalid = new BitStreamWriter(); invalid.Write(false); invalid.Write(7, 3);
         Check(!new PlayerHatMessage().Deserialise(new BitStreamReader(invalid)), "invalid roster size is rejected");
         PlayerHats.Remove(remote); Check(PlayerHats.Get(remote) == PlayerHats.Inherit, "departing remote identity releases its old hat");
@@ -110,7 +98,7 @@ static class PlayerHatRegression
         PlayerHats.Receive(remote, "None", "", "PeerOnlyHat");
         Check(PlayerHats.Resolve(defaultActor, "Chef_Snowman") == "",
             "a peer default hat missing locally shows the game default instead of the viewer's prefer.txt");
-        DIYChefCustomisation.userDIYChefID[1] = 255;
+        DIYChefCustomisation.userDIYChefID[1] = -1;
         PlayerHats.Bind(defaultActor, remote);
         PlayerHats.Receive(remote, "@default", "Santa", "");
         Check(PlayerHats.Resolve(defaultActor, "Chef_Fox") == "Santa",
@@ -122,8 +110,8 @@ static class PlayerHatRegression
         Check(PlayerHats.Resolve(defaultActor, "Chef_Fox") == "Baseballcap",
             "an explicit slot override still wins for a chef both machines own");
         PlayerHats.Remove(remote);
-        Check(PlayerHats.Resolve(defaultActor, "Chef_Fox") == "Fancy",
-            "before any peer packet arrives the local preference still stands");
+        Check(PlayerHats.Resolve(defaultActor, "Chef_Fox") == "",
+            "without a compatible declaration remote players keep their native hats");
         var localFallback = Actor(p1);
         DIYChefCustomisation.userDIYChefID[0] = 7;
         PlayerHats.Bind(localFallback, p1);
@@ -131,29 +119,87 @@ static class PlayerHatRegression
             new System.Collections.Generic.KeyValuePair<string, string>("Chef_Snowman", "Santa") };
         Check(PlayerHats.Resolve(localFallback, "Chef_Snowman") == "Santa",
             "a locally missing selected chef falls back to the viewer's own default-chef preference, not the slot override");
-        DIYChefCustomisation.userDIYChefID[0] = 255;
+        DIYChefCustomisation.userDIYChefID[0] = -1;
         PlayerHats.Bind(localFallback, p1);
         DIYChefCustomisation.preferredChefs = new[] {
             new System.Collections.Generic.KeyValuePair<string, string>("Chef_Fox", "Fancy"),
             new System.Collections.Generic.KeyValuePair<string, string>("Chef_Snowman", "Santa") };
         DIYChefCustomisation.defaultChefHead = "Chef_Snowman";
         p1.SelectedChefData = new GameSession.SelectedChefData { Character = new ChefAvatarData { HeadName = "Chef_Fox" } };
-        PlayerHatNetwork.Send(p1);
-        var reported = Roundtrip(DIYChefCustomisation.localClient.Last);
-        Check(reported.Hats[0] == "巫师帽" && reported.ChefHats[0] == "Fancy" && reported.DefaultHats[0] == "Santa",
-            "a local report carries the slot override plus fresh prefer.txt resolutions for the current and default chef");
-        PlayerHats.Receive(remote, "@default", "Santa", "Santa");
-        DIYChefCustomisation.localServer = new Server();
-        ServerUserSystem.m_Users._items = new[] { p1, remote, p2, split };
-        PlayerHatNetwork.Broadcast();
-        var forwarded = Roundtrip(DIYChefCustomisation.localServer.Last);
-        Check(forwarded.Hats[1] == "@default" && forwarded.ChefHats[1] == "Santa" && forwarded.DefaultHats[1] == "Santa",
-            "server snapshots forward the peer's stored resolutions unchanged");
-        DIYChefCustomisation.localServer = null;
-        PlayerHatNetwork.Refresh();
-        var reloaded = Roundtrip(DIYChefCustomisation.localClient.Last);
-        Check(reloaded.Hats[0] == "巫师帽" && reloaded.ChefHats[0] == "Fancy" && reloaded.DefaultHats[0] == "Santa",
-            "a prefer.txt refresh re-reports local resolutions without a hat menu change");
+        var reported = PlayerHats.Compose(p1);
+        Check(reported.Slot == "巫师帽" && reported.Chef == "Fancy" && reported.Default == "Santa",
+            "local report carries override and both resolved defaults");
+        string hash = Convert.ToBase64String(new byte[32]);
+        custom.Resources.Source = new AppearanceSource { Hash = hash };
+        remote.PlatformID = new Platform { m_steamId = new Steamworks.CSteamID(20) };
+        var snapshot = new AppearanceSnapshot { Session = 1, Revision = 1 };
+        snapshot.Slots.Add(new AppearanceSlot { Machine = (byte)remote.Machine, Engagement = (byte)remote.Engagement,
+            Split = (byte)remote.Split, Official = 1, Chef = hash, SlotHat = hash, ChefHat = "None", DefaultHat = "Santa" });
+        var room = new SteamOnlineMultiplayerSessionTransportCoordinator();
+        PackageStore.Enabled = true;
+        SteamAppearance.Opened(room, new Steamworks.CSteamID(100), true);
+        var members = Steamworks.SteamMatchmaking.Values;
+        members[30] = snapshot.Encode();
+        SteamAppearance.Tick();
+        Check(DIYChefCustomisation.userDIYChefID[1] == -1, "another Steam member cannot claim a slot");
+        var publication = members[10];
+        members[20] = snapshot.Encode();
+        ChefSelectionMenu.Editing = true;
+        PlayerHats.Set(p1, "Santa");
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        Check(publication == members[10] && DIYChefCustomisation.userDIYChefID[1] == ChefIdentity.Missing,
+            "preview stays private while receiving a missing peer appearance");
+        PlayerHats.Bind(defaultActor, remote);
+        Check(PlayerHats.Resolve(defaultActor, "Chef_Snowman") == "Santa", "sender fallback hat");
+        RoomPackages.Ready = 501;
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        Check(DIYChefCustomisation.userDIYChefID[1] == 501, "ready package refreshes without reselection");
+        var installed = new DIYChefAvatarData { LocalID = 300, HeadName = "Renamed" };
+        installed.Resources.Source = new AppearanceSource { Hash = hash };
+        DIYChefCustomisation.diyChefs.Add(installed);
+        DIYChefCustomisation.Catalog.Installed.Add("disabled", installed);
+        ChefSelectionMenu.Editing = false;
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        PlayerHats.Bind(defaultActor, remote);
+        Check(DIYChefCustomisation.userDIYChefID[1] == 300 && PlayerHats.Resolve(defaultActor, "Renamed") == "巫师帽",
+            "verified disabled resource and renamed custom hat resolve without matching IDs");
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        Check(AppearanceSnapshot.Decode(members[10]).Slots[0].SlotHat == "Santa", "publish after confirmation");
+        var splitPeer = new User { Machine = remote.Machine, Engagement = remote.Engagement,
+            Split = User.SplitStatus.SplitPadGuest };
+        ClientUserSystem.m_Users._items = new[] { p1, remote, splitPeer };
+        snapshot.Slots.Add(new AppearanceSlot { Machine = (byte)remote.Machine, Engagement = (byte)remote.Engagement,
+            Split = (byte)splitPeer.Split, Official = 1, Chef = hash, SlotHat = "Santa", ChefHat = "", DefaultHat = "" });
+        snapshot.Revision++;
+        members[20] = snapshot.Encode();
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        Check(DIYChefCustomisation.userDIYChefID[2] == 300 && PlayerHats.Get(splitPeer) == "Santa",
+            "guest without a Steam ID resolves through an unambiguous machine owner");
+        members[20] = "";
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        Check(DIYChefCustomisation.userDIYChefID[1] == -1 && PlayerHats.Get(remote) == PlayerHats.Inherit,
+            "absent declaration returns to official identity");
+        members[20] = snapshot.Encode();
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        Steamworks.SteamMatchmaking.Members = new ulong[0];
+        Time.realtimeSinceStartup++;
+        SteamAppearance.Tick();
+        Check(DIYChefCustomisation.userDIYChefID[1] == -1 && DIYChefCustomisation.userDIYChefID[2] == -1,
+            "lobby membership loss drops peer state before transport shutdown");
+        SteamAppearance.End();
+        DIYChefCustomisation.diyHats.Add(new HatData { HatName = "Hat_Online", Downloaded = true });
+        PlayerHats.Set(p1, "巫师帽");
+        PlayerHats.Cycle(p1, 1);
+        Check(PlayerHats.Get(p1) == PlayerHats.Inherit, "downloaded hats stay out of personal choices");
+        Check(DIYChefCustomisation.localClient.Last == null && DIYChefCustomisation.localServer.Last == null,
+            "no legacy hat reports or snapshots sent");
         Console.WriteLine("PASS: " + checks + " player-hat persistence, transaction, resource and network checks.");
     }
 }

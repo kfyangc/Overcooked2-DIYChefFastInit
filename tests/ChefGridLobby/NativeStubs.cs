@@ -315,16 +315,15 @@ namespace OC2DIYChef
     static class DIYChefCustomisation
     {
         public static bool Enabled = true;
-        public static byte[] userDIYChefID;
+        public static int[] userDIYChefID;
         public static object localClient = new object();
-        public static void SendClientDIYChefMessage(byte id, User user) { }
     }
     static class ChefLoading
     {
         public static readonly List<ChefMeshReplacer> Cancelled = new List<ChefMeshReplacer>();
         public static void Cancel(ChefMeshReplacer replacer) { Cancelled.Add(replacer); }
     }
-    sealed class ChefGridEntry { internal uint OfficialID; internal byte CustomID; }
+    sealed class ChefGridEntry { internal uint OfficialID; internal int CustomID; }
     static class ChefGridRoster
     {
         internal static readonly List<int> Selected = new List<int>();

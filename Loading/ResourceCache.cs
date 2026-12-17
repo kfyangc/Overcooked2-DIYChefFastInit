@@ -17,12 +17,16 @@ namespace OC2DIYChef
         internal static ImportWorker Worker;
         internal readonly string Name, Path;
         internal readonly bool IsHat;
+        internal AppearanceSource Source;
+        internal Func<Func<bool>, RawResources> ReadRemote;
+        internal string PackageHash;
         internal DIYChefAvatarData Chef;
         internal HatData Hat;
         internal int References;
         internal float LastUsed;
         internal long Bytes;
         internal bool Imported;
+        internal bool OriginalFirst;
         internal readonly HashSet<ChefMeshReplacer.ChefModelType> FailedModels = new HashSet<ChefMeshReplacer.ChefModelType>();
         internal bool ImportFailed;
         internal readonly Dictionary<string, Texture2D> Textures = new Dictionary<string, Texture2D>();
@@ -53,6 +57,41 @@ namespace OC2DIYChef
             return ImportFailed || FailedModels.Contains(type);
         }
 
+        static long TextureBytes(Texture2D texture)
+        {
+            var format = texture.format;
+            int w = texture.width, h = texture.height;
+            if (format == TextureFormat.DXT1 || format == TextureFormat.DXT5)
+            {
+                int levels;
+                return AppearanceTexture.Layout(w, h, format == TextureFormat.DXT1 ? 8 : 16, out levels);
+            }
+            long size = 0;
+            int count = texture.mipmapCount;
+            for (int i = 0; i < count; i++)
+            {
+                size += (long)w * h * (format == TextureFormat.RGB24 ? 3 : 4);
+                w = Math.Max(1, w/2);
+                h = Math.Max(1, h/2);
+            }
+            return size;
+        }
+
+        static Texture2D Upload(CachedTexture cached, bool package)
+        {
+            var texture = new Texture2D(cached.Width, cached.Height, (TextureFormat)cached.Format,
+                package || cached.MipCount > 1);
+            try
+            {
+                if (cached.NativePixels != null)
+                    texture.LoadRawTextureData(cached.NativePixels.Pointer, cached.NativePixels.Length);
+                else texture.LoadRawTextureData(cached.Pixels);
+                texture.Apply(package && cached.Format == (int)TextureFormat.RGBA32, true);
+                return texture;
+            }
+            catch { Object.Destroy(texture); throw; }
+        }
+
         internal IEnumerator Prepare(ChefMeshReplacer.ChefModelType type)
         {
             int checkpoint = owned.Count;
@@ -66,6 +105,10 @@ namespace OC2DIYChef
                     while (Worker != null && !Worker.Completed) yield return null;
                     Worker = new ImportWorker(Path, IsHat, DIYChefAvatarData.AllowsPart);
                     var worker = Worker;
+                    var source = Source;
+                    if (ReadRemote != null) worker.ReadPackage = ReadRemote;
+                    else if (PackageStore.Enabled && source != null)
+                        worker.ReadPackage = cancelled => PackageStore.TryPrepared(source, cancelled);
                     worker.Start();
                     try
                     {
@@ -93,35 +136,27 @@ namespace OC2DIYChef
                             " hashReleaseMs=" + worker.HashTimings.ReleaseMs.ToString("F2") +
                             " nativePixelBytes=" + NativePixelBuffer.AllocatedBytes);
                         var raw = worker.Data;
+                        bool writeOriginal = AssetDiskCache.Enabled && !worker.OriginalFirst;
                         // Clear each byte/array buffer as it is consumed, before the next upload.
                         foreach (string key in new List<string>(raw.Textures.Keys))
                         {
                             var input = raw.Textures[key];
                             // Only one decoded texture write can retain a pixel buffer at a time.
-                            while (input.Cached == null && AssetDiskCache.Enabled && AssetDiskCache.WriterBusy)
+                            while (input.Cached == null && writeOriginal && AssetDiskCache.WriterBusy)
                                 yield return null;
                             var upload = Stopwatch.StartNew();
                             Texture2D texture;
                             if (input.Cached != null)
                             {
-                                var cached = input.Cached;
-                                texture = Own(new Texture2D(cached.Width, cached.Height,
-                                    (TextureFormat)cached.Format, cached.MipCount > 1), 0);
-                                try
-                                {
-                                    if (cached.NativePixels != null)
-                                        texture.LoadRawTextureData(cached.NativePixels.Pointer, cached.NativePixels.Length);
-                                    else texture.LoadRawTextureData(cached.Pixels);
-                                    texture.Apply(false, true);
-                                }
-                                finally { cached.Dispose(); }
+                                using (var cached = input.Cached)
+                                    texture = Own(Upload(cached, input.FromPackage), 0);
                             }
                             else
                             {
                                 texture = Own(new Texture2D(2, 2, TextureFormat.RGBA32, true), 0);
-                                if (!texture.LoadImage(input.PNG, !AssetDiskCache.Enabled))
+                                if (!texture.LoadImage(input.PNG, !writeOriginal))
                                     throw new FormatException("PNG decode: " + key);
-                                if (AssetDiskCache.Enabled)
+                                if (writeOriginal)
                                 {
                                     var cached = new CachedTexture { Width = texture.width, Height = texture.height,
                                         Format = (int)texture.format, MipCount = texture.mipmapCount,
@@ -130,11 +165,12 @@ namespace OC2DIYChef
                                     AssetDiskCache.QueueTextureWrite(input.Source, input.Fingerprint, cached);
                                 }
                             }
-                            Bytes += (long)texture.width * texture.height * 4 * 4 / 3;
+                            Bytes += TextureBytes(texture);
                             Textures.Add(key, texture);
                             raw.Textures.Remove(key);
                             DIYChefPlugin.Log("Texture " + Name + "/" + key + " source=" +
-                                (input.Cached != null ? input.Cached.Compressed ? "disk-lz4" : "disk-pixels" : "png") +
+                                (input.FromPackage ? "package" : input.Cached != null ? input.Cached.Compressed ? "disk-lz4" : "disk-pixels" : "png") +
+                                " format=" + texture.format + " size=" + texture.width + "x" + texture.height +
                                 " decodeUploadMs=" + upload.Elapsed.TotalMilliseconds.ToString("F2"));
                             yield return null;
                         }
@@ -149,6 +185,7 @@ namespace OC2DIYChef
                         }
                         foreach (var pair in raw.Materials) Materials.Add(pair.Key, pair.Value);
                         Imported = true;
+                        OriginalFirst = worker.OriginalFirst;
                     }
                     finally
                     {
@@ -163,6 +200,7 @@ namespace OC2DIYChef
                 }
                 LastUsed = Time.realtimeSinceStartup;
                 completed = true;
+                if (OriginalFirst) TextureUpgrade.Enqueue(this);
                 DIYChefPlugin.Log("Ready " + Name + "/" + type + " prepareMs=" +
                     clock.Elapsed.TotalMilliseconds.ToString("F2") + " cacheBytes=" + Bytes);
             }
@@ -185,8 +223,36 @@ namespace OC2DIYChef
             }
         }
 
+        internal void ReplaceOriginal(string key, CachedTexture cached)
+        {
+            Texture2D previous;
+            if (!Textures.TryGetValue(key, out previous) || previous == null) return;
+            var texture = Upload(cached, true);
+            try
+            {
+                foreach (var item in owned)
+                    ResourceUse.ReplaceDiffuse(item as Material, previous, texture);
+                ResourceUse.ReplaceLiveDiffuse(previous, texture);
+            }
+            catch
+            {
+                foreach (var item in owned)
+                    ResourceUse.ReplaceDiffuse(item as Material, texture, previous);
+                ResourceUse.ReplaceLiveDiffuse(texture, previous);
+                Object.Destroy(texture);
+                throw;
+            }
+            Textures[key] = texture;
+            Bytes += TextureBytes(texture) - TextureBytes(previous);
+            owned.Remove(previous);
+            owned.Add(texture);
+            Object.Destroy(previous);
+        }
+
         internal void Evict()
         {
+            OriginalFirst = false;
+            TextureUpgrade.Forget(this);
             if (Chef != null) Chef.ClearPrefabs();
             if (Hat != null && Bytes != 0) Hat.prefab = null;
             for (int i = owned.Count - 1; i >= 0; i--)

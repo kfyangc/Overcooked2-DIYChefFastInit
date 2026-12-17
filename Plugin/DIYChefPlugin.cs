@@ -1,4 +1,4 @@
-using BepInEx;
+﻿using BepInEx;
 using HarmonyLib;
 using System.Collections;
 
@@ -14,6 +14,8 @@ namespace OC2DIYChef
         public void Awake()
         {
             pluginInstance = this;
+            SteamAppearance.UploadKiBps = Config.Bind("Network", "MaxUploadKiBps", 1024,
+                "Shared appearance upload limit in KiB/s (32-8192).").Value;
             ChefLoading.Configure(Config);
             ChefGridMenu.Configure(Config);
             PlayerHats.Configure(Config);
@@ -28,6 +30,7 @@ namespace OC2DIYChef
             patcher.PatchAll(typeof(ChefGridPlayerMenu));
             patcher.PatchAll(typeof(ChefGridWorldMap));
             OnlinePatch.Patch(patcher);
+            patcher.PatchAll(typeof(SteamAppearance));
             Patch.PatchInternal(patcher);
             foreach (var patched in patcher.GetPatchedMethods())
                 Log("Patched: " + patched.FullDescription());
@@ -41,6 +44,7 @@ namespace OC2DIYChef
         void Update()
         {
             DIYChefCustomisation.UpdatePreferences();
+            SteamAppearance.Tick();
             ChefLoading.Update();
             PlayerHats.Update();
         }
@@ -63,6 +67,7 @@ namespace OC2DIYChef
             ChefGridEngagementGuard.Shutdown();
             ChefGridPortraitCache.Shutdown();
             ModelTestCompatibility.Shutdown();
+            SteamAppearance.End();
             ChefLoading.Shutdown();
             PlayerHats.Shutdown();
         }

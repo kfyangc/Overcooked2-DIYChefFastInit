@@ -11,7 +11,7 @@ namespace OC2DIYChef
         DialogDefaultInvalid,
         DialogMissingInfo,
         DialogMissingTexture,
-        DialogIdConflict,
+        DialogNameConflict,
         DialogHatInvalid,
 
         // Chef grid overlay
@@ -161,7 +161,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "Invalid default chef";
             t[(int)TextKey.DialogMissingInfo] = "Missing INFO file: {0}";
             t[(int)TextKey.DialogMissingTexture] = "Missing main texture: {0}";
-            t[(int)TextKey.DialogIdConflict] = "ID conflict: {0}, {1}";
+            t[(int)TextKey.DialogNameConflict] = "Name conflict: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Invalid hat: {0}";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";
@@ -194,7 +194,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "默认厨师不可用";
             t[(int)TextKey.DialogMissingInfo] = "缺失 INFO 文件：{0}";
             t[(int)TextKey.DialogMissingTexture] = "缺失主贴图：{0}";
-            t[(int)TextKey.DialogIdConflict] = "ID 冲突：{0}、{1}";
+            t[(int)TextKey.DialogNameConflict] = "名称冲突：{0}、{1}";
             t[(int)TextKey.DialogHatInvalid] = "帽子不可用：{0}";
 
             t[(int)TextKey.GridTitle] = "选择厨师 · {0} 位厨师";
@@ -227,7 +227,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "預設廚師不可用";
             t[(int)TextKey.DialogMissingInfo] = "缺少 INFO 檔案：{0}";
             t[(int)TextKey.DialogMissingTexture] = "缺少主貼圖：{0}";
-            t[(int)TextKey.DialogIdConflict] = "ID 衝突：{0}、{1}";
+            t[(int)TextKey.DialogNameConflict] = "名稱衝突：{0}、{1}";
             t[(int)TextKey.DialogHatInvalid] = "帽子不可用：{0}";
 
             t[(int)TextKey.GridTitle] = "選擇廚師 · {0} 位廚師";
@@ -260,7 +260,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "デフォルトシェフが無効です";
             t[(int)TextKey.DialogMissingInfo] = "INFO ファイルがありません：{0}";
             t[(int)TextKey.DialogMissingTexture] = "メインテクスチャがありません：{0}";
-            t[(int)TextKey.DialogIdConflict] = "ID が重複しています：{0}、{1}";
+            t[(int)TextKey.DialogNameConflict] = "名前が重複しています：{0}、{1}";
             t[(int)TextKey.DialogHatInvalid] = "無効な帽子：{0}";
 
             t[(int)TextKey.GridTitle] = "シェフ選択 · {0} 人";
@@ -293,7 +293,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "기본 셰프를 사용할 수 없습니다";
             t[(int)TextKey.DialogMissingInfo] = "INFO 파일 누락: {0}";
             t[(int)TextKey.DialogMissingTexture] = "기본 텍스처 누락: {0}";
-            t[(int)TextKey.DialogIdConflict] = "ID 충돌: {0}, {1}";
+            t[(int)TextKey.DialogNameConflict] = "이름 충돌: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "사용할 수 없는 모자: {0}";
 
             t[(int)TextKey.GridTitle] = "셰프 선택 · {0}명";
@@ -326,7 +326,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "Chef par défaut invalide";
             t[(int)TextKey.DialogMissingInfo] = "Fichier INFO manquant : {0}";
             t[(int)TextKey.DialogMissingTexture] = "Texture principale manquante : {0}";
-            t[(int)TextKey.DialogIdConflict] = "Conflit d'ID : {0}, {1}";
+            t[(int)TextKey.DialogNameConflict] = "Conflit de noms : {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Chapeau invalide : {0}";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";
@@ -359,7 +359,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "Chef predefinito non valido";
             t[(int)TextKey.DialogMissingInfo] = "File INFO mancante: {0}";
             t[(int)TextKey.DialogMissingTexture] = "Texture principale mancante: {0}";
-            t[(int)TextKey.DialogIdConflict] = "Conflitto ID: {0}, {1}";
+            t[(int)TextKey.DialogNameConflict] = "Conflitto di nomi: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Cappello non valido: {0}";
 
             t[(int)TextKey.GridTitle] = "CHEF · {0}";
@@ -392,7 +392,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "Ungültiger Standard-Koch";
             t[(int)TextKey.DialogMissingInfo] = "INFO-Datei fehlt: {0}";
             t[(int)TextKey.DialogMissingTexture] = "Haupttextur fehlt: {0}";
-            t[(int)TextKey.DialogIdConflict] = "ID-Konflikt: {0}, {1}";
+            t[(int)TextKey.DialogNameConflict] = "Namenskonflikt: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Ungültiger Hut: {0}";
 
             t[(int)TextKey.GridTitle] = "KÖCHE · {0}";
@@ -425,7 +425,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "Chef predeterminado no válido";
             t[(int)TextKey.DialogMissingInfo] = "Falta el archivo INFO: {0}";
             t[(int)TextKey.DialogMissingTexture] = "Falta la textura principal: {0}";
-            t[(int)TextKey.DialogIdConflict] = "Conflicto de ID: {0}, {1}";
+            t[(int)TextKey.DialogNameConflict] = "Conflicto de nombres: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Sombrero no válido: {0}";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";
@@ -458,7 +458,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "Недопустимый шеф по умолчанию";
             t[(int)TextKey.DialogMissingInfo] = "Отсутствует файл INFO: {0}";
             t[(int)TextKey.DialogMissingTexture] = "Отсутствует основная текстура: {0}";
-            t[(int)TextKey.DialogIdConflict] = "Конфликт ID: {0}, {1}";
+            t[(int)TextKey.DialogNameConflict] = "Конфликт имён: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Недопустимая шляпа: {0}";
 
             t[(int)TextKey.GridTitle] = "ШЕФЫ · {0}";
@@ -491,7 +491,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "Nieprawidłowy domyślny szef";
             t[(int)TextKey.DialogMissingInfo] = "Brak pliku INFO: {0}";
             t[(int)TextKey.DialogMissingTexture] = "Brak głównej tekstury: {0}";
-            t[(int)TextKey.DialogIdConflict] = "Konflikt ID: {0}, {1}";
+            t[(int)TextKey.DialogNameConflict] = "Konflikt nazw: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Nieprawidłowe nakrycie głowy: {0}";
 
             t[(int)TextKey.GridTitle] = "SZEFOWIE · {0}";
@@ -524,7 +524,7 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogDefaultInvalid] = "Chef padrão inválido";
             t[(int)TextKey.DialogMissingInfo] = "Arquivo INFO ausente: {0}";
             t[(int)TextKey.DialogMissingTexture] = "Textura principal ausente: {0}";
-            t[(int)TextKey.DialogIdConflict] = "Conflito de ID: {0}, {1}";
+            t[(int)TextKey.DialogNameConflict] = "Conflito de nomes: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Chapéu inválido: {0}";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";

@@ -152,6 +152,19 @@ namespace OC2DIYChef
             HatData.SetChefHat(__instance.gameObject, ref _state);
         }
 
+        static GameSession.SelectedChefData Appearance(int player, User user, GameSession.SelectedChefData native)
+        {
+            if (native == null || player < 0 || player >= DIYChefCustomisation.userDIYChefID.Length) return native;
+            int id = DIYChefCustomisation.userDIYChefID[player];
+            if (id >= 0 && id < DIYChefCustomisation.diyChefs.Count)
+                return new GameSession.SelectedChefData(DIYChefCustomisation.diyChefs[id], native.Colour);
+            int official = SteamAppearance.ConfirmedOfficial(user);
+            if (official < 0) return native;
+            var avatars = GameUtils.GetAvatarDirectoryData().Avatars;
+            return official < avatars.Length && avatars[official] != native.Character
+                ? new GameSession.SelectedChefData(avatars[official], native.Colour) : native;
+        }
+
         [HarmonyPrefix]
         [HarmonyPatch(typeof(UIPlayerMenuBehaviour), "SetupChefModel")]
         public static bool UIPlayerMenuBehaviourSetupChefModelPatch(UIPlayerMenuBehaviour __instance, bool _force)
@@ -173,15 +186,7 @@ namespace OC2DIYChef
 
             GameSession.SelectedChefData selectedChefData = user.SelectedChefData;
             int player = ClientUserSystem.m_Users.FindIndex(x => x == user);
-            if (player != -1)
-            {
-                byte diyChefID = DIYChefCustomisation.userDIYChefID[player];
-                var diyChef = DIYChefCustomisation.diyChefs.Find(x => x.id == diyChefID);
-                if (diyChef != null)
-                {
-                    selectedChefData = new GameSession.SelectedChefData(diyChef, selectedChefData.Colour);
-                }
-            }
+            selectedChefData = Appearance(player, user, selectedChefData);
 
             PlayerHats.Bind(chef.gameObject, user);
             chef.SetChefData(selectedChefData, _force);
@@ -207,12 +212,7 @@ namespace OC2DIYChef
                 {
                     User user = ClientUserSystem.m_Users._items[i];
                     GameSession.SelectedChefData selectedChefData = user.SelectedChefData;
-                    byte diyChefID = DIYChefCustomisation.userDIYChefID[i];
-                    var diyChef = DIYChefCustomisation.diyChefs.Find(x => x.id == diyChefID);
-                    if (diyChef != null)
-                    {
-                        selectedChefData = new GameSession.SelectedChefData(diyChef, selectedChefData.Colour);
-                    }
+                    selectedChefData = Appearance(i, user, selectedChefData);
                     if (selectedChefData != null)
                     {
                         PlayerHats.Bind(y.gameObject, user);
@@ -238,13 +238,18 @@ namespace OC2DIYChef
             int player = users.FindIndex(x => x.EntityID == uEntityID || x.Entity2ID == uEntityID);
             if (player < 0 || player >= DIYChefCustomisation.userDIYChefID.Length) return true;
             var entity = EntitySerialisationRegistry.GetEntry(uEntityID);
-            if (entity != null && entity.m_GameObject != null) PlayerHats.Bind(entity.m_GameObject, users._items[player]);
-            byte diyChefID = DIYChefCustomisation.userDIYChefID[player];
-            var diyChef = DIYChefCustomisation.diyChefs.Find(x => x.id == diyChefID);
-            if (diyChef != null)
+            var user = users._items[player];
+            if (entity != null && entity.m_GameObject != null)
             {
-                selectedChef = new GameSession.SelectedChefData(diyChef, selectedChef.Colour);
+                PlayerHats.Bind(entity.m_GameObject, user);
+                if (!user.IsLocal)
+                {
+                    // Native creation establishes all gameplay references before a late visual swap.
+                    LiveChefAppearance.Bind(entity.m_GameObject, user, uEntityID);
+                    return true;
+                }
             }
+            selectedChef = Appearance(player, user, selectedChef);
             return true;
         }
 

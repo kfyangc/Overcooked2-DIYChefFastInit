@@ -16,7 +16,9 @@ namespace OC2DIYChef
 {
     public class DIYChefAvatarData : ChefAvatarData
     {
-        public byte id = 255;
+        public int LocalID { get; internal set; }
+        public byte? LegacyID { get; private set; }
+        internal string DirectoryKey { get; private set; }
         internal ChefAvatarData template;
         internal ResourceCache Resources;
         Dictionary<string, Texture2D> textureDict { get { return Resources.Textures; } }
@@ -49,26 +51,28 @@ namespace OC2DIYChef
 
         public static DIYChefAvatarData Create(string name)
         {
-            var chefAvatarData = CreateInstance<DIYChefAvatarData>();
-            chefAvatarData.Init(name);
-            return chefAvatarData;
+            return Create(name, name.StartsWith("Chef_", StringComparison.Ordinal) ? name : "Chef_" + name);
         }
 
-        void Init(string name)
+        internal static DIYChefAvatarData Create(string name, string head)
         {
-            string chefName = name.StartsWith("Chef_") ? name : "Chef_" + name;
+            var chef = CreateInstance<DIYChefAvatarData>();
+            try { chef.Init(name, head); return chef; }
+            catch { Destroy(chef); throw; }
+        }
+
+        void Init(string name, string chefName)
+        {
+            DirectoryKey = name;
             this.name = chefName;
             string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
             string path = dir + "/Resources/" + name;
-            Resources = new ResourceCache(chefName, path, false);
-            Resources.Chef = this;
             template = DIYChefCustomisation.defaultTemplate;
 
             var lines = File.ReadAllLines(path + "/INFO");
+            LegacyID = ChefIdentity.LegacyID(lines);
             foreach (var line in lines)
             {
-                if (line.StartsWith("ID=") && byte.TryParse(line.Substring(3), out byte id))
-                    this.id = id;
                 if (line.StartsWith("BODY="))
                 {
                     var bodyName = line.Substring(5);
@@ -78,6 +82,8 @@ namespace OC2DIYChef
                 }
             }
 
+            Resources = new ResourceCache(chefName, path, false);
+            Resources.Chef = this;
             HeadName = chefName;
             ColourisationMode = template.ColourisationMode;
         }
