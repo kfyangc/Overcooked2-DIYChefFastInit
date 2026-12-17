@@ -13,7 +13,7 @@ Existing `Resources`, `prefer.txt`, and BepInEx configuration (`dev.gua.overcook
 
 ## Features
 
-- **On-demand loading & memory budget**: Registers `INFO`, `BODY`, selection order, hats, and resource paths after loading a save, and loads OBJ geometry and textures only when a chef or hat is actually used. Active, pending, and referenced resources stay pinned while idle entries are reclaimed according to `[Loading]` memory and chef-count budgets.
+- **On-demand loading & memory budget**: Registers `INFO`, `BODY`, selection order, hats, and resource paths after loading a save, and loads OBJ geometry and textures only when a chef or hat is actually used. Active, pending, and referenced resources stay pinned while idle entries are reclaimed automatically under built-in memory and resident-chef budgets.
 - **Appearance cache** under BepInEx/cache/DIYChefFastInit stores separate chef and hat packages. On first use, local textures appear at their original resolution while conversion runs. The model switches textures in place when ready. Packages use WebP Q95 at up to 2048 pixels on the longest edge. Smaller textures retain their size. Rendering uses DXT1 or DXT5 where supported, with a same-size RGBA32 fallback. Meshes use adaptive 16-bit quantization with a floating-point fallback. Source files stay unchanged.
 - **Parallel chef selection grid & live previews**: Supports 1–4 local players side by side in independent horizontal panels (4 rows; 15 / 7 / 4 / 3 columns for 1 / 2 / 3 / 4 players), each with a 512×512 live animated transparent preview (fixed body heading −21.64°, horizontal head aligned to body), player-colored borders, and independent confirmation. Unselected thumbnails stay at full brightness, and locked official chefs remain visible in place as unselectable `LOCKED` slots without loading portraits.
 - **Per-player hats & multiplayer synchronization**: Each local player can choose a different hat on the same chef via their chop/interact key or panel controls; choices persist in `[PlayerHats]` without modifying `prefer.txt`. In multiplayer (with compatible protocol and resource formats), peers sync both slot overrides and `prefer.txt` resolutions for their active chef and online fallback official chef.
@@ -91,16 +91,14 @@ Close the game and restore your backed-up DLL (or remove `DIYChefFastInit.dll`).
 
 ## Configuration
 
-Settings live in `BepInEx/config/dev.gua.overcooked.diychef.cfg`.
+Settings live in `BepInEx/config/dev.gua.overcooked.diychef.cfg`. Public options support 12-language localization in **OC2ModSettings** and **BepInEx ConfigurationManager (F1)**.
 
 | Section / Option | Default | Description |
 | --- | --- | --- |
-| `[Loading] CacheBudgetMiB` | `64` (x86) / `128` (x64) | Estimated in-memory resource budget in MiB. Active and pending instances stay pinned and may exceed it temporarily. |
-| `[Loading] MaxCachedChefs` | `3` (x86) / `6` (x64) | Target number of resident chefs in memory. Active and pending chefs remain pinned. |
-| `[Loading] DiskCacheEnabled` | `true` | Cache parsed OBJ meshes, decoded textures, and 128×128 chef thumbnails under `BepInEx/cache/DIYChefFastInit/`. |
-| `[Loading] Diagnostics` | `false` | Log frame P95/max times, Windows process memory, cache stats, and first camera-render latency. |
-| `[ChefSelection] GridEnabled` | `true` | Enable the parallel horizontal chef grid (and arcade lobby grid entry). Set to `false` to restore the original carousel. |
-| `[PlayerHats] Player<N>Split<S>` | `@default` | Saved hat override per local input slot (`@default` follows `prefer.txt`, `None` removes the hat, or any built-in/DIY hat name). Managed automatically by the UI. |
+| `[ChefSelection] GridEnabled` | `true` | Enable the parallel horizontal chef grid (and arcade lobby / world map grid entry). Set to `false` to restore the original carousel. |
+| `[Network] MaxUploadKiBps` | `1024` (`32–8192`) | Shared appearance upload limit in KiB/s across all multiplayer uploads. Takes effect on the next room session. |
+| `[Loading] Diagnostics` | `false` | (Hidden from settings UI; edit `.cfg` directly) Log frame P95/max times, Windows process memory, cache stats, and first camera-render latency. |
+| `[PlayerHats] Player<N>Split<S>` | `@default` | (Hidden from settings UI; managed automatically) Saved hat override per local input slot (`@default` follows `prefer.txt`, `None` removes the hat, or any built-in/DIY hat name). |
 
 ## Known Limits & Troubleshooting
 

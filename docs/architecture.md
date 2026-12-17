@@ -9,9 +9,9 @@
 ### 启动与补丁注册顺序（`DIYChefPlugin`）
 
 - 插件 GUID 为 `dev.gua.overcooked.diychef`（与上游 `OC2DIYChef` 及 Harmony ID 保持一致，配置文件沿用 `BepInEx/config/dev.gua.overcooked.diychef.cfg`）。
-- `Awake()` 依次绑定 `ChefLoading`、`ChefGridMenu`、`PlayerHats` 配置，注册全部 Harmony 补丁（`Patch`、`FrontendChefCustomisationPatch`、`ChefGridPatches`、`FrontendCancelTrace`、`ChefGridFrontendUpdate`、`ChefGridLobbyPatches`、`ChefGridPlayerMenu`、`ChefGridWorldMap`、`OnlinePatch`、`Patch.PatchInternal`）。
-- `Start()` 在 BepInEx Chainloader 创建完全部插件后初始化 `ModelTestCompatibility`。
-- `OnDestroy()` 逆序安全释放大厅会话、网格菜单、主题贴图、输入屏蔽器、头像缓存、ModelTest 桥接、加载器与帽子事务。
+- `Awake()` 通过 `ConfigSettings` 绑定公开配置项（`[ChefSelection] GridEnabled`、`[Network] MaxUploadKiBps`），并以 `Browsable = false` 隐藏内部/诊断键（`[Loading] Diagnostics`、`[PlayerHats] Player<N>Split<S>`），随后尝试零依赖反射连接 `OC2ModSettings` 并注册全部 Harmony 补丁（`Patch`、`FrontendChefCustomisationPatch`、`ChefGridPatches`、`FrontendCancelTrace`、`ChefGridFrontendUpdate`、`ChefGridLobbyPatches`、`ChefGridPlayerMenu`、`ChefGridWorldMap`、`OnlinePatch`、`SteamAppearance`、`Patch.PatchInternal`）。
+- `Start()` 在 BepInEx Chainloader 创建完全部插件后再次尝试连接 `OC2ModSettings`、同步当前语言并初始化 `ModelTestCompatibility`；`Update()` 监测语言切换刷新配置元数据。
+- `OnDestroy()` 逆序安全释放大厅会话、网格菜单、主题贴图、输入屏蔽器、头像缓存、ModelTest 桥接、加载器、帽子事务与 `OC2ModSettings` 租约。
 
 ### 轻量登记、默认厨师与联机替代（`DIYChefCustomisation` / `ChefDefaults`）
 
@@ -38,7 +38,7 @@
 - `Update()` 每次只推进一个活跃 `ResourceCache.Prepare()` 协程（玩家预览请求优先于独立 `requestedHats`），主线程每帧工作预算约 **3 ms**（后台 `ImportWorker` 尚未结束时立即 `yield`）。单次原生 Unity 调用（如 `Texture2D.Apply`）无法被预算抢占。
 - 注册后预热默认 DIY 厨师的 `FrontEnd` 模型，关卡内绑定后预热该厨师的 `UI` 模型。预热在玩家请求和独立帽子之后调度，共用原有预算。关卡厨师引用归零后取消未完成的 UI 预热。
 - **同步路径（`EnsureImmediate`）** 覆盖关卡、非网格首次显示、UI 模型和 `UIPlayerMenuBehaviour` 菜单。：由 `ChefMeshReplacer.SetChefData` 前缀触发，复用同资源同型号的进行中任务，取消冲突任务，通过 `Thread.Sleep(1)` 同步等待所需厨师与帽子就绪，单独记录 `<modelType> synchronous compatibility waitMs=...`。加载失败时回退至 `chef.template`。
-- **LRU 预算回收（`Trim`）**：当估算缓存字节超过 `[Loading] CacheBudgetMiB` 或常驻厨师数超过 `MaxCachedChefs` 时，按 `LastUsed` 回收闲置条目；`Bytes == 0`、`References != 0`、`resource == active` 或仍在等待队列（`Wants`）中的资源绝不回收。
+- **LRU 预算回收（`Trim`）**：当估算缓存字节超过内置内存预算（x86 `64 MiB` / x64 `128 MiB`）或常驻厨师数超过内置上限（x86 `3` / x64 `6`）时，按 `LastUsed` 回收闲置条目；`Bytes == 0`、`References != 0`、`resource == active` 或仍在等待队列（`Wants`）中的资源绝不回收。
 - **会话级失败锁存**：单次导入失败（`ImportFailed` / `FailedModels`）在当前游戏会话内保持锁存，不自动重试。
 
 ### 资源所有权、蒙皮绑定与材质隔离（`ResourceCache` / `MeshBinding` / `ResourceUse`）

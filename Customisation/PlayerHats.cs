@@ -34,12 +34,13 @@ namespace OC2DIYChef
     {
         internal const string Inherit = "@default";
         static ConfigFile config;
+        static object configTag;
         static bool applying;
         static readonly Dictionary<string, ConfigEntry<string>> preferences = new Dictionary<string, ConfigEntry<string>>();
         static readonly Dictionary<string, PeerHats> remote = new Dictionary<string, PeerHats>();
         static readonly List<PlayerHatOwner> owners = new List<PlayerHatOwner>();
 
-        internal static void Configure(ConfigFile file) { config = file; }
+        internal static void Configure(ConfigFile file, object hiddenTag = null) { config = file; configTag = hiddenTag; }
         static string Key(User.MachineID machine, EngagementSlot slot, User.SplitStatus split)
         { return machine + ":" + (int)slot + ":" + (int)split; }
         internal static string Key(User user) { return Key(user.Machine, user.Engagement, user.Split); }
@@ -48,8 +49,12 @@ namespace OC2DIYChef
             string key = "Player" + (int)user.Engagement + "Split" + (int)user.Split;
             ConfigEntry<string> entry;
             if (!preferences.TryGetValue(key, out entry))
-                preferences[key] = entry = config.Bind("PlayerHats", key, Inherit,
-                    "Hat for this local input slot: @default uses prefer.txt; None removes the hat.");
+            {
+                const string description = "Hat for this local input slot: @default uses prefer.txt; None removes the hat.";
+                preferences[key] = entry = configTag != null
+                    ? config.Bind("PlayerHats", key, Inherit, new ConfigDescription(description, null, configTag))
+                    : config.Bind("PlayerHats", key, Inherit, description);
+            }
             return entry;
         }
 
@@ -247,6 +252,6 @@ namespace OC2DIYChef
             }
         }
 
-        internal static void Shutdown() { owners.Clear(); remote.Clear(); preferences.Clear(); config = null; applying = false; }
+        internal static void Shutdown() { owners.Clear(); remote.Clear(); preferences.Clear(); config = null; configTag = null; applying = false; }
     }
 }

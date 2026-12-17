@@ -91,10 +91,18 @@ namespace OC2DIYChef
         internal bool IsOpen { get { return open; } }
         internal static bool Enabled { get { return configured != null && configured.Value; } }
 
-        internal static void Configure(ConfigFile config)
+        internal static void Configure(ConfigFile config, ConfigSettings settings)
         {
-            configured = config.Bind("ChefSelection", "GridEnabled", true,
-                "Show independent horizontal player panels with scrolling chef grids. Disable to use the original carousel.");
+            configured = settings.Bind(
+                config,
+                "ChefSelection",
+                "GridEnabled",
+                true,
+                null,
+                TextKey.ConfigGroupChefSelection,
+                TextKey.ConfigGridEnabledName,
+                TextKey.ConfigGridEnabledDesc,
+                20);
         }
 
         internal static void Show(FrontendChefMenu menu)

@@ -38,6 +38,15 @@ namespace OC2DIYChef
         // Arcade lobby player name menu
         LobbyChangeChef,
 
+        // Configuration UI (OC2ModSettings / ConfigurationManager)
+        ConfigModName,
+        ConfigGroupChefSelection,
+        ConfigGroupNetwork,
+        ConfigGridEnabledName,
+        ConfigGridEnabledDesc,
+        ConfigMaxUploadKiBpsName,
+        ConfigMaxUploadKiBpsDesc,
+
         Count
     }
 
@@ -185,6 +194,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "READY";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGE CHEF";
+
+            t[(int)TextKey.ConfigModName] = "DIYChef FastInit";
+            t[(int)TextKey.ConfigGroupChefSelection] = "Chef Selection";
+            t[(int)TextKey.ConfigGroupNetwork] = "Network";
+            t[(int)TextKey.ConfigGridEnabledName] = "Chef Grid";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "Show independent horizontal player panels with scrolling chef grids. Disable to use the original carousel.";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Max Upload Speed (KiB/s)";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Shared appearance upload limit in KiB/s (32-8192). Takes effect on the next room session.";
             return t;
         }
 
@@ -218,6 +235,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "确认";
 
             t[(int)TextKey.LobbyChangeChef] = "切换厨师";
+
+            t[(int)TextKey.ConfigModName] = "厨房暖暖 快速载入";
+            t[(int)TextKey.ConfigGroupChefSelection] = "选择厨师";
+            t[(int)TextKey.ConfigGroupNetwork] = "联机网络";
+            t[(int)TextKey.ConfigGridEnabledName] = "厨师网格选人";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "启用多人横排独立滚动厨师网格（含街机大厅与世界地图入口）。关闭后恢复原版轮播选择。";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大上传速度（KiB/s）";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "联机共享自定义外观时的总上传限速（32–8192 KiB/s），所有上传共用此上限。下次进入房间时生效。";
             return t;
         }
 
@@ -251,6 +276,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "確認";
 
             t[(int)TextKey.LobbyChangeChef] = "切換廚師";
+
+            t[(int)TextKey.ConfigModName] = "廚房暖暖 快速載入";
+            t[(int)TextKey.ConfigGroupChefSelection] = "選擇廚師";
+            t[(int)TextKey.ConfigGroupNetwork] = "連線網路";
+            t[(int)TextKey.ConfigGridEnabledName] = "廚師網格選角";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "啟用多人橫排獨立捲動廚師網格（含街機大廳與世界地圖入口）。關閉後恢復原版輪播選擇。";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大上傳速度（KiB/s）";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "連線分享自訂外觀時的總上傳限速（32–8192 KiB/s），所有上傳共用此上限。下次進入房間時生效。";
             return t;
         }
 
@@ -284,6 +317,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "決定";
 
             t[(int)TextKey.LobbyChangeChef] = "シェフ変更";
+
+            t[(int)TextKey.ConfigModName] = "DIYChef FastInit";
+            t[(int)TextKey.ConfigGroupChefSelection] = "シェフ選択";
+            t[(int)TextKey.ConfigGroupNetwork] = "ネットワーク";
+            t[(int)TextKey.ConfigGridEnabledName] = "シェフグリッド";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "プレイヤーごとの横並びグリッド選択画面を表示します。オフにすると元のカルーセル選択に戻ります。";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大アップロード速度 (KiB/s)";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "マルチプレイで外見を共有する際の合計アップロード上限（32～8192 KiB/s）。次回の部屋参加時から反映されます。";
             return t;
         }
 
@@ -317,6 +358,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "확인";
 
             t[(int)TextKey.LobbyChangeChef] = "셰프 변경";
+
+            t[(int)TextKey.ConfigModName] = "DIYChef FastInit";
+            t[(int)TextKey.ConfigGroupChefSelection] = "셰프 선택";
+            t[(int)TextKey.ConfigGroupNetwork] = "네트워크";
+            t[(int)TextKey.ConfigGridEnabledName] = "셰프 그리드";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "플레이어별 가로 스크롤 셰프 그리드 패널을 표시합니다. 끄면 기본 회전식 선택 화면으로 돌아갑니다.";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "최대 업로드 속도 (KiB/s)";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "멀티플레이 외모 공유 시 전체 업로드 속도 제한(32~8192 KiB/s)입니다. 다음 방 세션부터 적용됩니다.";
             return t;
         }
 
@@ -350,6 +399,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "PRÊT";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGER CHEF";
+
+            t[(int)TextKey.ConfigModName] = "DIYChef FastInit";
+            t[(int)TextKey.ConfigGroupChefSelection] = "Sélection du chef";
+            t[(int)TextKey.ConfigGroupNetwork] = "Réseau";
+            t[(int)TextKey.ConfigGridEnabledName] = "Grille des chefs";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "Affiche des panneaux horizontaux indépendants avec grille déroulante des chefs. Désactivez pour utiliser le carrousel d'origine.";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Vitesse d'envoi max. (Kio/s)";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite globale d'envoi pour le partage d'apparences en Kio/s (32–8192). Prend effet à la prochaine session de salon.";
             return t;
         }
 
@@ -383,6 +440,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "PRONTO";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIA CHEF";
+
+            t[(int)TextKey.ConfigModName] = "DIYChef FastInit";
+            t[(int)TextKey.ConfigGroupChefSelection] = "Selezione chef";
+            t[(int)TextKey.ConfigGroupNetwork] = "Rete";
+            t[(int)TextKey.ConfigGridEnabledName] = "Griglia chef";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "Mostra pannelli orizzontali indipendenti con griglia scorrevole degli chef. Disattiva per usare il carosello originale.";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocità massima invio (KiB/s)";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite complessivo di invio per la condivisione degli aspetti in KiB/s (32–8192). Ha effetto dalla prossima stanza.";
             return t;
         }
 
@@ -416,6 +481,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "BEREIT";
 
             t[(int)TextKey.LobbyChangeChef] = "KOCH WECHSELN";
+
+            t[(int)TextKey.ConfigModName] = "DIYChef FastInit";
+            t[(int)TextKey.ConfigGroupChefSelection] = "Kochauswahl";
+            t[(int)TextKey.ConfigGroupNetwork] = "Netzwerk";
+            t[(int)TextKey.ConfigGridEnabledName] = "Koch-Raster";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "Zeigt unabhängige horizontale Spielerfelder mit scrollbarem Koch-Raster. Deaktivieren für das ursprüngliche Karussell.";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Max. Upload-Rate (KiB/s)";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Gemeinsames Upload-Limit für geteilte Looks in KiB/s (32–8192). Wird ab der nächsten Raum-Sitzung wirksam.";
             return t;
         }
 
@@ -449,6 +522,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "LISTO";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIAR CHEF";
+
+            t[(int)TextKey.ConfigModName] = "DIYChef FastInit";
+            t[(int)TextKey.ConfigGroupChefSelection] = "Selección de chef";
+            t[(int)TextKey.ConfigGroupNetwork] = "Red";
+            t[(int)TextKey.ConfigGridEnabledName] = "Cuadrícula de chefs";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "Muestra paneles horizontales independientes con cuadrícula desplazable de chefs. Desactívalo para usar el carrusel original.";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocidad máx. de subida (KiB/s)";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Límite compartido de subida de aspectos en KiB/s (32–8192). Se aplica en la siguiente sesión de sala.";
             return t;
         }
 
@@ -482,6 +563,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "ГОТОВ";
 
             t[(int)TextKey.LobbyChangeChef] = "СМЕНИТЬ ШЕФА";
+
+            t[(int)TextKey.ConfigModName] = "DIYChef FastInit";
+            t[(int)TextKey.ConfigGroupChefSelection] = "Выбор шефа";
+            t[(int)TextKey.ConfigGroupNetwork] = "Сеть";
+            t[(int)TextKey.ConfigGridEnabledName] = "Сетка шефов";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "Показывает отдельные горизонтальные панели игроков с прокручиваемой сеткой шефов. Отключите, чтобы вернуть исходную карусель.";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Макс. скорость отдачи (КиБ/с)";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Общий лимит отдачи при обмене обликами в КиБ/с (32–8192). Вступает в силу со следующей игровой комнаты.";
             return t;
         }
 
@@ -515,6 +604,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "GOTOWY";
 
             t[(int)TextKey.LobbyChangeChef] = "ZMIEŃ SZEFA";
+
+            t[(int)TextKey.ConfigModName] = "DIYChef FastInit";
+            t[(int)TextKey.ConfigGroupChefSelection] = "Wybór szefa";
+            t[(int)TextKey.ConfigGroupNetwork] = "Sieć";
+            t[(int)TextKey.ConfigGridEnabledName] = "Siatka szefów";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "Wyświetla niezależne poziome panele graczy z przewijaną siatką szefów. Wyłącz, aby wrócić do oryginalnej karuzeli.";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Maks. prędkość wysyłania (KiB/s)";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Łączny limit wysyłania udostępnianych wyglądów w KiB/s (32–8192). Zaczyna działać od kolejnej sesji pokoju.";
             return t;
         }
 
@@ -548,6 +645,14 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptReady] = "PRONTO";
 
             t[(int)TextKey.LobbyChangeChef] = "TROCAR CHEF";
+
+            t[(int)TextKey.ConfigModName] = "DIYChef FastInit";
+            t[(int)TextKey.ConfigGroupChefSelection] = "Seleção de chef";
+            t[(int)TextKey.ConfigGroupNetwork] = "Rede";
+            t[(int)TextKey.ConfigGridEnabledName] = "Grade de chefs";
+            t[(int)TextKey.ConfigGridEnabledDesc] = "Exibe painéis horizontais independentes com grade rolável de chefs. Desative para usar o carrossel original.";
+            t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocidade máx. de envio (KiB/s)";
+            t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite compartilhado de envio de visuais em KiB/s (32–8192). Passa a valer na próxima sessão de sala.";
             return t;
         }
     }

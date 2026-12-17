@@ -1,24 +1,36 @@
 ﻿using BepInEx;
+using BepInEx.Configuration;
 using HarmonyLib;
 using System.Collections;
 
 namespace OC2DIYChef
 {
-    [BepInPlugin("dev.gua.overcooked.diychef", "DIYChef 厨房暖暖 快速载入 / DIYChef 厨房暖暖 启动速度优化 / DIYChef FastInit", PluginVersion.Value)]
+    [BepInPlugin(ConfigSettings.PluginGuid, "DIYChef 厨房暖暖 快速载入 / DIYChef 厨房暖暖 启动速度优化 / DIYChef FastInit", PluginVersion.Value)]
     [BepInProcess("Overcooked2.exe")]
     public class DIYChefPlugin : BaseUnityPlugin
     {
         static DIYChefPlugin pluginInstance;
         static Harmony patcher;
+        ConfigSettings configSettings;
 
         public void Awake()
         {
             pluginInstance = this;
-            SteamAppearance.UploadKiBps = Config.Bind("Network", "MaxUploadKiBps", 1024,
-                "Shared appearance upload limit in KiB/s (32-8192).").Value;
+            configSettings = new ConfigSettings(Warn);
+            SteamAppearance.UploadKiBpsEntry = configSettings.Bind(
+                Config,
+                "Network",
+                "MaxUploadKiBps",
+                1024,
+                new AcceptableValueRange<int>(32, 8192),
+                TextKey.ConfigGroupNetwork,
+                TextKey.ConfigMaxUploadKiBpsName,
+                TextKey.ConfigMaxUploadKiBpsDesc,
+                10);
             ChefLoading.Configure(Config);
-            ChefGridMenu.Configure(Config);
-            PlayerHats.Configure(Config);
+            ChefGridMenu.Configure(Config, configSettings);
+            PlayerHats.Configure(Config, ConfigSettings.HiddenTag);
+            configSettings.TryConnectModSettings();
             Log("Version " + PluginVersion.Value + "; " + typeof(DIYChefPlugin).Assembly.Location);
             patcher = new Harmony("dev.gua.overcooked.diychef");
             patcher.PatchAll(typeof(Patch));
@@ -38,11 +50,17 @@ namespace OC2DIYChef
 
         void Start()
         {
+            if (configSettings != null)
+            {
+                configSettings.TryConnectModSettings();
+                configSettings.SyncLanguage();
+            }
             ModelTestCompatibility.Initialize();
         }
 
         void Update()
         {
+            if (configSettings != null) configSettings.SyncIfLanguageChanged();
             DIYChefCustomisation.UpdatePreferences();
             SteamAppearance.Tick();
             ChefLoading.Update();
@@ -70,6 +88,11 @@ namespace OC2DIYChef
             SteamAppearance.End();
             ChefLoading.Shutdown();
             PlayerHats.Shutdown();
+            if (configSettings != null)
+            {
+                configSettings.Dispose();
+                configSettings = null;
+            }
         }
 
         public static void Log(string msg) { pluginInstance.Logger.LogInfo(msg); }

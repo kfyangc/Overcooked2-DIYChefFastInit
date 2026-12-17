@@ -2,7 +2,75 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
+using BepInEx;
+using BepInEx.Bootstrap;
+using BepInEx.Configuration;
 using OC2DIYChef;
+
+namespace BepInEx
+{
+    public sealed class PluginInfo
+    {
+        public object Instance { get; set; }
+    }
+}
+
+namespace BepInEx.Bootstrap
+{
+    public static class Chainloader
+    {
+        public static readonly Dictionary<string, PluginInfo> PluginInfos = new Dictionary<string, PluginInfo>();
+    }
+}
+
+namespace BepInEx.Configuration
+{
+    public class AcceptableValueBase { }
+    public sealed class AcceptableValueRange<T> : AcceptableValueBase where T : IComparable
+    {
+        public T MinValue { get; private set; }
+        public T MaxValue { get; private set; }
+        public AcceptableValueRange(T minValue, T maxValue) { MinValue = minValue; MaxValue = maxValue; }
+    }
+    public sealed class ConfigDescription
+    {
+        public string Description { get; private set; }
+        public AcceptableValueBase AcceptableValues { get; private set; }
+        public object[] Tags { get; private set; }
+        public ConfigDescription(string description, AcceptableValueBase acceptableValues = null, params object[] tags)
+        {
+            Description = description;
+            AcceptableValues = acceptableValues;
+            Tags = tags;
+        }
+    }
+    public sealed class ConfigEntry<T>
+    {
+        public string Section { get; set; }
+        public string Key { get; set; }
+        public T Value { get; set; }
+        public ConfigDescription Description { get; set; }
+    }
+    public sealed class ConfigFile
+    {
+        readonly Dictionary<string, object> values = new Dictionary<string, object>();
+        public ConfigEntry<T> Bind<T>(string section, string key, T defaultValue, ConfigDescription configDescription)
+        {
+            string id = section + "/" + key;
+            if (!values.ContainsKey(id))
+            {
+                values[id] = new ConfigEntry<T>
+                {
+                    Section = section,
+                    Key = key,
+                    Value = defaultValue,
+                    Description = configDescription
+                };
+            }
+            return (ConfigEntry<T>)values[id];
+        }
+    }
+}
 
 public enum SupportedLanguages
 {
@@ -43,6 +111,7 @@ internal static class I18nRegression
         VerifyTraditionalChineseDistinct();
         VerifyLanguageResolutionAndFallback();
         VerifyFontCandidates();
+        VerifyConfigSettings();
         Console.WriteLine("I18nRegression PASSED (" + assertions + " assertions)");
         return 0;
     }
@@ -181,5 +250,126 @@ internal static class I18nRegression
             "Japanese includes Meiryo");
         Assert(Array.IndexOf(I18n.GetUiOsFontCandidates(SupportedLanguages.Korean), "Malgun Gothic") >= 0,
             "Korean includes Malgun Gothic");
+    }
+
+    private sealed class FakeLease : IDisposable
+    {
+        public bool Disposed;
+        public void Dispose() { Disposed = true; }
+    }
+
+    private sealed class FakeModSettingsProvider
+    {
+        public int ApiVersion = 1;
+        public string Status = "ready";
+        public string LastOwnerGuid;
+        public IDictionary<string, IDictionary<string, string>> LastTranslations;
+        public FakeLease LastLease;
+
+        public int GetApiVersionV1() { return ApiVersion; }
+        public string GetStatusV1() { return Status; }
+        public IDisposable RegisterTranslationsV1(string ownerGuid, IDictionary<string, IDictionary<string, string>> translations)
+        {
+            LastOwnerGuid = ownerGuid;
+            LastTranslations = translations;
+            LastLease = new FakeLease();
+            return LastLease;
+        }
+    }
+
+    private static void VerifyConfigSettings()
+    {
+        Assert(ConfigSettings.HiddenTag != null && ConfigSettings.HiddenTag.Browsable == false,
+            "HiddenTag must hide internal config keys with Browsable = false");
+
+        var config = new ConfigFile();
+        var warnings = new List<string>();
+        var settings = new ConfigSettings(msg => warnings.Add(msg));
+
+        var gridEntry = settings.Bind(
+            config,
+            "ChefSelection",
+            "GridEnabled",
+            true,
+            null,
+            TextKey.ConfigGroupChefSelection,
+            TextKey.ConfigGridEnabledName,
+            TextKey.ConfigGridEnabledDesc,
+            20);
+        var uploadEntry = settings.Bind(
+            config,
+            "Network",
+            "MaxUploadKiBps",
+            1024,
+            new AcceptableValueRange<int>(32, 8192),
+            TextKey.ConfigGroupNetwork,
+            TextKey.ConfigMaxUploadKiBpsName,
+            TextKey.ConfigMaxUploadKiBpsDesc,
+            10);
+
+        Assert(gridEntry.Description.Description == I18n.Get(SupportedLanguages.English, TextKey.ConfigGridEnabledDesc),
+            "GridEnabled .cfg description must stay English");
+        Assert(uploadEntry.Description.Description == I18n.Get(SupportedLanguages.English, TextKey.ConfigMaxUploadKiBpsDesc),
+            "MaxUploadKiBps .cfg description must stay English");
+        Assert(uploadEntry.Description.AcceptableValues is AcceptableValueRange<int>,
+            "MaxUploadKiBps must expose AcceptableValueRange<int>");
+
+        var gridAttrs = gridEntry.Description.Tags[0] as ConfigurationManagerAttributes;
+        var uploadAttrs = uploadEntry.Description.Tags[0] as ConfigurationManagerAttributes;
+        Assert(gridAttrs != null && uploadAttrs != null, "Public entries must attach ConfigurationManagerAttributes");
+        Assert(gridAttrs.Order == 20 && uploadAttrs.Order == 10, "Order should follow descending priority");
+
+        // Without OC2ModSettings: Category is localized for ConfigurationManager.
+        Chainloader.PluginInfos.Clear();
+        I18n.LanguageOverride = SupportedLanguages.Chinese;
+        Assert(!settings.TryConnectModSettings(), "TryConnectModSettings returns false when OC2ModSettings is absent");
+        Assert(gridAttrs.Category == I18n.Get(SupportedLanguages.Chinese, TextKey.ConfigGroupChefSelection),
+            "Without OC2ModSettings, Category should localize to active language");
+        Assert(gridAttrs.DispName == I18n.Get(SupportedLanguages.Chinese, TextKey.ConfigGridEnabledName),
+            "DispName should localize to active language");
+
+        // With OC2ModSettings: Category must stay raw English Section to prevent key drift.
+        var provider = new FakeModSettingsProvider();
+        Chainloader.PluginInfos[ConfigSettings.ModSettingsGuid] = new PluginInfo { Instance = provider };
+        Assert(settings.TryConnectModSettings(), "TryConnectModSettings connects to ready v1 provider");
+        Assert(provider.LastOwnerGuid == ConfigSettings.PluginGuid, "Owner GUID matches plugin GUID");
+        Assert(gridAttrs.Category == "ChefSelection" && uploadAttrs.Category == "Network",
+            "With OC2ModSettings connected, Category must stay raw English Section");
+
+        I18n.LanguageOverride = SupportedLanguages.Japanese;
+        settings.SyncIfLanguageChanged();
+        Assert(gridAttrs.Category == "ChefSelection" && uploadAttrs.Category == "Network",
+            "Language switch with OC2ModSettings must not drift Category away from raw Section");
+        Assert(gridAttrs.DispName == I18n.Get(SupportedLanguages.Japanese, TextKey.ConfigGridEnabledName),
+            "DispName updates on live language change");
+
+        string[] expectedLocales = { "en", "fr", "it", "de", "es", "ru", "pt-BR", "pl", "zh-CN", "ja", "ko", "zh-TW" };
+        Assert(provider.LastTranslations.Count == expectedLocales.Length, "Exports all 12 standard locales");
+        foreach (string locale in expectedLocales)
+        {
+            Assert(provider.LastTranslations.ContainsKey(locale), "Missing locale " + locale);
+            var table = provider.LastTranslations[locale];
+            string[] requiredKeys =
+            {
+                "mod",
+                "group/ChefSelection",
+                "group/Network",
+                "config/ChefSelection/GridEnabled",
+                "config/ChefSelection/GridEnabled/description",
+                "config/Network/MaxUploadKiBps",
+                "config/Network/MaxUploadKiBps/description"
+            };
+            foreach (string key in requiredKeys)
+            {
+                Assert(table.ContainsKey(key) && !string.IsNullOrEmpty(table[key]) && table[key].Trim().Length > 0,
+                    "Missing or blank translation " + locale + "." + key);
+            }
+        }
+
+        settings.Dispose();
+        Assert(provider.LastLease != null && provider.LastLease.Disposed, "Dispose must release OC2ModSettings lease");
+        Assert(warnings.Count == 0, "Expected no warnings during healthy ConfigSettings lifecycle");
+        Chainloader.PluginInfos.Clear();
+        I18n.LanguageOverride = null;
     }
 }

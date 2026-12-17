@@ -4,14 +4,31 @@ using System.Reflection;
 
 namespace BepInEx.Configuration
 {
-    public sealed class ConfigEntry<T> { public T Value; }
+    public class AcceptableValueBase { }
+    public sealed class ConfigDescription
+    {
+        public string Description;
+        public AcceptableValueBase AcceptableValues;
+        public object[] Tags;
+        public ConfigDescription(string description, AcceptableValueBase acceptableValues = null, params object[] tags)
+        {
+            Description = description;
+            AcceptableValues = acceptableValues;
+            Tags = tags;
+        }
+    }
+    public sealed class ConfigEntry<T> { public T Value; public ConfigDescription Description; }
     public sealed class ConfigFile
     {
         readonly Dictionary<string, object> values = new Dictionary<string, object>();
         public ConfigEntry<T> Bind<T>(string section, string key, T value, string description)
         {
+            return Bind(section, key, value, new ConfigDescription(description));
+        }
+        public ConfigEntry<T> Bind<T>(string section, string key, T value, ConfigDescription description)
+        {
             string identity = section + "/" + key;
-            if (!values.ContainsKey(identity)) values[identity] = new ConfigEntry<T> { Value = value };
+            if (!values.ContainsKey(identity)) values[identity] = new ConfigEntry<T> { Value = value, Description = description };
             return (ConfigEntry<T>)values[identity];
         }
     }

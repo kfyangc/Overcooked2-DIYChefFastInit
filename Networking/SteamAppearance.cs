@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BepInEx.Configuration;
 using HarmonyLib;
 using Steamworks;
 using Team17.Online;
@@ -15,7 +16,13 @@ namespace OC2DIYChef
         static CSteamID lobby;
         static AppearancePublisher publisher;
         static RoomPackages packages;
-        internal static int UploadKiBps = 1024;
+        static int uploadKiBpsFallback = 1024;
+        internal static ConfigEntry<int> UploadKiBpsEntry { get; set; }
+        internal static int UploadKiBps
+        {
+            get { return UploadKiBpsEntry != null ? UploadKiBpsEntry.Value : uploadKiBpsFallback; }
+            set { uploadKiBpsFallback = value; }
+        }
         static ulong session;
         static double next, pausedUntil;
         static bool present;

@@ -13,7 +13,7 @@
 
 ## 核心功能
 
-- **按需加载与内存预算**：读档后仅登记 `INFO`、`BODY`、排序、帽子与资源路径，实际使用厨师或帽子时才解析 OBJ 与贴图。正在显示、排队中及被引用的资源自动固定，闲置资源按 `[Loading]` 预算与数量上限回收。
+- **按需加载与内存预算**：读档后仅登记 `INFO`、`BODY`、排序、帽子与资源路径，实际使用厨师或帽子时才解析 OBJ 与贴图。正在显示、排队中及被引用的资源自动固定，闲置资源按内置内存预算与常驻上限自动回收。
 - **外观缓存**保存在 BepInEx/cache/DIYChefFastInit。厨师和帽子分别打包。首次本地加载先显示原图，后台转换好后自动切换贴图。标准包使用最长边 2048 的 WebP Q95，小图不放大。本机优先使用 DXT1 或 DXT5，不支持时保留相同尺寸的 RGBA32。网格按部件尝试 16 位量化，异常部件保留浮点。原始资源不回写。
 - **多人并行厨师网格与实时预览**：最多 4 位本地玩家同屏横排独立操作（4 行滚动网格；1 / 2 / 3 / 4 人分别显示 15 / 7 / 4 / 3 列），每位玩家拥有独立 512×512 透明背景实时动画预览（主体朝向固定 −21.64°，头部水平朝向跟随身体）、围巾色高亮边框与独立确认按钮。未选中头像保持原亮度；`prefer.txt` 中未解锁的官方厨师保留网格占位并显示“未解锁”，不加载头像且不可选择。
 - **每玩家独立换帽与联机同步**：同一厨师可按本地玩家分别佩戴不同帽子（按切菜/交互键或面板按钮切换），选择保存在 `[PlayerHats]` 中且不改写 `prefer.txt`。联机时（双方协议和资源格式兼容）会同步玩家的帽子覆盖以及当前厨师与联机替代官方厨师的 `prefer.txt` 解析结果。
@@ -91,16 +91,14 @@
 
 ## 配置说明
 
-配置文件位于 `BepInEx/config/dev.gua.overcooked.diychef.cfg`。
+配置文件位于 `BepInEx/config/dev.gua.overcooked.diychef.cfg`，公开配置项支持 **OC2ModSettings** 与 **BepInEx ConfigurationManager (F1)** 的 12 语种显示。
 
 | 节 / 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
-| `[Loading] CacheBudgetMiB` | `64`（x86）/ `128`（x64） | 插件估算内存资源预算（MiB）。正在显示或排队的实例会被固定，可能短暂超出该值。 |
-| `[Loading] MaxCachedChefs` | `3`（x86）/ `6`（x64） | 内存常驻厨师数量目标，活跃与排队厨师不会被回收。 |
-| `[Loading] DiskCacheEnabled` | `true` | 是否在 `BepInEx/cache/DIYChefFastInit/` 缓存已解析网格、纹理与 128×128 厨师小图。 |
-| `[Loading] Diagnostics` | `false` | 开启后记录帧耗时 P95/最大值、Windows 进程内存、缓存统计与首个相机渲染延迟。 |
-| `[ChefSelection] GridEnabled` | `true` | 开关横排并行厨师网格（同时控制街机大厅入口）；设为 `false` 恢复原版轮播选择。 |
-| `[PlayerHats] Player<N>Split<S>` | `@default` | 各本地输入槽位保存的帽子选择（`@default` 遵循 `prefer.txt`，`None` 不戴帽，或任意内置/额外帽子名），由界面自动维护。 |
+| `[ChefSelection] GridEnabled` | `true` | 开关横排并行厨师网格（同时控制街机大厅与世界地图入口）；设为 `false` 恢复原版轮播选择。 |
+| `[Network] MaxUploadKiBps` | `1024`（`32–8192`） | 联机共享外观时的总上传限速（KiB/s），所有上传共用此上限，下次进入房间时生效。 |
+| `[Loading] Diagnostics` | `false` | （设置面板中隐藏，需直接编辑 `.cfg`）开启后记录帧耗时 P95/最大值、Windows 进程内存、缓存统计与首个相机渲染延迟。 |
+| `[PlayerHats] Player<N>Split<S>` | `@default` | （设置面板中隐藏，由界面自动维护）各本地输入槽位保存的帽子选择（`@default` 遵循 `prefer.txt`，`None` 不戴帽，或任意内置/额外帽子名）。 |
 
 ## 已知边界与排障
 

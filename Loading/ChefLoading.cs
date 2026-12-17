@@ -43,7 +43,8 @@ namespace OC2DIYChef
         static readonly HashSet<HatData> requestedHats = new HashSet<HatData>();
         internal static void RequestHat(HatData hat) { requestedHats.Add(hat); }
         static readonly FieldInfo modelType = AccessTools.Field(typeof(ChefMeshReplacer), "m_modelType");
-        static ConfigEntry<int> budget, count;
+        static readonly int CacheBudgetMiB = IntPtr.Size == 4 ? 64 : 128;
+        static readonly int MaxCachedChefs = IntPtr.Size == 4 ? 3 : 6;
         static ConfigEntry<bool> diagnostics;
         static IEnumerator work;
         static ResourceCache active;
@@ -56,14 +57,9 @@ namespace OC2DIYChef
 
         internal static void Configure(ConfigFile config)
         {
-            budget = config.Bind("Loading", "CacheBudgetMiB", IntPtr.Size == 4 ? 64 : 128,
-                "Estimated plugin resource budget in MiB; active instances may exceed it.");
-            count = config.Bind("Loading", "MaxCachedChefs", IntPtr.Size == 4 ? 3 : 6,
-                "Target number of resident chefs. Active and pending chefs remain pinned.");
             diagnostics = config.Bind("Loading", "Diagnostics", false,
-                "Log frame P95/max, process memory and first camera-render latency.");
-            AssetDiskCache.Enabled = config.Bind("Loading", "DiskCacheEnabled", true,
-                "Cache parsed OBJ geometry, decoded textures and chef portraits on disk; changed source files rebuild automatically.").Value;
+                new ConfigDescription("Log frame P95/max, process memory and first camera-render latency.", null, ConfigSettings.HiddenTag));
+            AssetDiskCache.Enabled = true;
             AssetDiskCache.Root = Path.Combine(Paths.CachePath, "DIYChefFastInit");
             AssetDiskCache.Log = DIYChefPlugin.Log;
             try
@@ -343,8 +339,8 @@ namespace OC2DIYChef
         {
             long total = ResourceCache.All.Sum(x => x.Bytes);
             int chefs = ResourceCache.All.Count(x => !x.IsHat && x.Bytes != 0);
-            long target = Math.Max(1, budget.Value) * 1024L * 1024L;
-            int limit = Math.Max(1, count.Value);
+            long target = Math.Max(1, CacheBudgetMiB) * 1024L * 1024L;
+            int limit = Math.Max(1, MaxCachedChefs);
             if (total <= target && chefs <= limit) return;
             foreach (var resource in ResourceCache.All.Where(x => x.Bytes != 0).OrderBy(x => x.LastUsed))
             {
@@ -375,7 +371,7 @@ namespace OC2DIYChef
                             AssetDiskCache.PendingWriteBytes + ChefGridPortraitCache.PendingWriteBytes) +
                         " nativePixelBytes=" + NativePixelBuffer.AllocatedBytes +
                         " pinned=" + ResourceCache.All.Count(x => x.References > 0) +
-                        " budgetBlockedByPins=" + (ResourceCache.All.Sum(x => x.Bytes) > Math.Max(1, budget.Value) * 1024L * 1024L) +
+                        " budgetBlockedByPins=" + (ResourceCache.All.Sum(x => x.Bytes) > Math.Max(1, CacheBudgetMiB) * 1024L * 1024L) +
                         " pending=" + pending.Count + " active=" + (active == null ? "-" : active.Name));
             }
             catch (Exception ex) { DIYChefPlugin.Log("Memory sample unavailable: " + ex.Message); }
