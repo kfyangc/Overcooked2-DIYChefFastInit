@@ -95,9 +95,9 @@ namespace OC2DIYChef
                 }
                 else
                 {
-                    Columns = 8;
+                    Columns = 9;
                     Rows = 5;
-                    Side = 138f;
+                    Side = 124f;
                     Gap = 14f;
                 }
 
@@ -145,9 +145,9 @@ namespace OC2DIYChef
             }
             else
             {
-                const float cardGap = 14f;
-                const float multiLeft = 76f;
-                const float multiRight = 1844f;
+                const float cardGap = 12f;
+                const float multiLeft = 68f;
+                const float multiRight = 1852f;
                 const float multiTop = 146f;
                 const float multiBottom = 922f;
                 float totalWidth = multiRight - multiLeft;
@@ -163,26 +163,11 @@ namespace OC2DIYChef
                 Height = CardHeight;
 
                 Rows = 3;
-                if (count == 2)
-                {
-                    Columns = 5;
-                    Side = 138f;
-                    Gap = 10f;
-                }
-                else if (count == 3)
-                {
-                    Columns = 3;
-                    Side = 138f;
-                    Gap = 10f;
-                }
-                else
-                {
-                    Columns = 3;
-                    Side = 122f;
-                    Gap = 8f;
-                }
+                Side = 124f;
+                Gap = count == 2 ? 10f : 8f;
+                Columns = count == 2 ? 6 : count == 3 ? 4 : 3;
 
-                float scrollGap = count == 4 ? 8f : 10f;
+                float scrollGap = count == 2 ? 10f : 8f;
                 float totalGridBlock = GridWidth + scrollGap + ScrollWidth;
                 GridLeft = CardLeft + (CardWidth - totalGridBlock) * 0.5f;
                 GridTop = CardTop + HeaderHeight + 12f;
@@ -205,7 +190,7 @@ namespace OC2DIYChef
                 float confirmHeight = 48f;
                 float rightStackHeight = NameHeight + 6f + MetaHeight + 10f + HatHeight + 6f + HintHeight + 12f + confirmHeight;
 
-                PreviewWidth = count == 2 ? 232f : count == 3 ? 224f : 192f;
+                PreviewWidth = count == 2 ? 260f : count == 3 ? 236f : 196f;
                 PreviewHeight = Math.Min(detailZoneHeight, Math.Max(PreviewWidth, rightStackHeight));
                 PreviewSize = Math.Min(PreviewWidth, PreviewHeight);
 

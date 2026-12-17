@@ -58,21 +58,22 @@ static class ChefGridParallelRegression
 
     static void LayoutAndScrolling()
     {
-        // Verify single-player density presets (Comfortable 8x5 and Compact 9x6).
-        VerifySinglePlayer(ChefGridDensity.Comfortable, 8, 5);
+        // Verify single-player density presets (Comfortable 9x5 and Compact 9x6).
+        VerifySinglePlayer(ChefGridDensity.Comfortable, 9, 5);
         VerifySinglePlayer(ChefGridDensity.Compact, 9, 6);
 
-        // Verify 2, 3, and 4 parallel player panels (3 rows with large portraits).
+        // Verify 2, 3, and 4 parallel player panels share the same 124px portrait cell size as 1P Comfortable.
+        float uniformSide = new ChefGridPanelLayout(0, 1, ChefGridDensity.Comfortable).Side;
         for (int participants = 2; participants <= 4; participants++)
         {
             ChefGridPanelLayout previous = null;
-            int expectedColumns = new[] { 0, 5, 3, 3 }[participants - 1];
+            int expectedColumns = new[] { 0, 6, 4, 3 }[participants - 1];
             for (int player = 0; player < participants; player++)
             {
                 var panel = new ChefGridPanelLayout(player, participants);
                 Check(!panel.SinglePlayer && panel.Rows == 3 && panel.Columns == expectedColumns &&
-                    panel.Side >= 120f && panel.VisibleCount == panel.Columns * panel.Rows,
-                    "Multiplayer panels keep three-row grids with large readable thumbnails");
+                    Math.Abs(panel.Side - uniformSide) < 0.001f && panel.VisibleCount == panel.Columns * panel.Rows,
+                    "Multiplayer panels keep three-row grids with the same 124px portrait cell size as 1P Comfortable");
                 VerifyPanelContracts(panel, player, previous);
                 previous = panel;
             }

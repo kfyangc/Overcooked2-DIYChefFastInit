@@ -75,7 +75,7 @@
 ### 网格画布与并发选人（`ChefGridMenu` / `ChefGridPanelLayout` / `ChefGridRoster` / `ChefGridReadySet`）
 
 - 主菜单入口直接将 1920×1080 面板挂入 `ScreenSpaceCanvas` 的 `Friends` 之前（与 `Overcooked2-LevelBrowser` 一致），由原版左下角 `Legend` 横条与返回箭头自然叠放于上层，并通过拦截 `FrontendRootMenu.DoNavigateOnUICancel` 触发网格取消；世界地图/街机大厅入口仍挂载于独立顶层 1920×1080 `ScreenSpaceOverlay` 画布（`sortingOrder = 2000`），并优先克隆 `PauseMenuCanvas/Legend` 复用原版底部横条。所有圆角渐变面板、阴影、圆角头像裁剪与锁头/对勾/箭头图标由程序化 `ChefGridGraphic : MaskableGraphic` 直接绘制，无需每格模板遮罩。
-- 1P 采用“左卡墙（可配 `Comfortable` 8×5 或 `Compact` 9×6）+ 右独立浮雕详情卡”双栏布局；2–4 位本地玩家在主画板内并排等宽浮雕玩家卡（3 行，列数为 **5 / 3 / 3 列**，单格尺寸 `138 / 138 / 122 px`，确认键缩进右侧文字列下方，释放左侧全高给更大的动态实时预览舞台）。玩家顶栏与选中卡采用由 `SelectedChefData.Colour.MaskColour × 4` 派生的三阶立体渐变（含自动高对比文字色），未选中头像保持原亮度。
+- 1P 采用“左卡墙（可配 `Comfortable` 9×5 或 `Compact` 9×6）+ 右独立浮雕详情卡”双栏布局；2–4 位本地玩家在主画板内并排等宽浮雕玩家卡（3 行，列数为 **6 / 4 / 3 列**，与 1P 宽松模式统一为 `124×124 px` 单格尺寸，确认键缩进右侧文字列下方，释放左侧全高给更大的动态实时预览舞台）。玩家顶栏与选中卡采用由 `SelectedChefData.Colour.MaskColour × 4` 派生的三阶立体渐变（含自动高对比文字色），未选中头像保持原亮度。
 - 各本地玩家并行移动、换帽与独立确认（再按确认可重新编辑自己）；全部确认后统一提交退出。**仅 P1** 触发取消，取消通过按稳定输入身份 `(engagement, split)` 记录的 `ChefSelectionSnapshot` 与 `PlayerHatTransaction` 还原全部参与者的初始官方厨师、DIY ID 与帽子。
 - 鼠标悬停选格（不自动滚动）、单击直接确认；静止鼠标不抢占手柄光标。
 - **未解锁官方厨师**：`ChefGridRoster.Build` 在 `Enabled` 时保留 `prefer.txt` 中未解锁官方厨师条目（`Locked = true`），网格原位渲染 `未解锁` / `LOCKED` 占位，不发起头像加载，禁止鼠标悬停/点击，并由 `ChefGridNavigation.MoveSelectable` 在方向键与翻页时跳过。
