@@ -9,7 +9,7 @@ namespace OC2DIYChef
     // an old PNG or an author's preview is migrated after its first decode.
     internal static class ChefGridPortraitCache
     {
-        static readonly TextureCacheWriteQueue writer = new TextureCacheWriteQueue(8 * 1024 * 1024);
+        static readonly TextureCacheWriteQueue writer = new TextureCacheWriteQueue(16 * 1024 * 1024);
         internal static bool WriterBusy { get { return writer.Busy; } }
         internal static long PendingWriteBytes { get { return writer.PendingBytes; } }
 
@@ -65,7 +65,7 @@ namespace OC2DIYChef
                     Object.Destroy(texture);
                     return null;
                 }
-                if (size == 128 && (texture.width != size || texture.height != size))
+                if (size < 512 && (texture.width != size || texture.height != size))
                 {
                     var original = texture;
                     texture = null;

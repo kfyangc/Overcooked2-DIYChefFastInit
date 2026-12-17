@@ -75,7 +75,7 @@
 ### 网格画布与并发选人（`ChefGridMenu` / `ChefGridPanelLayout` / `ChefGridRoster` / `ChefGridReadySet`）
 
 - 挂载于独立顶层 1920×1080 `ScreenSpaceOverlay` 画布（`sortingOrder = 2000`），避免继承父菜单缩放破坏 `CanvasScaler`；所有圆角渐变面板、阴影、圆角头像裁剪与锁头/对勾/箭头图标由程序化 `ChefGridGraphic : MaskableGraphic` 直接绘制，无需每格模板遮罩。
-- 1P 采用“左卡墙（可配 `Comfortable` 8×5 或 `Compact` 9×6）+ 右独立白色浮雕详情卡”双栏布局；2–4 位本地玩家在主画板内并排等宽白色浮雕玩家卡（4 行，列数为 **7 / 5 / 4 列**）。玩家顶栏与选中卡采用由 `SelectedChefData.Colour.MaskColour × 4` 派生的三阶立体渐变（含自动高对比文字色），未选中头像保持原亮度。
+- 1P 采用“左卡墙（可配 `Comfortable` 8×5 或 `Compact` 9×6）+ 右独立白色浮雕详情卡”双栏布局；2–4 位本地玩家在主画板内并排等宽白色浮雕玩家卡（4 行，列数为 **6 / 4 / 3 列**，单格统一放大至 `112 px`）；底部左下角优先克隆复用原版 `Legend` 横条（找不到时自动回退自绘返回按钮）。玩家顶栏与选中卡采用由 `SelectedChefData.Colour.MaskColour × 4` 派生的三阶立体渐变（含自动高对比文字色），未选中头像保持原亮度。
 - 各本地玩家并行移动、换帽与独立确认（再按确认可重新编辑自己）；全部确认后统一提交退出。**仅 P1** 触发取消，取消通过按稳定输入身份 `(engagement, split)` 记录的 `ChefSelectionSnapshot` 与 `PlayerHatTransaction` 还原全部参与者的初始官方厨师、DIY ID 与帽子。
 - 鼠标悬停选格（不自动滚动）、单击直接确认；静止鼠标不抢占手柄光标。
 - **未解锁官方厨师**：`ChefGridRoster.Build` 在 `Enabled` 时保留 `prefer.txt` 中未解锁官方厨师条目（`Locked = true`），网格原位渲染 `未解锁` / `LOCKED` 占位，不发起头像加载，禁止鼠标悬停/点击，并由 `ChefGridNavigation.MoveSelectable` 在方向键与翻页时跳过。
@@ -89,9 +89,9 @@
   - `ChefGridHeading` 在原版动画更新后将 `Jnt_Body` 水平朝向锁定为 `−21.6362°`，再修正 `Head` 水平朝向与身体对齐，同时保留点头/歪头/眨眼动作。
   - `ChefGridAlphaMask` 通过 `CommandBuffer`（`CameraEvent.AfterEverything`，`UI/Default` 仅写 `_ColorMask = Alpha`）为可见厨师渲染器补写透明通道（排除隐藏节点与粒子），解决原版 UI 厨师 Shader 只写 RGB 的问题。
 - **静态缩略图（`ChefGridPortraits` / `ChefGridPortraitCache`）**：
-  - 统一使用中性 `No_Team` 服装与厨师在 `prefer.txt` 中的默认帽，跨玩家与场景共享 128×128 缓存；离屏影棚采用单位缩放（1×），恢复中性预制体姿势并按骨骼权重剔除 `Eyes2_Blinks` 面片，结合脸部/眼睛/下巴标尺与烘焙顶点取景，经黑+白双底渲染由 `ChefGridTransparency.Combine` 数学还原透明通道，采样模式为 `Clamp` + `Bilinear`。
-  - 磁盘缓存键格式为 `"portrait-v11-default-hat|<headName>|<hat>|<yaw>|<colour>|<Assembly-CSharp.dll Size/Ticks>|<resourceFiles>"`（注意：程序集戳取自游戏 `Assembly-CSharp.dll`，修改插件构图时需手动递增 `portrait-vN` 版本前缀）。
-  - 生产查找顺序为 `.texture` → 同键旧 `.png`（通过上限 **8 MiB**、礼让模型写的 `TextureCacheWriteQueue` 异步迁移为 `.texture` 并入 LZ4HC 队列）→ 离屏渲染生成（直接读取 `GetRawTextureData`，不在主线程 `EncodeToPNG`）。当前生产代码 `ChefGridPortraits.TryLoad` 固定传入 `supplied = null`，**不加载作者 `preview.png`**。
+  - 统一使用中性 `No_Team` 服装与厨师在 `prefer.txt` 中的默认帽，跨玩家与场景共享 256×256 高清缓存；离屏影棚采用单位缩放（1×），恢复中性预制体姿势并按骨骼主导权重剔除 `Eyes2_Blinks` 面片，结合脸部/眼睛/下巴标尺与烘焙顶点取景，经黑+白双底渲染由 `ChefGridTransparency.Combine` 数学还原透明通道，采样模式为 `Clamp` + `Bilinear`。
+  - 磁盘缓存键格式为 `"portrait-v12-256-default-hat|<headName>|<hat>|<yaw>|<colour>|<Assembly-CSharp.dll Size/Ticks>|<resourceFiles>"`（注意：程序集戳取自游戏 `Assembly-CSharp.dll`，修改插件构图时需手动递增 `portrait-vN` 版本前缀）。
+  - 生产查找顺序为 `.texture` → 同键旧 `.png`（通过上限 **16 MiB**、礼让模型写的 `TextureCacheWriteQueue` 异步迁移为 `.texture` 并入 LZ4HC 队列）→ 离屏渲染生成（直接读取 `GetRawTextureData`，不在主线程 `EncodeToPNG`）。当前生产代码 `ChefGridPortraits.TryLoad` 固定传入 `supplied = null`，**不加载作者 `preview.png`**。
   - 预热批量读取预算 `6 ms/帧`，内存 LRU 上限 `Max(96, wanted.Count)`。
 
 ---

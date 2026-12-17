@@ -66,13 +66,13 @@ static class ChefGridParallelRegression
         for (int participants = 2; participants <= 4; participants++)
         {
             ChefGridPanelLayout previous = null;
-            int expectedColumns = new[] { 0, 7, 5, 4 }[participants - 1];
+            int expectedColumns = new[] { 0, 6, 4, 3 }[participants - 1];
             for (int player = 0; player < participants; player++)
             {
                 var panel = new ChefGridPanelLayout(player, participants);
                 Check(!panel.SinglePlayer && panel.Rows == 4 && panel.Columns == expectedColumns &&
-                    panel.VisibleCount == panel.Columns * panel.Rows,
-                    "Multiplayer panels keep four-row grids with readable column counts");
+                    panel.Side >= 110f && panel.VisibleCount == panel.Columns * panel.Rows,
+                    "Multiplayer panels keep four-row grids with large readable thumbnails");
                 VerifyPanelContracts(panel, player, previous);
                 previous = panel;
             }
@@ -139,7 +139,7 @@ static class ChefGridParallelRegression
         if (player == 0)
         {
             var back = ChefGridPanelLayout.Back;
-            Check(back.X >= ChefGridPanelLayout.BoardLeft &&
+            Check(back.X >= 0f &&
                 back.Y > ChefGridPanelLayout.BoardTop + ChefGridPanelLayout.BoardHeight &&
                 back.Y + back.Height <= ChefGridPanelLayout.CanvasHeight - 20f &&
                 back.Contains(back.X + back.Width * 0.5f, back.Y + back.Height * 0.5f) &&

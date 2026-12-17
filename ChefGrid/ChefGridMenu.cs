@@ -75,6 +75,11 @@ namespace OC2DIYChef
         RectTransform frame;
         Font bodyFont, displayFont;
         ChefGridGraphic statusPillDepth, statusPillFace;
+        GameObject nativeLegendRoot;
+        T17Text nativeLegendText;
+        EmbeddedDeviceIconTextLookup nativeLegendIcons;
+        int nativeLegendIndexA = -1, nativeLegendIndexB = -1;
+        string lastNativeLegendText;
         ChefGridGraphic backDepth, backFace, backKeyCap;
         Image backIcon;
         Text heading, statusPillText, backLabel, backKey;
@@ -649,12 +654,118 @@ namespace OC2DIYChef
                 BuildPlayerPanel(cursor, loadingArtwork);
             }
 
-            // Footer Back button (LevelBrowser elevated pill button).
-            var backRect = ChefGridPanelLayout.Back;
-            backDepth = Box(frame, "BackDepth", backRect.X, backRect.Y + 5f, backRect.Width, backRect.Height, 22f, ChefGridTheme.ButtonDepth);
-            backFace = Box(frame, "BackFace", backRect.X, backRect.Y, backRect.Width, backRect.Height, 22f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
-            BuildActionLabel(backFace.transform, backRect.Width, backRect.Height, 24, out backLabel, out backIcon, out backKeyCap, out backKey);
-            backLabel.text = I18n.Get(TextKey.GridBack);
+            // Reuse the game's native bottom-left Legend bar; fall back to our styled Back pill if unavailable.
+            if (!TryBuildNativeLegend())
+            {
+                backDepth = Box(frame, "BackDepth", 48f, 979f, 232f, 58f, 22f, ChefGridTheme.ButtonDepth);
+                backFace = Box(frame, "BackFace", 48f, 974f, 232f, 58f, 22f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+                BuildActionLabel(backFace.transform, 232f, 58f, 24, out backLabel, out backIcon, out backKeyCap, out backKey);
+                backLabel.text = I18n.Get(TextKey.GridBack);
+            }
+        }
+
+        static GameObject FindNativeLegendRoot(BaseMenuBehaviour menu)
+        {
+            var flow = T17FrontendFlow.Instance;
+            if (flow != null && flow.m_Rootmenu != null && flow.m_Rootmenu.m_t17LegendText != null)
+            {
+                GameObject root = AscendLegendRoot(flow.m_Rootmenu.m_t17LegendText.transform);
+                if (root != null) return root;
+            }
+            if (menu != null)
+            {
+                foreach (var text in menu.GetComponentsInChildren<T17Text>(true))
+                {
+                    if (text == null || text.name != "Text" || text.GetComponent<EmbeddedDeviceIconTextLookup>() == null) continue;
+                    GameObject root = AscendLegendRoot(text.transform);
+                    if (root != null) return root;
+                }
+            }
+            GameObject fallback = null;
+            foreach (var text in Resources.FindObjectsOfTypeAll<T17Text>())
+            {
+                if (text == null || text.name != "Text" || text.GetComponent<EmbeddedDeviceIconTextLookup>() == null) continue;
+                GameObject root = AscendLegendRoot(text.transform);
+                if (root == null || root.name == "DIYChefNativeLegend") continue;
+                if (root.activeInHierarchy) return root;
+                if (fallback == null) fallback = root;
+            }
+            return fallback;
+        }
+
+        static GameObject AscendLegendRoot(Transform current)
+        {
+            for (int depth = 0; depth < 3 && current != null; depth++)
+            {
+                if (string.Equals(current.name, "Legend", StringComparison.Ordinal)) return current.gameObject;
+                current = current.parent;
+            }
+            return null;
+        }
+
+        bool TryBuildNativeLegend()
+        {
+            try
+            {
+                GameObject source = FindNativeLegendRoot(owner);
+                if (source == null) return false;
+                nativeLegendRoot = Instantiate(source, frame, false);
+                nativeLegendRoot.name = "DIYChefNativeLegend";
+                nativeLegendRoot.SetActive(true);
+
+                var rect = (RectTransform)nativeLegendRoot.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(978f, 62f);
+                rect.anchoredPosition = new Vector2(489f, -1005f);
+                rect.localScale = Vector3.one;
+
+                foreach (var raycaster in nativeLegendRoot.GetComponentsInChildren<GraphicRaycaster>(true))
+                    raycaster.enabled = false;
+                foreach (var selectable in nativeLegendRoot.GetComponentsInChildren<Selectable>(true))
+                    selectable.enabled = false;
+                foreach (var group in nativeLegendRoot.GetComponentsInChildren<CanvasGroup>(true))
+                {
+                    group.alpha = 1f;
+                    group.interactable = false;
+                    group.blocksRaycasts = false;
+                }
+                foreach (var graphic in nativeLegendRoot.GetComponentsInChildren<Graphic>(true))
+                    graphic.raycastTarget = false;
+
+                nativeLegendText = null;
+                foreach (var text in nativeLegendRoot.GetComponentsInChildren<T17Text>(true))
+                {
+                    if (text != null && text.GetComponent<EmbeddedDeviceIconTextLookup>() != null)
+                    {
+                        nativeLegendText = text;
+                        break;
+                    }
+                }
+                if (nativeLegendText == null)
+                {
+                    Object.Destroy(nativeLegendRoot);
+                    nativeLegendRoot = null;
+                    return false;
+                }
+
+                nativeLegendIcons = nativeLegendText.GetComponent<EmbeddedDeviceIconTextLookup>();
+                var buttonsField = AccessTools.Field(typeof(EmbeddedDeviceIconTextLookup), "m_buttons");
+                var buttons = buttonsField == null ? null : buttonsField.GetValue(nativeLegendIcons) as ControlPadInput.Button[];
+                nativeLegendIndexA = buttons == null ? -1 : Array.IndexOf(buttons, ControlPadInput.Button.A);
+                nativeLegendIndexB = buttons == null ? -1 : Array.IndexOf(buttons, ControlPadInput.Button.B);
+                lastNativeLegendText = null;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                if (nativeLegendRoot != null) Object.Destroy(nativeLegendRoot);
+                nativeLegendRoot = null;
+                nativeLegendText = null;
+                nativeLegendIcons = null;
+                DIYChefPlugin.Warn("Native legend clone unavailable; using fallback back button: " + ex.Message);
+                return false;
+            }
         }
 
         void BuildPlayerPanel(Cursor cursor, Sprite loadingArtwork)
@@ -963,12 +1074,40 @@ namespace OC2DIYChef
                 ShowPrompt(ui.Icon, ui.ConfirmKeyCap, ui.Key, ui.Prompts.Accept);
             }
 
-            // Back button hover styling
-            backFace.Fill(hoverBack ? ChefGridTheme.HoverTop : ChefGridTheme.ButtonTop,
-                hoverBack ? ChefGridTheme.HoverBottom : ChefGridTheme.ButtonBottom);
-            backDepth.Fill(hoverBack ? ChefGridTheme.HoverDepth : ChefGridTheme.ButtonDepth);
-            backPrompts.Refresh(backInput, null, backButton);
-            ShowPrompt(backIcon, backKeyCap, backKey, backPrompts.Back);
+            // Footer native legend bar or fallback Back button
+            if (nativeLegendText != null)
+            {
+                string desired;
+                if (nativeLegendIndexA >= 0 && nativeLegendIndexB >= 0)
+                {
+                    desired = "<quad material=" + nativeLegendIndexA + " size=35 /> " + I18n.Get(TextKey.GridAcceptReady) +
+                        "    <quad material=" + nativeLegendIndexB + " size=35 /> " + I18n.Get(TextKey.GridBack);
+                }
+                else if (nativeLegendIndexB >= 0)
+                {
+                    desired = "<quad material=" + nativeLegendIndexB + " size=35 /> " + I18n.Get(TextKey.GridBack);
+                }
+                else
+                {
+                    desired = I18n.Get(TextKey.GridBack);
+                }
+                if (lastNativeLegendText != desired || nativeLegendText.text != desired)
+                {
+                    lastNativeLegendText = desired;
+                    nativeLegendText.m_bNeedsLocalization = false;
+                    nativeLegendText.text = desired;
+                    nativeLegendText.CheckMarkup();
+                    if (nativeLegendIcons != null) nativeLegendIcons.RefreshImage();
+                }
+            }
+            else if (backFace != null && backDepth != null)
+            {
+                backFace.Fill(hoverBack ? ChefGridTheme.HoverTop : ChefGridTheme.ButtonTop,
+                    hoverBack ? ChefGridTheme.HoverBottom : ChefGridTheme.ButtonBottom);
+                backDepth.Fill(hoverBack ? ChefGridTheme.HoverDepth : ChefGridTheme.ButtonDepth);
+                backPrompts.Refresh(backInput, null, backButton);
+                ShowPrompt(backIcon, backKeyCap, backKey, backPrompts.Back);
+            }
         }
 
         static Color PlayerColour(Cursor cursor)
@@ -1002,6 +1141,11 @@ namespace OC2DIYChef
             if (canvasObject != null) { canvasObject.SetActive(false); Object.Destroy(canvasObject); canvasObject = null; }
             heading = null;
             statusPillText = null;
+            nativeLegendRoot = null;
+            nativeLegendText = null;
+            nativeLegendIcons = null;
+            nativeLegendIndexA = nativeLegendIndexB = -1;
+            lastNativeLegendText = null;
             backLabel = null;
             backKey = null;
             backIcon = null;
