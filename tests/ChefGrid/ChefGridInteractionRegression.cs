@@ -28,11 +28,15 @@ static class ChefGridInteractionRegression
         second.Poll(-1, false, false, 5, true);
         Check(second.Poll(-1, true, false, 6, true).Accept, "The next fresh press confirms the second player");
         Check(!second.Poll(-1, true, false, 7, true).Accept, "Confirmation does not repeat while held");
-        Check(second.Poll(-1, false, true, 8, true).Cancel, "Cancellation also uses a fresh mapped press");
-        Check(!second.Poll(-1, false, true, 9, true).Cancel, "Held cancellation cannot repeat");
+        Check(!second.Poll(-1, false, true, 8, true).Cancel, "Cancellation arms on press and waits for release like native menus");
+        Check(!second.Poll(-1, false, true, 9, true).Cancel, "Held cancellation cannot trigger or repeat");
+        Check(second.Poll(-1, false, false, 9.5f, true).Cancel, "Releasing a fresh cancel press triggers cancellation");
+        Check(!second.Poll(-1, false, false, 9.6f, true).Cancel, "Idle frames after cancel release do not repeat");
         second.Poll(-1, false, false, 10, false);
-        Check(!second.Poll(-1, true, false, 11, false).Accept &&
-            !second.Poll(-1, true, false, 12, true).Accept, "A press during a dialog is consumed without confirming after it closes");
+        Check(!second.Poll(-1, true, true, 11, false).Accept &&
+            !second.Poll(-1, true, true, 12, true).Accept &&
+            !second.Poll(-1, false, false, 12.5f, true).Cancel,
+            "A press during a dialog is consumed without confirming or cancelling on release after it closes");
 
         var movement = new ChefGridControls();
         movement.Poll(-1, false, false, -1, true);
@@ -82,6 +86,8 @@ static class ChefGridInteractionRegression
         bound.Bind(0, 0);
         var held = bound.Poll(-1, true, true, 1.01f, true);
         Check(!held.Accept && !held.Cancel, "Equivalent replacements preserve held confirm and cancel edges");
+        Check(bound.Poll(-1, false, false, 1.02f, true).Cancel,
+            "Releasing an armed cancel after an equivalent input replacement still cancels");
         foreach (var replacement in new[] { new[] { 1, 0 }, new[] { 1, 1 } })
         {
             bound.Bind(replacement[0], replacement[1]);
@@ -90,21 +96,25 @@ static class ChefGridInteractionRegression
             Check(initial.Direction == -1 && !initial.Accept && !initial.Cancel &&
                 continuing.Direction == -1 && !continuing.Accept && !continuing.Cancel,
                 "Held direction, confirm and cancel are suppressed on a real binding change");
-            bound.Poll(-1, false, false, 3, true);
+            Check(!bound.Poll(-1, false, false, 3, true).Cancel,
+                "Releasing a cancel key that was already held across a real binding change cannot cancel");
             var fresh = bound.Poll(3, true, true, 3.1f, true);
-            Check(fresh.Direction == 3 && fresh.Accept && fresh.Cancel,
-                "Releasing and pressing arms the replacement device normally");
+            Check(fresh.Direction == 3 && fresh.Accept && !fresh.Cancel,
+                "Releasing and pressing arms direction, confirm, and cancel on the replacement device");
+            Check(bound.Poll(-1, false, false, 3.2f, true).Cancel,
+                "Releasing the fresh press cancels on the replacement device");
         }
         // Returning from a menu and immediately reopening it starts a new input
         // lifetime, even when the native device and side are unchanged.
         var reopened = new ChefGridControls();
         reopened.Bind(1, 1);
         Check(!reopened.Poll(-1, false, true, 4, true).Cancel &&
-            !reopened.Poll(-1, false, true, 5, true).Cancel,
-            "A new menu session consumes the held closing key without caller-owned observation state");
-        reopened.Poll(-1, false, false, 6, true);
-        Check(reopened.Poll(-1, false, true, 7, true).Cancel,
-            "A fresh Esc/B press works after reopening on the same input binding");
+            !reopened.Poll(-1, false, true, 5, true).Cancel &&
+            !reopened.Poll(-1, false, false, 6, true).Cancel,
+            "A new menu session consumes a pre-held closing key through its release without caller-owned state");
+        Check(!reopened.Poll(-1, false, true, 7, true).Cancel &&
+            reopened.Poll(-1, false, false, 7.5f, true).Cancel,
+            "A fresh Esc/B press and release works after reopening on the same input binding");
         var hats = new ChefGridControls();
         hats.Bind(0, 0);
         Check(!hats.Poll(-1, false, false, 0, true, true).CycleHat &&

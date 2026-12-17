@@ -98,7 +98,7 @@
 
 ## 5. 输入保护、街机大厅与世界地图入口
 
-- **输入沿与设备提示（`ChefGridControls` / `ChefGridButtonPrompts`）**：独立处理初次按住吞沿、按下沿与方向长按重复（0.35 s 首次延迟 / 0.10 s 重复），同 `(pad, side)` 重绑定保持按住状态。分屏键盘上下轴读 `MovementY`（±0.75），确认/取消直读 InControl `KeyBindingSource`；`Esc` 统一作键盘返回，释放左 Ctrl 供换帽键使用。手柄与分屏键盘提示跟随真实键位映射，**非分屏键盘确认/返回固定显示 `Enter` / `Esc`**（换帽键仍跟随真实映射）。
+- **输入沿与设备提示（`ChefGridControls` / `ChefGridButtonPrompts`）**：独立处理初次按住吞沿、确认/换帽按下沿、返回松开沿（对齐原版菜单与 LevelBrowser 手感）与方向长按重复（0.35 s 首次延迟 / 0.10 s 重复），同 `(pad, side)` 重绑定保持按住状态。分屏键盘上下轴读 `MovementY`（±0.75），确认/取消直读 InControl `KeyBindingSource`；`Esc` 统一作键盘返回，释放左 Ctrl 供换帽键使用。手柄与分屏键盘提示跟随真实键位映射，**非分屏键盘确认/返回固定显示 `Enter` / `Esc`**（换帽键仍跟随真实映射）。
 - **副玩家防误退、主菜单零等待进出与菜单恢复（`ChefGridEngagementGuard` / `ChefGridPatches` / `ChefGridFrontendUpdate`）**：打开网格时向 `GamepadEngagementManager` 注册独立屏蔽令牌并排空原版 `m_cancelButtons`，直到关闭当帧结束且所有取消键松开后才释放，防止按 `Esc`/`B` 移除 P2–P4。主菜单 `FrontendChefMenu` 启用全屏网格时跳过原版 `PushForwardCamera` / `PullBackCamera` 约 2 秒镜头过渡动画，实现进出零延迟交互（网格关闭或异常退回原版轮播时自动恢复原版镜头）。`ChefGridFrontendUpdate` 在 `LateUpdate` 检测并补调停摆的原版 `FrontendRootMenu.Update()`，避免关闭主菜单网格后故事/设置页返回键失效。
 - **街机大厅与世界地图（`ChefGridPlayerMenu` / `ChefGridLobby` / `ChefGridWorldMap` / `ChefGridPauseGuard`）**：
   - 街机大厅在 `LocalSetup`、`OnlineSetup`、`LocalThemeSelection`、`OnlineThemeSelection`、`Matchmake` 状态下，仅借用原版按钮外观在本地玩家名字栏中插入独立行容器 `DIYChef_ChangeChefRow`，自行维护点击、悬停、焦点与导航（上行到顶不回绕），**不修改原版 `m_menuOptions`**，也绝不注入世界地图名字栏。
