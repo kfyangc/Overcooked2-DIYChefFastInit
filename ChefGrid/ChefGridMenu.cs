@@ -834,13 +834,15 @@ namespace OC2DIYChef
                 ChefGridPanelLayout.ScrollWidth * 0.5f, ChefGridTheme.ScrollThumb);
             ui.ScrollThumbRect = ui.ScrollThumb.rectTransform;
 
-            // Live 3D preview stage.
+            // Live 3D preview stage (box matches detail column height; square RawImage stays centered inside).
             float stageRadius = l.SinglePlayer ? 20f : 16f;
-            Box(frame, "PreviewStageDepth_" + cursor.Player, l.PreviewLeft, l.PreviewTop + 4f, l.PreviewSize, l.PreviewSize,
+            Box(frame, "PreviewStageDepth_" + cursor.Player, l.PreviewLeft, l.PreviewTop + 4f, l.PreviewWidth, l.PreviewHeight,
                 stageRadius, ChefGridTheme.PreviewStageDepth);
-            Box(frame, "PreviewStage_" + cursor.Player, l.PreviewLeft, l.PreviewTop, l.PreviewSize, l.PreviewSize,
+            Box(frame, "PreviewStage_" + cursor.Player, l.PreviewLeft, l.PreviewTop, l.PreviewWidth, l.PreviewHeight,
                 stageRadius, ChefGridTheme.PreviewStageTop, ChefGridTheme.PreviewStageBottom);
-            ui.Detail = Rect(frame, "SelectedPortrait_" + cursor.Player, l.PreviewLeft, l.PreviewTop, l.PreviewSize, l.PreviewSize)
+            float imgLeft = l.PreviewLeft + (l.PreviewWidth - l.PreviewSize) * 0.5f;
+            float imgTop = l.PreviewTop + (l.PreviewHeight - l.PreviewSize) * 0.5f;
+            ui.Detail = Rect(frame, "SelectedPortrait_" + cursor.Player, imgLeft, imgTop, l.PreviewSize, l.PreviewSize)
                 .gameObject.AddComponent<RawImage>();
             ui.Detail.raycastTarget = false;
             if (cursor.Preview == null)
@@ -849,7 +851,7 @@ namespace OC2DIYChef
                 catch (Exception ex) { DIYChefPlugin.Warn("Live preview unavailable: " + ex); }
             }
             ui.Status = Label(frame, "PreviewStatus_" + cursor.Player, "", l.PreviewLeft + 12f,
-                l.PreviewTop + (l.PreviewSize - 56f) * 0.5f, l.PreviewSize - 24f, 56f, 20, Ink, false);
+                l.PreviewTop + (l.PreviewHeight - 56f) * 0.5f, l.PreviewWidth - 24f, 56f, 20, Ink, false);
             ui.Status.resizeTextForBestFit = true;
             ui.Status.resizeTextMinSize = 12;
             ui.Status.resizeTextMaxSize = 20;
@@ -1176,24 +1178,24 @@ namespace OC2DIYChef
         void BuildActionLabel(Transform buttonTransform, float width, float height, int fontSize,
             out Text label, out Image icon, out ChefGridGraphic keyCap, out Text key)
         {
-            float badgeW = Mathf.Clamp(width * 0.30f, 64f, 92f);
-            float badgeH = Mathf.Clamp(height - 20f, 28f, 38f);
-            float badgeX = width - badgeW - 14f;
+            float badgeW = Mathf.Clamp(width * 0.34f, 62f, 96f);
+            float badgeH = Mathf.Clamp(height - 16f, 28f, 38f);
+            float badgeX = width - badgeW - 12f;
             float badgeY = (height - badgeH) * 0.5f;
 
-            label = Label(buttonTransform, "Label", "", 16f, 0f, badgeX - 22f, height, fontSize, Color.white, true, TextAnchor.MiddleCenter);
+            label = Label(buttonTransform, "Label", "", 12f, 0f, badgeX - 18f, height, fontSize, Color.white, true, TextAnchor.MiddleCenter);
             label.resizeTextForBestFit = true;
             label.resizeTextMinSize = 13;
             label.resizeTextMaxSize = fontSize;
 
             keyCap = Box(buttonTransform, "KeyCap", badgeX, badgeY, badgeW, badgeH, 10f, ChefGridTheme.KeyCapTop, ChefGridTheme.KeyCapBottom);
-            key = Label(keyCap.transform, "Key", "", 6f, 0f, badgeW - 12f, badgeH, 17, Ink, false);
+            key = Label(keyCap.transform, "Key", "", 6f, 0f, badgeW - 12f, badgeH, 16, Ink, false);
             key.resizeTextForBestFit = true;
             key.resizeTextMinSize = 10;
-            key.resizeTextMaxSize = 17;
+            key.resizeTextMaxSize = 16;
 
-            float iconSize = Mathf.Clamp(height - 18f, 28f, 40f);
-            icon = Rect(buttonTransform, "KeyIcon", width - iconSize - 18f, (height - iconSize) * 0.5f, iconSize, iconSize)
+            float iconSize = Mathf.Clamp(height - 14f, 28f, 40f);
+            icon = Rect(buttonTransform, "KeyIcon", width - iconSize - 14f, (height - iconSize) * 0.5f, iconSize, iconSize)
                 .gameObject.AddComponent<Image>();
             icon.preserveAspect = true;
             icon.raycastTarget = false;

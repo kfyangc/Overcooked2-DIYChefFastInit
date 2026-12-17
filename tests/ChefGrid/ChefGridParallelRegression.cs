@@ -114,15 +114,18 @@ static class ChefGridParallelRegression
         {
             Check(panel.DividerTop > panel.GridTop + panel.GridHeight &&
                 panel.PreviewTop >= panel.DividerTop &&
-                panel.PreviewTop + panel.PreviewSize <= panel.Confirm.Y &&
-                panel.DetailTextLeft > panel.PreviewLeft + panel.PreviewSize &&
+                panel.PreviewTop + panel.PreviewHeight <= panel.CardTop + panel.CardHeight &&
+                panel.PreviewSize >= 190f &&
+                panel.DetailTextLeft > panel.PreviewLeft + panel.PreviewWidth &&
                 panel.DetailTextLeft + panel.DetailTextWidth <= panel.CardLeft + panel.CardWidth &&
                 panel.DetailTextWidth >= 180f &&
                 panel.MetaTop > panel.NameTop + panel.NameHeight &&
                 panel.HatTop > panel.MetaTop + panel.MetaHeight &&
                 panel.HintTop > panel.HatTop + panel.HatHeight &&
-                panel.HintTop + panel.HintHeight <= panel.Confirm.Y,
-                "Multiplayer detail section separates preview, text stack, and confirmation button cleanly");
+                panel.HintTop + panel.HintHeight < panel.Confirm.Y &&
+                Math.Abs(panel.Confirm.X - panel.DetailTextLeft) < 0.001f &&
+                Math.Abs(panel.Confirm.Width - panel.DetailTextWidth) < 0.001f,
+                "Multiplayer detail section keeps large preview beside text stack and insets confirmation under the text column");
         }
 
         var confirm = panel.Confirm;
