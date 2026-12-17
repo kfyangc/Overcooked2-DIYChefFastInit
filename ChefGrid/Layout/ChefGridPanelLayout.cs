@@ -160,10 +160,25 @@ namespace OC2DIYChef
                 Width = CardWidth;
                 Height = CardHeight;
 
-                Rows = 4;
-                Side = 112f;
-                Gap = 8f;
-                Columns = count == 2 ? 6 : count == 3 ? 4 : 3;
+                Rows = 3;
+                if (count == 2)
+                {
+                    Columns = 5;
+                    Side = 148f;
+                    Gap = 10f;
+                }
+                else if (count == 3)
+                {
+                    Columns = 3;
+                    Side = 148f;
+                    Gap = 10f;
+                }
+                else
+                {
+                    Columns = 3;
+                    Side = 122f;
+                    Gap = 8f;
+                }
 
                 float scrollGap = count == 4 ? 8f : 10f;
                 float gridZoneTop = CardTop + HeaderHeight + 12f;

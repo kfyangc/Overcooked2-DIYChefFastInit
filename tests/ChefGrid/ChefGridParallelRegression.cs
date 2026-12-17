@@ -62,17 +62,17 @@ static class ChefGridParallelRegression
         VerifySinglePlayer(ChefGridDensity.Comfortable, 8, 5);
         VerifySinglePlayer(ChefGridDensity.Compact, 9, 6);
 
-        // Verify 2, 3, and 4 parallel player panels.
+        // Verify 2, 3, and 4 parallel player panels (3 rows with large portraits).
         for (int participants = 2; participants <= 4; participants++)
         {
             ChefGridPanelLayout previous = null;
-            int expectedColumns = new[] { 0, 6, 4, 3 }[participants - 1];
+            int expectedColumns = new[] { 0, 5, 3, 3 }[participants - 1];
             for (int player = 0; player < participants; player++)
             {
                 var panel = new ChefGridPanelLayout(player, participants);
-                Check(!panel.SinglePlayer && panel.Rows == 4 && panel.Columns == expectedColumns &&
-                    panel.Side >= 110f && panel.VisibleCount == panel.Columns * panel.Rows,
-                    "Multiplayer panels keep four-row grids with large readable thumbnails");
+                Check(!panel.SinglePlayer && panel.Rows == 3 && panel.Columns == expectedColumns &&
+                    panel.Side >= 120f && panel.VisibleCount == panel.Columns * panel.Rows,
+                    "Multiplayer panels keep three-row grids with large readable thumbnails");
                 VerifyPanelContracts(panel, player, previous);
                 previous = panel;
             }
