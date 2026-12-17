@@ -34,6 +34,7 @@ namespace OC2DIYChef
         GridAcceptUnavailable,
         GridAcceptEdit,
         GridAcceptReady,
+        GridTeamReady,
 
         // Arcade lobby player name menu
         LobbyChangeChef,
@@ -44,6 +45,10 @@ namespace OC2DIYChef
         ConfigGroupNetwork,
         ConfigGridEnabledName,
         ConfigGridEnabledDesc,
+        ConfigGridDensityName,
+        ConfigGridDensityDesc,
+        ConfigGridDensityComfortable,
+        ConfigGridDensityCompact,
         ConfigMaxUploadKiBpsName,
         ConfigMaxUploadKiBpsDesc,
 
@@ -192,6 +197,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "UNAVAILABLE";
             t[(int)TextKey.GridAcceptEdit] = "EDIT";
             t[(int)TextKey.GridAcceptReady] = "READY";
+            t[(int)TextKey.GridTeamReady] = "{0} / {1} READY";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGE CHEF";
 
@@ -200,6 +206,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "Network";
             t[(int)TextKey.ConfigGridEnabledName] = "Chef Grid";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Show independent horizontal player panels with scrolling chef grids. Disable to use the original carousel.";
+            t[(int)TextKey.ConfigGridDensityName] = "Single-Player Grid Density";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Grid density for single-player chef selection: Comfortable (8x5, larger portraits) or Compact (9x6, more chefs per page).";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "Comfortable (8x5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "Compact (9x6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Max Upload Speed (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Shared appearance upload limit in KiB/s (32-8192). Takes effect on the next room session.";
             return t;
@@ -233,6 +243,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "不可选择";
             t[(int)TextKey.GridAcceptEdit] = "重新选择";
             t[(int)TextKey.GridAcceptReady] = "确认";
+            t[(int)TextKey.GridTeamReady] = "已确认 {0} / {1}";
 
             t[(int)TextKey.LobbyChangeChef] = "切换厨师";
 
@@ -241,6 +252,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "联机网络";
             t[(int)TextKey.ConfigGridEnabledName] = "厨师网格选人";
             t[(int)TextKey.ConfigGridEnabledDesc] = "启用多人横排独立滚动厨师网格（含街机大厅与世界地图入口）。关闭后恢复原版轮播选择。";
+            t[(int)TextKey.ConfigGridDensityName] = "单人网格密度";
+            t[(int)TextKey.ConfigGridDensityDesc] = "调整单人选厨师时的网格密度：宽松（8×5，头像更大）或紧凑（9×6，同屏显示更多厨师）。";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "宽松 (8×5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "紧凑 (9×6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大上传速度（KiB/s）";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "联机共享自定义外观时的总上传限速（32–8192 KiB/s），所有上传共用此上限。下次进入房间时生效。";
             return t;
@@ -274,6 +289,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "無法選擇";
             t[(int)TextKey.GridAcceptEdit] = "重新選擇";
             t[(int)TextKey.GridAcceptReady] = "確認";
+            t[(int)TextKey.GridTeamReady] = "已確認 {0} / {1}";
 
             t[(int)TextKey.LobbyChangeChef] = "切換廚師";
 
@@ -282,6 +298,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "連線網路";
             t[(int)TextKey.ConfigGridEnabledName] = "廚師網格選角";
             t[(int)TextKey.ConfigGridEnabledDesc] = "啟用多人橫排獨立捲動廚師網格（含街機大廳與世界地圖入口）。關閉後恢復原版輪播選擇。";
+            t[(int)TextKey.ConfigGridDensityName] = "單人網格密度";
+            t[(int)TextKey.ConfigGridDensityDesc] = "調整單人選角時的網格密度：寬鬆（8×5，頭像更大）或緊湊（9×6，同屏顯示更多廚師）。";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "寬鬆 (8×5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "緊湊 (9×6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大上傳速度（KiB/s）";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "連線分享自訂外觀時的總上傳限速（32–8192 KiB/s），所有上傳共用此上限。下次進入房間時生效。";
             return t;
@@ -315,6 +335,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "選択不可";
             t[(int)TextKey.GridAcceptEdit] = "変更";
             t[(int)TextKey.GridAcceptReady] = "決定";
+            t[(int)TextKey.GridTeamReady] = "{0} / {1} 準備完了";
 
             t[(int)TextKey.LobbyChangeChef] = "シェフ変更";
 
@@ -323,6 +344,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "ネットワーク";
             t[(int)TextKey.ConfigGridEnabledName] = "シェフグリッド";
             t[(int)TextKey.ConfigGridEnabledDesc] = "プレイヤーごとの横並びグリッド選択画面を表示します。オフにすると元のカルーセル選択に戻ります。";
+            t[(int)TextKey.ConfigGridDensityName] = "1人用グリッド密度";
+            t[(int)TextKey.ConfigGridDensityDesc] = "1人プレイ時のグリッド表示密度：ゆったり（8×5・アイコン大きめ）またはコンパクト（9×6・一覧性重視）。";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "ゆったり (8×5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "コンパクト (9×6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大アップロード速度 (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "マルチプレイで外見を共有する際の合計アップロード上限（32～8192 KiB/s）。次回の部屋参加時から反映されます。";
             return t;
@@ -356,6 +381,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "선택 불가";
             t[(int)TextKey.GridAcceptEdit] = "다시 선택";
             t[(int)TextKey.GridAcceptReady] = "확인";
+            t[(int)TextKey.GridTeamReady] = "{0} / {1} 준비 완료";
 
             t[(int)TextKey.LobbyChangeChef] = "셰프 변경";
 
@@ -364,6 +390,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "네트워크";
             t[(int)TextKey.ConfigGridEnabledName] = "셰프 그리드";
             t[(int)TextKey.ConfigGridEnabledDesc] = "플레이어별 가로 스크롤 셰프 그리드 패널을 표시합니다. 끄면 기본 회전식 선택 화면으로 돌아갑니다.";
+            t[(int)TextKey.ConfigGridDensityName] = "1인 그리드 밀도";
+            t[(int)TextKey.ConfigGridDensityDesc] = "1인 셰프 선택 화면의 그리드 밀도입니다. 여유롭게(8×5, 큰 초상화) 또는 조밀하게(9×6, 한 화면에 더 많이) 중 선택하세요.";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "여유롭게 (8×5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "조밀하게 (9×6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "최대 업로드 속도 (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "멀티플레이 외모 공유 시 전체 업로드 속도 제한(32~8192 KiB/s)입니다. 다음 방 세션부터 적용됩니다.";
             return t;
@@ -397,6 +427,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "INDISPONIBLE";
             t[(int)TextKey.GridAcceptEdit] = "MODIFIER";
             t[(int)TextKey.GridAcceptReady] = "PRÊT";
+            t[(int)TextKey.GridTeamReady] = "{0} / {1} PRÊTS";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGER CHEF";
 
@@ -405,6 +436,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "Réseau";
             t[(int)TextKey.ConfigGridEnabledName] = "Grille des chefs";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Affiche des panneaux horizontaux indépendants avec grille déroulante des chefs. Désactivez pour utiliser le carrousel d'origine.";
+            t[(int)TextKey.ConfigGridDensityName] = "Densité de la grille solo";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Densité de la grille en solo : Confort (8×5, portraits plus grands) ou Compact (9×6, plus de chefs affichés).";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "Confort (8×5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "Compact (9×6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Vitesse d'envoi max. (Kio/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite globale d'envoi pour le partage d'apparences en Kio/s (32–8192). Prend effet à la prochaine session de salon.";
             return t;
@@ -438,6 +473,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "NON DISP.";
             t[(int)TextKey.GridAcceptEdit] = "MODIFICA";
             t[(int)TextKey.GridAcceptReady] = "PRONTO";
+            t[(int)TextKey.GridTeamReady] = "{0} / {1} PRONTI";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIA CHEF";
 
@@ -446,6 +482,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "Rete";
             t[(int)TextKey.ConfigGridEnabledName] = "Griglia chef";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Mostra pannelli orizzontali indipendenti con griglia scorrevole degli chef. Disattiva per usare il carosello originale.";
+            t[(int)TextKey.ConfigGridDensityName] = "Densità griglia giocatore singolo";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Densità della griglia in singolo: Ampia (8×5, ritratti più grandi) o Compatta (9×6, più chef visibili).";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "Ampia (8×5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "Compatta (9×6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocità massima invio (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite complessivo di invio per la condivisione degli aspetti in KiB/s (32–8192). Ha effetto dalla prossima stanza.";
             return t;
@@ -479,6 +519,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "NICHT VERF.";
             t[(int)TextKey.GridAcceptEdit] = "ÄNDERN";
             t[(int)TextKey.GridAcceptReady] = "BEREIT";
+            t[(int)TextKey.GridTeamReady] = "{0} / {1} BEREIT";
 
             t[(int)TextKey.LobbyChangeChef] = "KOCH WECHSELN";
 
@@ -487,6 +528,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "Netzwerk";
             t[(int)TextKey.ConfigGridEnabledName] = "Koch-Raster";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Zeigt unabhängige horizontale Spielerfelder mit scrollbarem Koch-Raster. Deaktivieren für das ursprüngliche Karussell.";
+            t[(int)TextKey.ConfigGridDensityName] = "Einzelspieler-Rasterdichte";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Rasterdichte im Einzelspieler-Modus: Komfort (8×5, größere Porträts) oder Kompakt (9×6, mehr Köche pro Seite).";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "Komfort (8×5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "Kompakt (9×6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Max. Upload-Rate (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Gemeinsames Upload-Limit für geteilte Looks in KiB/s (32–8192). Wird ab der nächsten Raum-Sitzung wirksam.";
             return t;
@@ -520,6 +565,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "NO DISP.";
             t[(int)TextKey.GridAcceptEdit] = "EDITAR";
             t[(int)TextKey.GridAcceptReady] = "LISTO";
+            t[(int)TextKey.GridTeamReady] = "{0} / {1} LISTOS";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIAR CHEF";
 
@@ -528,6 +574,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "Red";
             t[(int)TextKey.ConfigGridEnabledName] = "Cuadrícula de chefs";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Muestra paneles horizontales independientes con cuadrícula desplazable de chefs. Desactívalo para usar el carrusel original.";
+            t[(int)TextKey.ConfigGridDensityName] = "Densidad de cuadrícula (1 jugador)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Densidad de la cuadrícula en modo individual: Cómoda (8×5, retratos más grandes) o Compacta (9×6, más chefs visibles).";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "Cómoda (8×5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "Compacta (9×6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocidad máx. de subida (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Límite compartido de subida de aspectos en KiB/s (32–8192). Se aplica en la siguiente sesión de sala.";
             return t;
@@ -561,6 +611,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "НЕДОСТУПНО";
             t[(int)TextKey.GridAcceptEdit] = "ИЗМЕНИТЬ";
             t[(int)TextKey.GridAcceptReady] = "ГОТОВ";
+            t[(int)TextKey.GridTeamReady] = "ГОТОВЫ {0} / {1}";
 
             t[(int)TextKey.LobbyChangeChef] = "СМЕНИТЬ ШЕФА";
 
@@ -569,6 +620,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "Сеть";
             t[(int)TextKey.ConfigGridEnabledName] = "Сетка шефов";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Показывает отдельные горизонтальные панели игроков с прокручиваемой сеткой шефов. Отключите, чтобы вернуть исходную карусель.";
+            t[(int)TextKey.ConfigGridDensityName] = "Плотность сетки (1 игрок)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Плотность сетки в одиночном режиме: просторная (8×5, крупные портреты) или компактная (9×6, больше шефов на экране).";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "Просторная (8×5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "Компактная (9×6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Макс. скорость отдачи (КиБ/с)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Общий лимит отдачи при обмене обликами в КиБ/с (32–8192). Вступает в силу со следующей игровой комнаты.";
             return t;
@@ -602,6 +657,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "NIEDOSTĘPNY";
             t[(int)TextKey.GridAcceptEdit] = "ZMIEŃ";
             t[(int)TextKey.GridAcceptReady] = "GOTOWY";
+            t[(int)TextKey.GridTeamReady] = "GOTOWI {0} / {1}";
 
             t[(int)TextKey.LobbyChangeChef] = "ZMIEŃ SZEFA";
 
@@ -610,6 +666,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "Sieć";
             t[(int)TextKey.ConfigGridEnabledName] = "Siatka szefów";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Wyświetla niezależne poziome panele graczy z przewijaną siatką szefów. Wyłącz, aby wrócić do oryginalnej karuzeli.";
+            t[(int)TextKey.ConfigGridDensityName] = "Gęstość siatki (1 gracz)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Gęstość siatki dla jednego gracza: Wygodna (8×5, większe portrety) lub Zwarta (9×6, więcej szefów na ekranie).";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "Wygodna (8×5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "Zwarta (9×6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Maks. prędkość wysyłania (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Łączny limit wysyłania udostępnianych wyglądów w KiB/s (32–8192). Zaczyna działać od kolejnej sesji pokoju.";
             return t;
@@ -643,6 +703,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptUnavailable] = "INDISPONÍVEL";
             t[(int)TextKey.GridAcceptEdit] = "EDITAR";
             t[(int)TextKey.GridAcceptReady] = "PRONTO";
+            t[(int)TextKey.GridTeamReady] = "{0} / {1} PRONTOS";
 
             t[(int)TextKey.LobbyChangeChef] = "TROCAR CHEF";
 
@@ -651,6 +712,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGroupNetwork] = "Rede";
             t[(int)TextKey.ConfigGridEnabledName] = "Grade de chefs";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Exibe painéis horizontais independentes com grade rolável de chefs. Desative para usar o carrossel original.";
+            t[(int)TextKey.ConfigGridDensityName] = "Densidade da grade (1 jogador)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Densidade da grade no modo solo: Confortável (8×5, retratos maiores) ou Compacta (9×6, mais chefs por tela).";
+            t[(int)TextKey.ConfigGridDensityComfortable] = "Confortável (8×5)";
+            t[(int)TextKey.ConfigGridDensityCompact] = "Compacta (9×6)";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocidade máx. de envio (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite compartilhado de envio de visuais em KiB/s (32–8192). Passa a valer na próxima sessão de sala.";
             return t;

@@ -7,6 +7,6 @@
     <OutputPath>bin/i18n/</OutputPath>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="I18n/I18nRegression.cs;../Infrastructure/I18n.cs;../Plugin/ConfigSettings.cs" />
+    <Compile Include="I18n/I18nRegression.cs;../Infrastructure/I18n.cs;../Plugin/ConfigSettings.cs;../ChefGrid/Layout/ChefGridPanelLayout.cs;../ChefGrid/Layout/ChefGridLayout.cs" />
   </ItemGroup>
 </Project>

@@ -13,6 +13,7 @@ namespace OC2DIYChef
     public sealed class ChefGridMenu : MonoBehaviour
     {
         static ConfigEntry<bool> configured;
+        static ConfigEntry<ChefGridDensity> densityConfig;
         static readonly MethodInfo fixedValue = AccessTools.Method(typeof(PlayerInputLookup), "GetFixedValue",
             new[] { typeof(PlayerInputLookup.LogicalValueID), typeof(PlayerGameInput) });
         internal static ChefGridMenu Active;
@@ -32,19 +33,32 @@ namespace OC2DIYChef
             internal ChefGridLivePreview Preview;
             internal ChefGridPanelLayout Layout;
             internal int FirstRow;
+            internal bool HoverConfirm, HoverScroll;
+            internal int HoverHatPart = -1;
             internal Panel UI;
         }
 
         sealed class Cell
         {
             internal GameObject Root;
-            internal Image Background;
-            internal Image[] Highlight;
-            internal RawImage Portrait;
+            internal ChefGridGraphic Depth, Face, InnerFrame, Portrait, LockedShade, LockIcon;
             internal ChefGridLoadingIndicator Loading;
-            internal Text Failure;
-            internal Text Locked;
+            internal Text Failure, Locked;
             internal bool Selected;
+        }
+
+        sealed class Panel
+        {
+            internal Cell[] Cells;
+            internal RectTransform Grid, ScrollThumbRect;
+            internal ChefGridGraphic HeaderFill, ReadyBadgeBg, ReadyCheck, ScrollThumb;
+            internal ChefGridGraphic KindPill, HatDepth, HatFace, HatPrevBg, HatMidBg, HatNextBg;
+            internal ChefGridGraphic ConfirmDepth, ConfirmFace, ConfirmKeyCap;
+            internal Text Name, Kind, Position, Status, Accept, Key, Player, Hat, Hint;
+            internal Image Icon;
+            internal RawImage Detail;
+            internal float ReadyAt;
+            internal readonly ChefGridButtonPrompts Prompts = new ChefGridButtonPrompts();
         }
 
         BaseMenuBehaviour owner;
@@ -56,29 +70,21 @@ namespace OC2DIYChef
         readonly List<ChefGridEntry> wanted = new List<ChefGridEntry>();
         readonly List<long> playerOrder = new List<long>();
         readonly ChefGridReadySet ready = new ChefGridReadySet();
-        sealed class Panel
-        {
-            internal Cell[] Cells;
-            internal RectTransform Grid, Scroll;
-            internal Text Name, Kind, Position, Status, Accept, Key, Player, Hat, Hint;
-            internal Image Icon;
-            internal Image PlayerBackground;
-            internal RawImage Detail;
-            internal float ReadyAt;
-            internal readonly ChefGridButtonPrompts Prompts = new ChefGridButtonPrompts();
-        }
+
         GameObject canvasObject;
         RectTransform frame;
-        Font font;
+        Font bodyFont, displayFont;
+        ChefGridGraphic statusPillDepth, statusPillFace;
+        ChefGridGraphic backDepth, backFace, backKeyCap;
         Image backIcon;
-        Text backKey;
-        Text heading, backLabel;
+        Text heading, statusPillText, backLabel, backKey;
         readonly ChefGridButtonPrompts backPrompts = new ChefGridButtonPrompts();
         ChefGridControls backControls = new ChefGridControls();
         PlayerGameInput backInput;
         ILogicalButton backButton;
         long? backIdentity;
         Vector3 lastMouse;
+        bool hoverBack;
         string panelSignature;
         ChefGridPortraits portraits;
         Cursor focused;
@@ -86,10 +92,12 @@ namespace OC2DIYChef
         int preferenceRevision;
         enum ExitRequest { None, Accept, Cancel }
         ExitRequest exitRequest;
-        bool open, failed, ownsFont;
+        bool open, failed, ownsBodyFont;
         readonly PlayerHatTransaction hatEdits = new PlayerHatTransaction();
+
         internal bool IsOpen { get { return open; } }
         internal static bool Enabled { get { return configured != null && configured.Value; } }
+        internal static ChefGridDensity Density { get { return densityConfig != null ? densityConfig.Value : ChefGridDensity.Comfortable; } }
 
         internal static void Configure(ConfigFile config, ConfigSettings settings)
         {
@@ -103,6 +111,18 @@ namespace OC2DIYChef
                 TextKey.ConfigGridEnabledName,
                 TextKey.ConfigGridEnabledDesc,
                 20);
+            densityConfig = settings.Bind(
+                config,
+                "ChefSelection",
+                "SinglePlayerDensity",
+                ChefGridDensity.Comfortable,
+                null,
+                TextKey.ConfigGroupChefSelection,
+                TextKey.ConfigGridDensityName,
+                TextKey.ConfigGridDensityDesc,
+                15,
+                ConfigSettings.FormatGridDensity,
+                ConfigSettings.ParseGridDensity);
         }
 
         internal static void Show(FrontendChefMenu menu)
@@ -133,6 +153,7 @@ namespace OC2DIYChef
             ready.Sync(new long[0]);
             panelSignature = null;
             lastMouse = Input.mousePosition;
+            hoverBack = false;
             exitRequest = ExitRequest.None;
             hatEdits.Begin();
             var progress = GameUtils.GetMetaGameProgress();
@@ -153,7 +174,8 @@ namespace OC2DIYChef
             PollControls(false);
             PreparePortraits();
             Refresh();
-            DIYChefPlugin.Log("Chef grid opened entries=" + entries.Count + " layout=horizontal-panels parallelPlayers=" + cursors.Count);
+            DIYChefPlugin.Log("Chef grid opened entries=" + entries.Count + " layout=" +
+                (cursors.Count == 1 ? "single-split-" + Density : "parallel-cards") + " parallelPlayers=" + cursors.Count);
         }
 
         void SyncPlayers()
@@ -209,7 +231,8 @@ namespace OC2DIYChef
             foreach (var cursor in cursors) playerOrder.Add(cursor.Key);
             ready.Sync(playerOrder);
             focused = cursors.Count == 0 ? null : cursors[0];
-            string signature = "";
+            ChefGridDensity activeDensity = Density;
+            string signature = (cursors.Count == 1 ? (int)activeDensity : -1) + "|";
             foreach (var cursor in cursors) signature += cursor.Key + ":" + cursor.Player + ";";
             if (signature != panelSignature)
             {
@@ -217,7 +240,7 @@ namespace OC2DIYChef
                 for (int i = 0; i < cursors.Count; i++)
                 {
                     var cursor = cursors[i];
-                    cursor.Layout = new ChefGridPanelLayout(i, cursors.Count);
+                    cursor.Layout = new ChefGridPanelLayout(i, cursors.Count, activeDensity);
                     cursor.FirstRow = cursor.Layout.Follow(cursor.FirstRow, cursor.Index, entries.Count);
                 }
                 if (canvasObject != null) { DestroyUI(); BuildUI(); }
@@ -287,7 +310,8 @@ namespace OC2DIYChef
                         }
                         if (!ready.IsConfirmed(cursor.Key) && KeyboardUtils.IsKeyboard(cursor.Input) && cursor.Input.Side == PadSide.Both)
                         {
-                            int rows = Input.GetKeyDown(KeyCode.PageUp) ? -3 : Input.GetKeyDown(KeyCode.PageDown) ? 3 : 0;
+                            int pageRows = Math.Max(1, cursor.Layout.Rows - 1);
+                            int rows = Input.GetKeyDown(KeyCode.PageUp) ? -pageRows : Input.GetKeyDown(KeyCode.PageDown) ? pageRows : 0;
                             if (rows != 0)
                             {
                                 int target = Math.Max(0, Math.Min(entries.Count - 1, cursor.Index + rows * cursor.Layout.Columns));
@@ -336,7 +360,6 @@ namespace OC2DIYChef
 
         bool PollControls(bool enabled)
         {
-
             // Sample every participant before Select can publish a usersChanged event.
             foreach (var cursor in cursors)
             {
@@ -352,8 +375,8 @@ namespace OC2DIYChef
                 }
                 bool accept = ChefGridButtonPrompts.Down(cursor.Input, cursor.Buttons[4]) || (keyboard && (Input.GetKey(KeyCode.Space) ||
                     Input.GetKey(KeyCode.Return) || Input.GetKey(KeyCode.KeypadEnter)));
-                bool cancel = ChefGridButtonPrompts.Down(cursor.Input, cursor.Buttons[5]) || (keyboard && Input.GetKey(KeyCode.Escape));
-                cursor.Events = cursor.Controls.Poll(direction, accept, cancel, Time.unscaledTime, enabled,
+                bool cancelDown = ChefGridButtonPrompts.Down(cursor.Input, cursor.Buttons[5]) || (keyboard && Input.GetKey(KeyCode.Escape));
+                cursor.Events = cursor.Controls.Poll(direction, accept, cancelDown, Time.unscaledTime, enabled,
                     ChefGridButtonPrompts.Down(cursor.Input, cursor.Customize));
             }
             foreach (var cursor in cursors) foreach (var button in cursor.Buttons) Claim(button);
@@ -398,6 +421,7 @@ namespace OC2DIYChef
         {
             if (ready.IsConfirmed(cursor.Key) || !IsSelectable(cursor.Index)) return;
             PlayerHats.Cycle(ClientUserSystem.m_Users._items[cursor.Player], step);
+            GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
         }
 
         static void Claim(ILogicalButton button)
@@ -427,8 +451,14 @@ namespace OC2DIYChef
 
         void Accept(Cursor cursor)
         {
-            if (ready.IsConfirmed(cursor.Key)) { ready.Reopen(cursor.Key); return; }
+            if (ready.IsConfirmed(cursor.Key))
+            {
+                ready.Reopen(cursor.Key);
+                GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
+                return;
+            }
             if (!Select(cursor, cursor.Index) || !ready.Confirm(cursor.Key)) return;
+            GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
             if (ready.Complete) RequestExit(ExitRequest.Accept);
         }
 
@@ -454,48 +484,92 @@ namespace OC2DIYChef
 
         void Mouse()
         {
+            hoverBack = false;
+            foreach (var cursor in cursors)
+            {
+                cursor.HoverConfirm = false;
+                cursor.HoverScroll = false;
+                cursor.HoverHatPart = -1;
+            }
+
             Vector2 point;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, Input.mousePosition, null, out point)) return;
-            float x = point.x + 640, y = 360 - point.y;
+            float x = point.x + ChefGridPanelLayout.CanvasWidth * 0.5f;
+            float y = ChefGridPanelLayout.CanvasHeight * 0.5f - point.y;
             bool moved = (Input.mousePosition - lastMouse).sqrMagnitude > 0.1f;
             lastMouse = Input.mousePosition;
             bool click = Input.GetMouseButtonDown(0);
+
             // A drag belongs to its original panel even while crossing another one.
             foreach (var cursor in cursors)
             {
                 var layout = cursor.Layout;
                 if (layout.Dragging)
                 {
+                    cursor.HoverScroll = true;
                     if (Input.GetMouseButton(0)) cursor.FirstRow = layout.DragScroll(y, entries.Count);
                     else layout.EndScroll();
                     return;
                 }
             }
-            if (click && ChefGridPanelLayout.Back.Contains(x, y)) { RequestExit(ExitRequest.Cancel); return; }
+
+            if (ChefGridPanelLayout.Back.Contains(x, y))
+            {
+                hoverBack = true;
+                if (click) RequestExit(ExitRequest.Cancel);
+                return;
+            }
+
             foreach (var cursor in cursors)
             {
                 var layout = cursor.Layout;
-                if (x < layout.Left || x >= layout.Left + layout.Width) continue;
-                if (click && layout.Confirm.Contains(x, y)) { Accept(cursor); return; }
-                if (click && !ready.IsConfirmed(cursor.Key) && IsSelectable(cursor.Index))
+                if (x < layout.Left || x >= layout.Left + layout.Width || y < layout.Top || y >= layout.Top + layout.Height) continue;
+
+                if (layout.Confirm.Contains(x, y))
+                {
+                    cursor.HoverConfirm = true;
+                    if (click) Accept(cursor);
+                    return;
+                }
+
+                if (!ready.IsConfirmed(cursor.Key) && IsSelectable(cursor.Index))
                 {
                     int action = layout.HatAction(x, y);
                     if (action >= 0)
                     {
-                        if (action == 0) ChangeHat(cursor, -1);
-                        else if (action == 1) PlayerHats.Set(ClientUserSystem.m_Users._items[cursor.Player], PlayerHats.Inherit);
-                        else ChangeHat(cursor, 1);
+                        cursor.HoverHatPart = action;
+                        if (click)
+                        {
+                            if (action == 0) ChangeHat(cursor, -1);
+                            else if (action == 1)
+                            {
+                                PlayerHats.Set(ClientUserSystem.m_Users._items[cursor.Player], PlayerHats.Inherit);
+                                GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
+                            }
+                            else ChangeHat(cursor, 1);
+                        }
                         return;
                     }
                 }
-                if (click && layout.BeginScroll(x, y, cursor.FirstRow, entries.Count))
-                { cursor.FirstRow = layout.DragScroll(y, entries.Count); return; }
-                if (Input.mouseScrollDelta.y != 0 && y >= layout.GridTop && y < layout.GridTop + layout.GridHeight)
+
+                if (layout.LastFirstRow(entries.Count) > 0 && layout.ContainsScrollTrack(x, y))
+                {
+                    cursor.HoverScroll = true;
+                    if (click && layout.BeginScroll(x, y, cursor.FirstRow, entries.Count))
+                    {
+                        cursor.FirstRow = layout.DragScroll(y, entries.Count);
+                        return;
+                    }
+                }
+
+                if (Input.mouseScrollDelta.y != 0 && x >= layout.GridLeft && x < layout.ScrollLeft + ChefGridPanelLayout.ScrollWidth &&
+                    y >= layout.GridTop && y < layout.GridTop + layout.GridHeight)
                 {
                     cursor.FirstRow = Math.Max(0, Math.Min(layout.LastFirstRow(entries.Count),
                         cursor.FirstRow + (Input.mouseScrollDelta.y > 0 ? -1 : 1)));
                     return;
                 }
+
                 int hit = layout.HitTest(x, y, cursor.FirstRow, entries.Count);
                 if (hit >= 0 && (moved || click) && Select(cursor, hit, false) && click) Accept(cursor);
                 return;
@@ -505,9 +579,10 @@ namespace OC2DIYChef
         void BuildUI()
         {
             var loadingArtwork = ChefGridLoadingIndicator.FindArtwork();
-            // Use a readable body font: the game's decorative font loses detail in small names.
-            font = Font.CreateDynamicFontFromOSFont(I18n.GetUiOsFontCandidates(I18n.CurrentLanguage), 24);
-            ownsFont = true;
+            bodyFont = Font.CreateDynamicFontFromOSFont(I18n.GetUiOsFontCandidates(I18n.CurrentLanguage), 32);
+            ownsBodyFont = true;
+            displayFont = ChefGridTheme.ResolveDisplayFont(bodyFont);
+
             canvasObject = new GameObject("DIYChef grid", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             // Keep this a root canvas. A canvas below the original menu inherits its transform scale
             // and becomes a nested canvas, so CanvasScaler cannot size it to the actual screen.
@@ -517,156 +592,411 @@ namespace OC2DIYChef
             canvas.sortingOrder = 2000;
             var scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.referenceResolution = new Vector2(ChefGridPanelLayout.CanvasWidth, ChefGridPanelLayout.CanvasHeight);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            var backdrop = new GameObject("Backdrop", typeof(RectTransform), typeof(Image));
-            backdrop.transform.SetParent(canvasObject.transform, false);
-            var backRect = (RectTransform)backdrop.transform;
-            backRect.anchorMin = Vector2.zero; backRect.anchorMax = Vector2.one;
-            backRect.offsetMin = backRect.offsetMax = Vector2.zero;
-            backdrop.GetComponent<Image>().color = new Color(0.04f, 0.08f, 0.12f, 0.68f);
-            var panel = Box(canvasObject.transform, "Native menu background", 0, 24, 1280, 672, Color.white);
-            var panelRect = panel.rectTransform;
-            panelRect.anchorMin = new Vector2(0, 0.5f);
-            panelRect.anchorMax = new Vector2(1, 0.5f);
-            panelRect.sizeDelta = new Vector2(0, 672);
-            panelRect.anchoredPosition = Vector2.zero;
-            frame = Rect(canvasObject.transform, "Frame", 0, 0, 1280, 720);
+
+            frame = Rect(canvasObject.transform, "Frame", 0f, 0f, ChefGridPanelLayout.CanvasWidth, ChefGridPanelLayout.CanvasHeight);
             frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 0.5f);
             frame.anchoredPosition = Vector2.zero;
-            var header = Box(frame, "Native menu header", 0, 24, 880, 80, Color.white);
-            ChefGridTheme.Apply(panel, header);
-            heading = Label(frame, "Title", "", 0, 24, 880, 64, 42, Color.white);
+
+            // Oversized gradient backdrop so ultrawide and tall aspect ratios stay covered seamlessly.
+            var backdrop = Box(frame, "Backdrop", -1600f, -800f, 5120f, 2680f, 0f, ChefGridTheme.BackdropTop, ChefGridTheme.BackdropBottom);
+            backdrop.raycastTarget = true;
+
+            // LevelBrowser-style 3-layer elevated board: depth shadow, crisp bright rim, ice-blue gradient body.
+            Box(frame, "BoardDepth", ChefGridPanelLayout.BoardLeft, ChefGridPanelLayout.BoardTop + 12f,
+                ChefGridPanelLayout.BoardWidth, ChefGridPanelLayout.BoardHeight, 36f, ChefGridTheme.BoardDepth);
+            Box(frame, "BoardRim", ChefGridPanelLayout.BoardLeft, ChefGridPanelLayout.BoardTop,
+                ChefGridPanelLayout.BoardWidth, ChefGridPanelLayout.BoardHeight, 36f, ChefGridTheme.BoardRim);
+            Box(frame, "BoardPanel", ChefGridPanelLayout.BoardLeft + 7f, ChefGridPanelLayout.BoardTop + 7f,
+                ChefGridPanelLayout.BoardWidth - 14f, ChefGridPanelLayout.BoardHeight - 14f, 30f, ChefGridTheme.BoardTop, ChefGridTheme.BoardBottom);
+
+            // Top-left tilted +1° banner with procedural white chef-hat emblem.
+            string titleSample = I18n.Format(TextKey.GridTitle, entries.Count);
+            float bannerWidth = Mathf.Clamp(220f + titleSample.Length * 26f, 460f, 700f);
+            var bannerDepth = Box(frame, "BannerDepth", 30f, 38f, bannerWidth, 100f, 22f, ChefGridTheme.BannerDepth);
+            var banner = Box(frame, "Banner", 30f, 31f, bannerWidth, 100f, 22f, ChefGridTheme.BannerTop, ChefGridTheme.BannerBottom);
+            banner.transform.localRotation = bannerDepth.transform.localRotation = Quaternion.Euler(0f, 0f, 1f);
+            Transform bt = banner.transform;
+            Box(bt, "HatBase", 48f, 45f, 50f, 32f, 6f, Color.white);
+            Box(bt, "HatLeft", 33f, 29f, 39f, 39f, 20f, Color.white);
+            Box(bt, "HatTop", 50f, 16f, 46f, 47f, 23f, Color.white);
+            Box(bt, "HatRight", 74f, 29f, 39f, 39f, 20f, Color.white);
+            Box(bt, "HatSeam", 48f, 65f, 50f, 4f, 2f, ChefGridTheme.HatSeam);
+            heading = Label(bt, "Title", "", 136f, 4f, bannerWidth - 164f, 90f, 42, Color.white, true, TextAnchor.MiddleLeft);
             heading.resizeTextForBestFit = true;
-            heading.resizeTextMinSize = 28; heading.resizeTextMaxSize = 42;
+            heading.resizeTextMinSize = 22;
+            heading.resizeTextMaxSize = 42;
+            AddShadow(heading);
+
+            // Top-right summary status pill (aligned with LevelBrowser header controls at y=77).
+            float pillX = cursors.Count == 1 ? 1402f : 1476f;
+            float pillW = ChefGridPanelLayout.ContentRight - pillX;
+            statusPillDepth = Box(frame, "StatusPillDepth", pillX, 82f, pillW, 56f, 28f, ChefGridTheme.ButtonDepth);
+            statusPillFace = Box(frame, "StatusPillFace", pillX, 77f, pillW, 56f, 28f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+            statusPillText = Label(statusPillFace.transform, "StatusPillText", "", 18f, 0f, pillW - 36f, 56f, 26, Color.white, true);
+            statusPillText.resizeTextForBestFit = true;
+            statusPillText.resizeTextMinSize = 14;
+            statusPillText.resizeTextMaxSize = 26;
+
             foreach (var cursor in cursors)
             {
-                var l = cursor.Layout;
-                var ui = cursor.UI = new Panel();
-                // Centre the visible glyphs rather than the font's baseline box:
-                // YaHei's line metrics place mixed Latin/Chinese text too low.
-                ui.PlayerBackground = Box(frame, "Player strip", l.Left + 3, 108, l.Width - 6, 28, PlayerColour(cursor));
-                ui.Player = Label(frame, "Player", "P" + (cursor.Player + 1), l.Left + 10, 108, l.Width - 20, 28, 21, Color.black);
-                ui.Player.alignByGeometry = true;
-                ui.Player.resizeTextForBestFit = true; ui.Player.resizeTextMinSize = 12; ui.Player.resizeTextMaxSize = 21;
-                float imageSize = l.DetailImageSize, textX = l.DetailLeft + imageSize + 8, detailY = l.DetailTop;
-                ui.Detail = Rect(frame, "Selected portrait", l.DetailLeft, detailY, imageSize, imageSize).gameObject.AddComponent<RawImage>();
-                ui.Detail.raycastTarget = false;
-                if (cursor.Preview == null)
-                    try { cursor.Preview = new ChefGridLivePreview(cursor.View, cursor.Player); }
-                    catch (Exception ex) { DIYChefPlugin.Warn("Live preview unavailable: " + ex); }
-                ui.Name = Label(frame, "Chef name", "", textX, l.DetailTextTop, l.DetailTextWidth, ChefGridPanelLayout.NameHeight, 22, Ink);
-                ui.Name.resizeTextForBestFit = true; ui.Name.resizeTextMinSize = 16; ui.Name.resizeTextMaxSize = 22;
-                ui.Kind = Label(frame, "Chef kind", "", textX, l.KindTop, l.DetailTextWidth, ChefGridPanelLayout.InfoRowHeight, 15, Ink);
-                ui.Kind.resizeTextForBestFit = true; ui.Kind.resizeTextMinSize = 11; ui.Kind.resizeTextMaxSize = 15;
-                ui.Position = Label(frame, "Position", "", textX, l.PositionTop, l.DetailTextWidth, ChefGridPanelLayout.InfoRowHeight, 15, Ink);
-                ui.Hat = DetailControl("Hat", textX, l.HatTop, l.DetailTextWidth);
-                ui.Hint = Label(frame, "Customize hint", "", textX, l.HintTop, l.DetailTextWidth, ChefGridPanelLayout.HintHeight, 11, Ink);
-                ui.Hint.resizeTextForBestFit = true; ui.Hint.resizeTextMinSize = 9; ui.Hint.resizeTextMaxSize = 11;
-                ui.Status = Label(frame, "Preview status", "", l.DetailLeft, detailY + (imageSize - 48) / 2, imageSize, 48, 16, Ink);
-                ui.Status.resizeTextForBestFit = true; ui.Status.resizeTextMinSize = 11; ui.Status.resizeTextMaxSize = 16;
-                ui.Grid = Rect(frame, "Grid", 0, 0, 1280, 720);
-                ui.Cells = new Cell[l.VisibleCount];
-                for (int slot = 0; slot < ui.Cells.Length; slot++)
-                {
-                    var rect = l.Cell(slot); float side = rect.Size;
-                    var cell = ui.Cells[slot] = new Cell();
-                    cell.Background = Box(ui.Grid, "Chef", rect.X, rect.Y, side, side, ChefGridTheme.Cell);
-                    cell.Root = cell.Background.gameObject;
-                    cell.Portrait = Rect(cell.Root.transform, "Portrait", 0, 0, side, side).gameObject.AddComponent<RawImage>();
-                    cell.Portrait.raycastTarget = false;
-                    cell.Loading = Rect(cell.Root.transform, "Portrait loading", (side - 26) / 2, (side - 26) / 2, 26, 26)
-                        .gameObject.AddComponent<ChefGridLoadingIndicator>();
-                    cell.Loading.sprite = loadingArtwork;
-                    cell.Loading.color = loadingArtwork == null ? Ink : Color.white;
-                    cell.Loading.preserveAspect = true;
-                    cell.Loading.raycastTarget = false;
-                    cell.Failure = Label(cell.Root.transform, "Portrait unavailable", "!", 0, 0, side, side, 22, Ink);
-                    cell.Failure.enabled = false;
-                    cell.Locked = Label(cell.Root.transform, "Locked chef", "", 2, 2, side - 4, side - 4, 14, Ink);
-                    cell.Locked.resizeTextForBestFit = true; cell.Locked.resizeTextMinSize = 8; cell.Locked.resizeTextMaxSize = 14;
-                    cell.Locked.enabled = false;
-                    const float stroke = 5;
-                    cell.Highlight = new[] {
-                        Box(cell.Root.transform, "Selected top", -stroke, -stroke, side + stroke * 2, stroke, Ink),
-                        Box(cell.Root.transform, "Selected right", side, 0, stroke, side, Ink),
-                        Box(cell.Root.transform, "Selected bottom", -stroke, side, side + stroke * 2, stroke, Ink),
-                        Box(cell.Root.transform, "Selected left", -stroke, 0, stroke, side, Ink) };
-                }
-                float trackX = l.ScrollLeft;
-                Box(frame, "Scroll track", trackX, l.GridTop, 6, l.GridHeight, new Color(Ink.r, Ink.g, Ink.b, 0.15f));
-                ui.Scroll = (RectTransform)Box(frame, "Scroll thumb", trackX, l.GridTop, 6, l.GridHeight, Ink).transform;
-                ActionButton("Confirm", l.Confirm, out ui.Accept, out ui.Icon, out ui.Key);
+                BuildPlayerPanel(cursor, loadingArtwork);
             }
-            ActionButton("Back", ChefGridPanelLayout.Back, out backLabel, out backIcon, out backKey);
+
+            // Footer Back button (LevelBrowser elevated pill button).
+            var backRect = ChefGridPanelLayout.Back;
+            backDepth = Box(frame, "BackDepth", backRect.X, backRect.Y + 5f, backRect.Width, backRect.Height, 22f, ChefGridTheme.ButtonDepth);
+            backFace = Box(frame, "BackFace", backRect.X, backRect.Y, backRect.Width, backRect.Height, 22f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+            BuildActionLabel(backFace.transform, backRect.Width, backRect.Height, 24, out backLabel, out backIcon, out backKeyCap, out backKey);
             backLabel.text = I18n.Get(TextKey.GridBack);
+        }
+
+        void BuildPlayerPanel(Cursor cursor, Sprite loadingArtwork)
+        {
+            var l = cursor.Layout;
+            var ui = cursor.UI = new Panel();
+            float cardRadius = l.SinglePlayer ? 24f : 22f;
+
+            // Elevated white/ice-blue card container (detail card in 1P; full player card in 2-4P).
+            Box(frame, "PlayerCardDepth_" + cursor.Player, l.CardLeft, l.CardTop + 6f, l.CardWidth, l.CardHeight, cardRadius, ChefGridTheme.DetailDepth);
+            Box(frame, "PlayerCardFace_" + cursor.Player, l.CardLeft, l.CardTop, l.CardWidth, l.CardHeight, cardRadius, ChefGridTheme.CardTop, ChefGridTheme.CardBottom);
+
+            // Player-coloured top header strip with rounded top corners.
+            ui.HeaderFill = Box(frame, "PlayerHeader_" + cursor.Player, l.CardLeft, l.CardTop, l.CardWidth, l.HeaderHeight,
+                cardRadius, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom, ChefGridGraphic.ShapeKind.TopBox);
+            ui.Player = Label(ui.HeaderFill.transform, "PlayerLabel", "P" + (cursor.Player + 1),
+                18f, 0f, l.CardWidth - 72f, l.HeaderHeight, l.SinglePlayer ? 26 : 24, Color.white, true, TextAnchor.MiddleLeft);
+            ui.Player.resizeTextForBestFit = true;
+            ui.Player.resizeTextMinSize = 14;
+            ui.Player.resizeTextMaxSize = l.SinglePlayer ? 26 : 24;
+
+            float badgeSize = 32f;
+            ui.ReadyBadgeBg = Box(ui.HeaderFill.transform, "ReadyBadge", l.CardWidth - badgeSize - 14f, (l.HeaderHeight - badgeSize) * 0.5f,
+                badgeSize, badgeSize, badgeSize * 0.5f, ChefGridTheme.ReadyTop, ChefGridTheme.ReadyBottom);
+            ui.ReadyCheck = Box(ui.ReadyBadgeBg.transform, "ReadyCheck", 4f, 4f, badgeSize - 8f, badgeSize - 8f, 0f,
+                Color.white, Color.white, ChefGridGraphic.ShapeKind.Check);
+
+            // Chef portrait grid cells.
+            ui.Grid = Rect(frame, "Grid_" + cursor.Player, 0f, 0f, ChefGridPanelLayout.CanvasWidth, ChefGridPanelLayout.CanvasHeight);
+            ui.Cells = new Cell[l.VisibleCount];
+            float cellRadius = l.Side >= 130f ? 18f : l.Side >= 108f ? 15f : 13f;
+            float inset = l.Side >= 110f ? 6f : 5f;
+            float innerRadius = Math.Max(6f, cellRadius - 4f);
+            float innerSide = l.Side - inset * 2f;
+
+            for (int slot = 0; slot < ui.Cells.Length; slot++)
+            {
+                var rect = l.Cell(slot);
+                float side = rect.Size;
+                var cell = ui.Cells[slot] = new Cell();
+                var root = Rect(ui.Grid, "Chef_" + slot, rect.X, rect.Y, side, side);
+                cell.Root = root.gameObject;
+
+                cell.Depth = Box(root, "Depth", 0f, 5f, side, side, cellRadius, ChefGridTheme.CardDepth);
+                cell.Face = Box(root, "Face", 0f, 0f, side, side, cellRadius, ChefGridTheme.CardTop, ChefGridTheme.CardBottom);
+                cell.InnerFrame = Box(root, "InnerFrame", inset, inset, innerSide, innerSide, innerRadius, ChefGridTheme.CardTop, ChefGridTheme.CardBottom);
+
+                cell.Portrait = Box(root, "Portrait", inset, inset, innerSide, innerSide, innerRadius, Color.white);
+
+                float spinnerSize = Mathf.Clamp(side * 0.32f, 24f, 42f);
+                cell.Loading = Rect(root, "PortraitLoading", (side - spinnerSize) * 0.5f, (side - spinnerSize) * 0.5f, spinnerSize, spinnerSize)
+                    .gameObject.AddComponent<ChefGridLoadingIndicator>();
+                cell.Loading.sprite = loadingArtwork;
+                cell.Loading.color = ChefGridTheme.Deep;
+                cell.Loading.preserveAspect = true;
+                cell.Loading.raycastTarget = false;
+
+                cell.Failure = Label(root, "PortraitUnavailable", "!", 0f, 0f, side, side, 28, Ink, true);
+                cell.Failure.enabled = false;
+
+                cell.LockedShade = Box(root, "LockedShade", inset, inset, innerSide, innerSide, innerRadius,
+                    ChefGridTheme.LockedTop, ChefGridTheme.LockedBottom);
+                float lockSize = Mathf.Clamp(innerSide * 0.36f, 24f, 42f);
+                cell.LockIcon = Box(cell.LockedShade.transform, "LockIcon", (innerSide - lockSize) * 0.5f, innerSide * 0.16f,
+                    lockSize, lockSize, 0f, Color.white, Color.white, ChefGridGraphic.ShapeKind.Lock);
+                cell.Locked = Label(cell.LockedShade.transform, "LockedText", "", 4f, innerSide * 0.56f, innerSide - 8f, innerSide * 0.38f,
+                    18, Color.white, false);
+                cell.Locked.resizeTextForBestFit = true;
+                cell.Locked.resizeTextMinSize = 10;
+                cell.Locked.resizeTextMaxSize = 18;
+                cell.LockedShade.gameObject.SetActive(false);
+            }
+
+            // Rounded capsule scrollbar track & thumb.
+            Box(frame, "ScrollTrack_" + cursor.Player, l.ScrollLeft, l.GridTop, ChefGridPanelLayout.ScrollWidth, l.GridHeight,
+                ChefGridPanelLayout.ScrollWidth * 0.5f, ChefGridTheme.ScrollTrack);
+            ui.ScrollThumb = Box(frame, "ScrollThumb_" + cursor.Player, l.ScrollLeft, l.GridTop, ChefGridPanelLayout.ScrollWidth, l.GridHeight,
+                ChefGridPanelLayout.ScrollWidth * 0.5f, ChefGridTheme.ScrollThumb);
+            ui.ScrollThumbRect = ui.ScrollThumb.rectTransform;
+
+            // Live 3D preview stage.
+            float stageRadius = l.SinglePlayer ? 20f : 16f;
+            Box(frame, "PreviewStageDepth_" + cursor.Player, l.PreviewLeft, l.PreviewTop + 4f, l.PreviewSize, l.PreviewSize,
+                stageRadius, ChefGridTheme.PreviewStageDepth);
+            Box(frame, "PreviewStage_" + cursor.Player, l.PreviewLeft, l.PreviewTop, l.PreviewSize, l.PreviewSize,
+                stageRadius, ChefGridTheme.PreviewStageTop, ChefGridTheme.PreviewStageBottom);
+            ui.Detail = Rect(frame, "SelectedPortrait_" + cursor.Player, l.PreviewLeft, l.PreviewTop, l.PreviewSize, l.PreviewSize)
+                .gameObject.AddComponent<RawImage>();
+            ui.Detail.raycastTarget = false;
+            if (cursor.Preview == null)
+            {
+                try { cursor.Preview = new ChefGridLivePreview(cursor.View, cursor.Player); }
+                catch (Exception ex) { DIYChefPlugin.Warn("Live preview unavailable: " + ex); }
+            }
+            ui.Status = Label(frame, "PreviewStatus_" + cursor.Player, "", l.PreviewLeft + 12f,
+                l.PreviewTop + (l.PreviewSize - 56f) * 0.5f, l.PreviewSize - 24f, 56f, 20, Ink, false);
+            ui.Status.resizeTextForBestFit = true;
+            ui.Status.resizeTextMinSize = 12;
+            ui.Status.resizeTextMaxSize = 20;
+
+            // Divider line.
+            Box(frame, "Divider_" + cursor.Player, l.DividerLeft, l.DividerTop, l.DividerWidth, 2f, 1f, ChefGridTheme.Divider);
+
+            // Chef name (OS bodyFont for full CJK/custom filename glyph coverage).
+            int nameSize = l.SinglePlayer ? 34 : 26;
+            ui.Name = Label(frame, "ChefName_" + cursor.Player, "", l.DetailTextLeft, l.NameTop, l.DetailTextWidth, l.NameHeight,
+                nameSize, Ink, false, l.SinglePlayer ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+            ui.Name.resizeTextForBestFit = true;
+            ui.Name.resizeTextMinSize = 16;
+            ui.Name.resizeTextMaxSize = nameSize;
+
+            // Kind pill + Position counter.
+            ui.KindPill = Box(frame, "KindPill_" + cursor.Player, l.KindLeft, l.MetaTop, l.KindWidth, l.MetaHeight,
+                l.MetaHeight * 0.5f, ChefGridTheme.TagOfficialTop, ChefGridTheme.TagOfficialBottom);
+            ui.Kind = Label(ui.KindPill.transform, "ChefKind", "", 10f, 0f, l.KindWidth - 20f, l.MetaHeight,
+                l.SinglePlayer ? 18 : 15, Ink, false);
+            ui.Kind.resizeTextForBestFit = true;
+            ui.Kind.resizeTextMinSize = 10;
+            ui.Kind.resizeTextMaxSize = l.SinglePlayer ? 18 : 15;
+
+            ui.Position = Label(frame, "Position_" + cursor.Player, "", l.PositionLeft, l.MetaTop, l.PositionWidth, l.MetaHeight,
+                l.SinglePlayer ? 20 : 16, ChefGridTheme.SubInk, true, TextAnchor.MiddleRight);
+            ui.Position.resizeTextForBestFit = true;
+            ui.Position.resizeTextMinSize = 11;
+            ui.Position.resizeTextMaxSize = l.SinglePlayer ? 20 : 16;
+
+            // Elevated hat selector pill with vector chevrons and per-segment hover highlights.
+            float hatRadius = l.SinglePlayer ? 16f : 13f;
+            ui.HatDepth = Box(frame, "HatDepth_" + cursor.Player, l.HatLeft, l.HatTop + 4f, l.HatWidth, l.HatHeight,
+                hatRadius, ChefGridTheme.ButtonDepth);
+            ui.HatFace = Box(frame, "HatFace_" + cursor.Player, l.HatLeft, l.HatTop, l.HatWidth, l.HatHeight,
+                hatRadius, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+            Transform ht = ui.HatFace.transform;
+            float arrowW = l.HatArrowWidth;
+            float midW = l.HatWidth - arrowW * 2f;
+            ui.HatPrevBg = Box(ht, "HatPrevBg", 2f, 2f, arrowW - 2f, l.HatHeight - 4f, Math.Max(6f, hatRadius - 2f), Color.clear);
+            ui.HatMidBg = Box(ht, "HatMidBg", arrowW, 2f, midW, l.HatHeight - 4f, 6f, Color.clear);
+            ui.HatNextBg = Box(ht, "HatNextBg", l.HatWidth - arrowW, 2f, arrowW - 2f, l.HatHeight - 4f, Math.Max(6f, hatRadius - 2f), Color.clear);
+
+            float chevSize = l.SinglePlayer ? 24f : 18f;
+            Box(ht, "HatPrevIcon", (arrowW - chevSize) * 0.5f, (l.HatHeight - chevSize) * 0.5f, chevSize, chevSize, 0f,
+                Color.white, Color.white, ChefGridGraphic.ShapeKind.ChevronLeft);
+            Box(ht, "HatNextIcon", l.HatWidth - arrowW + (arrowW - chevSize) * 0.5f, (l.HatHeight - chevSize) * 0.5f, chevSize, chevSize, 0f,
+                Color.white, Color.white, ChefGridGraphic.ShapeKind.ChevronRight);
+
+            ui.Hat = Label(ht, "HatValue", "", arrowW + 4f, 0f, midW - 8f, l.HatHeight, l.SinglePlayer ? 22 : 18, Color.white, false);
+            ui.Hat.resizeTextForBestFit = true;
+            ui.Hat.resizeTextMinSize = 11;
+            ui.Hat.resizeTextMaxSize = l.SinglePlayer ? 22 : 18;
+
+            // Hat cycle hint.
+            ui.Hint = Label(frame, "CustomizeHint_" + cursor.Player, "", l.DetailTextLeft, l.HintTop, l.DetailTextWidth, l.HintHeight,
+                l.SinglePlayer ? 17 : 14, ChefGridTheme.SubInk, false, l.SinglePlayer ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+            ui.Hint.resizeTextForBestFit = true;
+            ui.Hint.resizeTextMinSize = 10;
+            ui.Hint.resizeTextMaxSize = l.SinglePlayer ? 17 : 14;
+
+            // Full-width elevated confirm button.
+            float confirmRadius = l.SinglePlayer ? 18f : 15f;
+            ui.ConfirmDepth = Box(frame, "ConfirmDepth_" + cursor.Player, l.Confirm.X, l.Confirm.Y + 5f, l.Confirm.Width, l.Confirm.Height,
+                confirmRadius, ChefGridTheme.ButtonDepth);
+            ui.ConfirmFace = Box(frame, "ConfirmFace_" + cursor.Player, l.Confirm.X, l.Confirm.Y, l.Confirm.Width, l.Confirm.Height,
+                confirmRadius, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+            BuildActionLabel(ui.ConfirmFace.transform, l.Confirm.Width, l.Confirm.Height, l.SinglePlayer ? 30 : 23,
+                out ui.Accept, out ui.Icon, out ui.ConfirmKeyCap, out ui.Key);
+            AddShadow(ui.Accept);
         }
 
         void Refresh()
         {
             heading.text = I18n.Format(TextKey.GridTitle, entries.Count);
             if (backLabel != null) backLabel.text = I18n.Get(TextKey.GridBack);
+
+            // Top-right status pill
+            if (cursors.Count == 1)
+            {
+                var c0 = cursors[0];
+                bool c0Ready = ready.IsConfirmed(c0.Key);
+                var swatch0 = ChefGridTheme.DerivePlayerSwatch(PlayerColour(c0));
+                if (c0Ready)
+                {
+                    statusPillFace.Fill(ChefGridTheme.ReadyTop, ChefGridTheme.ReadyBottom);
+                    statusPillDepth.Fill(ChefGridTheme.ReadyDepth);
+                    statusPillText.color = Color.white;
+                }
+                else
+                {
+                    statusPillFace.Fill(swatch0.Top, swatch0.Bottom);
+                    statusPillDepth.Fill(swatch0.Depth);
+                    statusPillText.color = swatch0.Text;
+                }
+                statusPillText.text = I18n.Format(c0Ready ? TextKey.GridPlayerReady : TextKey.GridPlayerSelecting, c0.Player + 1) +
+                    "  ·  " + (c0.Index + 1) + " / " + entries.Count;
+            }
+            else
+            {
+                int readyCount = 0;
+                foreach (var c in cursors) if (ready.IsConfirmed(c.Key)) readyCount++;
+                bool allReady = readyCount == cursors.Count && cursors.Count > 0;
+                statusPillFace.Fill(allReady ? ChefGridTheme.ReadyTop : ChefGridTheme.ButtonTop,
+                    allReady ? ChefGridTheme.ReadyBottom : ChefGridTheme.ButtonBottom);
+                statusPillDepth.Fill(allReady ? ChefGridTheme.ReadyDepth : ChefGridTheme.ButtonDepth);
+                statusPillText.color = Color.white;
+                statusPillText.text = I18n.Format(TextKey.GridTeamReady, readyCount, cursors.Count);
+            }
+
             foreach (var cursor in cursors)
             {
-                var ui = cursor.UI; var l = cursor.Layout;
-                var playerColour = PlayerColour(cursor);
-                ui.PlayerBackground.color = playerColour;
+                var ui = cursor.UI;
+                var l = cursor.Layout;
+                var swatch = ChefGridTheme.DerivePlayerSwatch(PlayerColour(cursor));
                 bool confirmed = ready.IsConfirmed(cursor.Key);
+
+                ui.HeaderFill.Fill(swatch.Top, swatch.Bottom);
+                ui.Player.color = swatch.Text;
                 ui.Player.text = I18n.Format(confirmed ? TextKey.GridPlayerReady : TextKey.GridPlayerSelecting, cursor.Player + 1);
+                ui.ReadyBadgeBg.gameObject.SetActive(confirmed);
+
                 for (int slot = 0; slot < ui.Cells.Length; slot++)
                 {
-                    var cell = ui.Cells[slot]; int index = cursor.FirstRow * l.Columns + slot;
+                    var cell = ui.Cells[slot];
+                    int index = cursor.FirstRow * l.Columns + slot;
                     cell.Root.SetActive(index < entries.Count);
                     if (index >= entries.Count) continue;
+
                     var entry = entries[index];
                     var texture = entry.Locked || portraits == null ? null : portraits.Get(entry);
-                    cell.Portrait.texture = texture; cell.Portrait.enabled = texture != null;
+                    cell.Portrait.SetTexture(texture);
+                    cell.Portrait.enabled = texture != null;
                     bool unavailable = portraits == null || portraits.Failed(entry);
                     cell.Loading.gameObject.SetActive(!entry.Locked && texture == null && !unavailable);
                     cell.Failure.enabled = !entry.Locked && texture == null && unavailable;
-                    cell.Locked.enabled = entry.Locked;
+
+                    cell.LockedShade.gameObject.SetActive(entry.Locked);
                     if (entry.Locked) cell.Locked.text = I18n.Get(TextKey.GridLocked);
+
                     cell.Selected = !entry.Locked && index == cursor.Index;
-                    cell.Background.color = cell.Selected ? playerColour : entry.Locked ? new Color(0.38f, 0.42f, 0.44f, 0.25f) : ChefGridTheme.Cell;
-                    foreach (var edge in cell.Highlight) { edge.enabled = cell.Selected; edge.color = playerColour; }
-                    if (cell.Selected) cell.Root.transform.SetAsLastSibling();
+                    if (cell.Selected)
+                    {
+                        cell.Depth.Fill(swatch.Depth);
+                        cell.Face.Fill(swatch.Top, swatch.Bottom);
+                        cell.InnerFrame.Fill(Color.white, ChefGridTheme.CardBottom);
+                        cell.Root.transform.SetAsLastSibling();
+                    }
+                    else if (entry.Locked)
+                    {
+                        cell.Depth.Fill(ChefGridTheme.MutedDepth);
+                        cell.Face.Fill(ChefGridTheme.MutedTop, ChefGridTheme.MutedBottom);
+                        cell.InnerFrame.Fill(ChefGridTheme.MutedTop, ChefGridTheme.MutedBottom);
+                    }
+                    else
+                    {
+                        cell.Depth.Fill(ChefGridTheme.CardDepth);
+                        cell.Face.Fill(ChefGridTheme.CardTop, ChefGridTheme.CardBottom);
+                        cell.InnerFrame.Fill(ChefGridTheme.CardTop, ChefGridTheme.CardBottom);
+                    }
                 }
+
                 var selected = IsSelectable(cursor.Index) ? entries[cursor.Index] : null;
                 var detail = selected == null || cursor.Preview == null ? null : cursor.Preview.Image;
                 if (detail != ui.Detail.texture) ui.ReadyAt = Time.unscaledTime;
-                ui.Detail.texture = detail; ui.Detail.enabled = detail != null;
-                if (detail != null) ui.Detail.color = new Color(1, 1, 1, Mathf.Clamp01((Time.unscaledTime - ui.ReadyAt) / 0.15f));
+                ui.Detail.texture = detail;
+                ui.Detail.enabled = detail != null;
+                if (detail != null) ui.Detail.color = new Color(1f, 1f, 1f, Mathf.Clamp01((Time.unscaledTime - ui.ReadyAt) / 0.15f));
                 ui.Status.enabled = detail == null;
-                ui.Status.text = I18n.Get(selected == null ? TextKey.GridNoAvailableChefs : cursor.Preview == null || cursor.Preview.Failed ? TextKey.GridPreviewFailed : TextKey.GridPreviewLoading);
+                ui.Status.text = I18n.Get(selected == null ? TextKey.GridNoAvailableChefs :
+                    cursor.Preview == null || cursor.Preview.Failed ? TextKey.GridPreviewFailed : TextKey.GridPreviewLoading);
+
                 ui.Name.text = selected == null ? "" : selected.Label;
-                ui.Kind.text = selected == null ? "" : I18n.Get(selected.CustomID == ChefIdentity.Official ? TextKey.GridKindOriginal : TextKey.GridKindCustom);
+                bool isCustom = selected != null && selected.CustomID != ChefIdentity.Official;
+                ui.KindPill.Fill(
+                    isCustom ? ChefGridTheme.TagCustomTop : ChefGridTheme.TagOfficialTop,
+                    isCustom ? ChefGridTheme.TagCustomBottom : ChefGridTheme.TagOfficialBottom);
+                ui.Kind.color = isCustom ? ChefGridTheme.TagCustomInk : Ink;
+                ui.Kind.text = selected == null ? "" : I18n.Get(isCustom ? TextKey.GridKindCustom : TextKey.GridKindOriginal);
                 ui.Position.text = (cursor.Index + 1) + " / " + entries.Count;
+
+                // Hat control styling & segment hover highlight
                 string hat = PlayerHats.Get(ClientUserSystem.m_Users._items[cursor.Player]);
                 ui.Hat.text = selected == null ? "" : HatLabel(hat);
+                bool hatInteractive = !confirmed && selected != null;
+                ui.HatFace.Fill(hatInteractive ? ChefGridTheme.ButtonTop : ChefGridTheme.MutedTop,
+                    hatInteractive ? ChefGridTheme.ButtonBottom : ChefGridTheme.MutedBottom);
+                ui.HatDepth.Fill(hatInteractive ? ChefGridTheme.ButtonDepth : ChefGridTheme.MutedDepth);
+                ui.HatPrevBg.Fill(hatInteractive && cursor.HoverHatPart == 0 ? ChefGridTheme.HoverTop : Color.clear,
+                    hatInteractive && cursor.HoverHatPart == 0 ? ChefGridTheme.HoverBottom : Color.clear);
+                ui.HatMidBg.Fill(hatInteractive && cursor.HoverHatPart == 1 ? ChefGridTheme.HoverTop : Color.clear,
+                    hatInteractive && cursor.HoverHatPart == 1 ? ChefGridTheme.HoverBottom : Color.clear);
+                ui.HatNextBg.Fill(hatInteractive && cursor.HoverHatPart == 2 ? ChefGridTheme.HoverTop : Color.clear,
+                    hatInteractive && cursor.HoverHatPart == 2 ? ChefGridTheme.HoverBottom : Color.clear);
+
                 string button = ChefGridButtonPrompts.Describe(cursor.Input, cursor.Customize);
                 ui.Hint.text = selected == null ? "" : I18n.Format(TextKey.GridHintCycleHat, button);
+
+                // Scrollbar thumb
                 float height = l.ThumbHeight(entries.Count);
-                ui.Scroll.sizeDelta = new Vector2(6, height);
-                ui.Scroll.anchoredPosition = new Vector2(l.ScrollLeft + 3, -l.ThumbTop(cursor.FirstRow, entries.Count) - height / 2);
+                ui.ScrollThumbRect.sizeDelta = new Vector2(ChefGridPanelLayout.ScrollWidth, height);
+                ui.ScrollThumbRect.anchoredPosition = new Vector2(l.ScrollLeft + ChefGridPanelLayout.ScrollWidth * 0.5f,
+                    -l.ThumbTop(cursor.FirstRow, entries.Count) - height * 0.5f);
+                ui.ScrollThumb.Fill(cursor.HoverScroll || l.Dragging ? ChefGridTheme.ScrollThumbHover : ChefGridTheme.ScrollThumb);
+
+                // Confirm button state
+                if (selected == null)
+                {
+                    ui.ConfirmFace.Fill(ChefGridTheme.MutedTop, ChefGridTheme.MutedBottom);
+                    ui.ConfirmDepth.Fill(ChefGridTheme.MutedDepth);
+                }
+                else if (cursor.HoverConfirm)
+                {
+                    ui.ConfirmFace.Fill(ChefGridTheme.HoverTop, ChefGridTheme.HoverBottom);
+                    ui.ConfirmDepth.Fill(ChefGridTheme.HoverDepth);
+                }
+                else if (confirmed)
+                {
+                    ui.ConfirmFace.Fill(ChefGridTheme.ReadyTop, ChefGridTheme.ReadyBottom);
+                    ui.ConfirmDepth.Fill(ChefGridTheme.ReadyDepth);
+                }
+                else
+                {
+                    ui.ConfirmFace.Fill(ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+                    ui.ConfirmDepth.Fill(ChefGridTheme.ButtonDepth);
+                }
+
                 ui.Accept.text = I18n.Get(selected == null ? TextKey.GridAcceptUnavailable : confirmed ? TextKey.GridAcceptEdit : TextKey.GridAcceptReady);
                 ui.Prompts.Refresh(cursor.Input, cursor.Buttons[4], cursor.Buttons[5]);
-                ShowPrompt(ui.Icon, ui.Key, ui.Prompts.Accept);
+                ShowPrompt(ui.Icon, ui.ConfirmKeyCap, ui.Key, ui.Prompts.Accept);
             }
+
+            // Back button hover styling
+            backFace.Fill(hoverBack ? ChefGridTheme.HoverTop : ChefGridTheme.ButtonTop,
+                hoverBack ? ChefGridTheme.HoverBottom : ChefGridTheme.ButtonBottom);
+            backDepth.Fill(hoverBack ? ChefGridTheme.HoverDepth : ChefGridTheme.ButtonDepth);
             backPrompts.Refresh(backInput, null, backButton);
-            ShowPrompt(backIcon, backKey, backPrompts.Back);
+            ShowPrompt(backIcon, backKeyCap, backKey, backPrompts.Back);
         }
 
         static Color PlayerColour(Cursor cursor)
         {
             var data = ClientUserSystem.m_Users._items[cursor.Player].SelectedChefData;
-            if (data == null || data.Colour == null) return ChefGridTheme.Control;
+            if (data == null || data.Colour == null) return ChefGridTheme.ButtonTop;
             // MaskColour is the actual neckerchief dye, whereas UIColour is a
             // separate muted palette (its red is brown). Lift the dye for an
             // unlit UI swatch; the model receives lighting in its preview scene.
-            const float exposure = 4;
+            const float exposure = 4f;
             var dye = data.Colour.MaskColour;
             return new Color(Mathf.Clamp01(dye.r * exposure), Mathf.Clamp01(dye.g * exposure),
-                Mathf.Clamp01(dye.b * exposure), 1);
+                Mathf.Clamp01(dye.b * exposure), 1f);
         }
 
         string HatLabel(string hat)
@@ -682,22 +1012,20 @@ namespace OC2DIYChef
             }
         }
 
-        Text DetailControl(string name, float x, float y, float width)
-        {
-            Box(frame, name, x, y, width, 28, ChefGridTheme.Control);
-            Label(frame, name + " previous", "‹", x, y, 22, 28, 24, Color.white);
-            Label(frame, name + " next", "›", x + width - 22, y, 22, 28, 24, Color.white);
-            var text = Label(frame, name + " value", "", x + 22, y, width - 44, 28, 16, Color.white);
-            text.resizeTextForBestFit = true; text.resizeTextMinSize = 9; text.resizeTextMaxSize = 16;
-            return text;
-        }
-
         void DestroyUI()
         {
             if (canvasObject != null) { canvasObject.SetActive(false); Object.Destroy(canvasObject); canvasObject = null; }
-            heading = null; backLabel = null;
-            if (ownsFont && font != null) Object.Destroy(font);
-            ownsFont = false; font = null;
+            heading = null;
+            statusPillText = null;
+            backLabel = null;
+            backKey = null;
+            backIcon = null;
+            statusPillDepth = statusPillFace = null;
+            backDepth = backFace = backKeyCap = null;
+            if (ownsBodyFont && bodyFont != null) Object.Destroy(bodyFont);
+            ownsBodyFont = false;
+            bodyFont = null;
+            displayFont = null;
         }
 
         static RectTransform Rect(Transform parent, string name, float x, float y, float w, float h)
@@ -705,57 +1033,87 @@ namespace OC2DIYChef
             var go = new GameObject(name, typeof(RectTransform));
             var rect = (RectTransform)go.transform;
             rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(w, h);
-            rect.anchoredPosition = new Vector2(x + w / 2, -y - h / 2);
+            rect.anchoredPosition = new Vector2(x + w * 0.5f, -y - h * 0.5f);
             return rect;
         }
 
-        static Image Box(Transform parent, string name, float x, float y, float w, float h, Color colour)
+        static ChefGridGraphic Box(Transform parent, string name, float x, float y, float w, float h, float radius,
+            Color top, Color? bottom = null, ChefGridGraphic.ShapeKind shape = ChefGridGraphic.ShapeKind.Box)
         {
-            var box = Rect(parent, name, x, y, w, h).gameObject.AddComponent<Image>();
-            box.color = colour;
-            box.raycastTarget = false;
-            return box;
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(ChefGridGraphic));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(w, h);
+            rect.anchoredPosition = new Vector2(x + w * 0.5f, -y - h * 0.5f);
+            var graphic = go.GetComponent<ChefGridGraphic>();
+            graphic.raycastTarget = false;
+            graphic.Radius = radius;
+            graphic.Shape = shape;
+            graphic.Fill(top, bottom.HasValue ? bottom.Value : top);
+            return graphic;
         }
 
-        Text Label(Transform parent, string name, string value, float x, float y, float w, float h, int size, Color colour)
+        Text Label(Transform parent, string name, string value, float x, float y, float w, float h, int size,
+            Color colour, bool useDisplayFont, TextAnchor alignment = TextAnchor.MiddleCenter)
         {
             var text = Rect(parent, name, x, y, w, h).gameObject.AddComponent<Text>();
-            text.font = font;
+            text.font = useDisplayFont && displayFont != null ? displayFont : bodyFont;
             text.fontSize = size;
             text.text = value;
             text.color = colour;
-            text.alignment = TextAnchor.MiddleCenter;
+            text.alignment = alignment;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;
             text.raycastTarget = false;
             return text;
         }
 
-        void ActionButton(string name, ChefGridActionRect rect, out Text label, out Image icon, out Text key)
+        static void AddShadow(Text text)
         {
-            var background = Box(frame, name, rect.X, rect.Y, rect.Width, rect.Height, ChefGridTheme.Control);
-            label = Label(background.transform, "Label", "", 6, 0, rect.Width - 66, rect.Height, 17, Color.white);
+            var shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.04f, 0.18f, 0.27f, 0.45f);
+            shadow.effectDistance = new Vector2(0f, -2f);
+        }
+
+        void BuildActionLabel(Transform buttonTransform, float width, float height, int fontSize,
+            out Text label, out Image icon, out ChefGridGraphic keyCap, out Text key)
+        {
+            float badgeW = Mathf.Clamp(width * 0.30f, 64f, 92f);
+            float badgeH = Mathf.Clamp(height - 20f, 28f, 38f);
+            float badgeX = width - badgeW - 14f;
+            float badgeY = (height - badgeH) * 0.5f;
+
+            label = Label(buttonTransform, "Label", "", 16f, 0f, badgeX - 22f, height, fontSize, Color.white, true, TextAnchor.MiddleCenter);
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 10;
-            label.resizeTextMaxSize = 17;
-            key = Label(background.transform, "Key", "", rect.Width - 56, 0, 50, rect.Height, 13, Color.white);
+            label.resizeTextMinSize = 13;
+            label.resizeTextMaxSize = fontSize;
+
+            keyCap = Box(buttonTransform, "KeyCap", badgeX, badgeY, badgeW, badgeH, 10f, ChefGridTheme.KeyCapTop, ChefGridTheme.KeyCapBottom);
+            key = Label(keyCap.transform, "Key", "", 6f, 0f, badgeW - 12f, badgeH, 17, Ink, false);
             key.resizeTextForBestFit = true;
             key.resizeTextMinSize = 10;
-            key.resizeTextMaxSize = 13;
-            icon = Rect(background.transform, "Key icon", rect.Width - 42, (rect.Height - 24) / 2, 24, 24).gameObject.AddComponent<Image>();
+            key.resizeTextMaxSize = 17;
+
+            float iconSize = Mathf.Clamp(height - 18f, 28f, 40f);
+            icon = Rect(buttonTransform, "KeyIcon", width - iconSize - 18f, (height - iconSize) * 0.5f, iconSize, iconSize)
+                .gameObject.AddComponent<Image>();
             icon.preserveAspect = true;
             icon.raycastTarget = false;
         }
 
-        static void ShowPrompt(Image icon, Text key, ChefGridButtonPrompt prompt)
+        static void ShowPrompt(Image icon, ChefGridGraphic keyCap, Text key, ChefGridButtonPrompt prompt)
         {
+            bool hasIcon = prompt.Icon != null;
             icon.sprite = prompt.Icon;
-            icon.enabled = prompt.Icon != null;
-            key.text = prompt.Key;
-            key.enabled = prompt.Icon == null;
+            icon.enabled = hasIcon;
+            bool hasKey = !hasIcon && !string.IsNullOrEmpty(prompt.Key);
+            keyCap.gameObject.SetActive(hasKey);
+            key.text = hasKey ? prompt.Key : "";
         }
 
         internal void CloseGrid()
@@ -824,11 +1182,9 @@ namespace OC2DIYChef
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(FrontendChefCustomisation), "Update")]
-        static bool UpdateChef(FrontendChefCustomisation __instance)
+        static bool SuppressOriginalPlayerMenu(FrontendChefCustomisation __instance)
         {
-            // Other uses of chef customisation (lobby and DLC auto-selection) keep their normal behavior.
-            var menu = ChefGridMenu.Active;
-            return menu == null || !menu.IsOpen || !menu.Owns(__instance);
+            return ChefGridMenu.Active == null || !ChefGridMenu.Active.Owns(__instance);
         }
     }
 }
