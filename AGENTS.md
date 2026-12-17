@@ -33,7 +33,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/Run-PlayerHatRegressio
 2. **插件与联机身份兼容**：保持 GUID `dev.gua.overcooked.diychef`、命名空间 `OC2DIYChef` 与 `partial class Patch` 类型身份不变。消息类型 `67` 保持与上游兼容；消息类型 `68` 不含协议版本头，改动其线格式时必须同步核对版本兼容说明与双端测试。
 3. **材质与网格所有权**：运行期实例材质必须通过 `Renderer.materials` 获取并排除 `ResourceCache.OwnsMaterial()`（不使用 `sharedMaterials` 或 `"(Instance)"` 名称猜测）；预制体绑定网格保持 `mesh.isReadable == true`（不在克隆前调用 `UploadMeshData(true)`）；`bindposes` 与 `boneWeights`（降序）须在 `mesh.triangles` 之前设置。
 4. **外部插件零耦合**：街机大厅入口（`ChefGridPlayerMenu`）保持零 `HostUtilities` 依赖且不修改原版 `m_menuOptions`；`ModelTestCompatibility` 保持零程序集引用并在反射/调用异常时静默降级。
-5. **内嵌资源与第三方署名**：`assets/UI/grid-background-flat.png` 为构建期内嵌的运行期 UI 资源，不可误删；更新 LZ4 版本时同步修改 `tools/Fetch-Lz4.ps1`、`AssetPipeline/Native/Lz4Codec.cs` 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+5. **内嵌资源与第三方署名**：更新 LZ4 版本时同步修改 `tools/Fetch-Lz4.ps1`、`AssetPipeline/Native/Lz4Codec.cs` 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；升级原生编解码器 `ChefCodec-x86.dll` 后须同步重跑 `tools/Build-ChefCodec.ps1` 并保留对应第三方许可证嵌入项。
 6. **多语言与编码规范**：所有玩家可见文案统一收敛至 [Infrastructure/I18n.cs](Infrastructure/I18n.cs)（`TextKey` + `I18n.Get/Format`，覆盖全部 12 种游戏语言，禁止在业务代码中硬编码或做 `if (chinese)` 分支）；含非 ASCII 字符的 `.cs` 文件必须保留 UTF-8 BOM；不修改游戏本体 DLL。
 7. **诚实汇报验证边界**：构建通过或离线测试通过（亦不可用原始断言总数衡量覆盖率）均不等于 Unity 渲染、原生 UI、真实手柄或双人 Steam 联机已验证；汇报时明确区分已测路径与待实机验证项。
 

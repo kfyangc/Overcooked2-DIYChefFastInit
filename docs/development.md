@@ -28,9 +28,7 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 - **内嵌资源**：[OC2DIYChef.csproj](../OC2DIYChef.csproj) 将以下资源直接嵌入插件 DLL，安装时只需单个 `DIYChefFastInit.dll`：
   1. `lib/lz4-win-x86.dll` → `OC2DIYChef.Native.LZ4.x86`（首次运行时释放至 `BepInEx/cache/DIYChefFastInit/native/`）
   2. `third_party/lz4/LICENSE` → `OC2DIYChef.Native.LZ4.LICENSE`（随原生库写出 `LZ4-LICENSE.txt`）
-  3. `assets/UI/grid-background-flat.png` → `OC2DIYChef.UI.GridBackgroundFlat.png`（厨师网格铺满宽度的蓝色餐具背景图）
-
-  4. ChefCodec-x86.dll 及 libwebp COPYING、Zstd LICENSE、rgbcx MIT 许可随插件嵌入，按原生模块摘要释放到缓存目录。升级原生接口后须重新执行构建脚本。
+  3. `lib/ChefCodec-x86.dll` 及 `libwebp` `COPYING`、`Zstd` `LICENSE`、`rgbcx` MIT 许可（按原生模块摘要释放到缓存目录；升级原生接口后须重新执行 `tools/Build-ChefCodec.ps1`）
 
 ### 版本号唯一来源
 
@@ -57,12 +55,12 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 | `AssetPipeline/Models/` | 厨师与帽子资源对象、20 组骨骼绑定矩阵、双骨骼/单骨骼蒙皮权重与网格绑定、渲染与材质替换补丁 |
 | `ChefGrid/` | 厨师网格主控（`ChefGridMenu`）与花名册构建（`ChefGridRoster`，含未解锁厨师占位） |
 | `ChefGrid/Input/` | 独立输入沿与长按重复（`ChefGridControls`）、加入/退出屏蔽保护（`ChefGridEngagementGuard`）、并行确认集合（`ChefGridReadySet`）、多设备图标提示 |
-| `ChefGrid/Layout/` | 横排面板几何（`ChefGridPanelLayout`）、网格导航（`ChefGridNavigation`）与主题资源（`ChefGridTheme`）；*注：`ChefGridLayout`、`ChefGridScrollBar` 与 `ChefGridDoubleClick` 为已退役的 10×5 布局遗留代码，生产路径不再调用* |
+| `ChefGrid/Layout/` | 横排面板几何（`ChefGridPanelLayout`）、程序化矢量图形原语（`ChefGridGraphic`）、网格导航（`ChefGridNavigation`）与主题色板/字体（`ChefGridTheme`）；*注：`ChefGridLayout`、`ChefGridScrollBar` 与 `ChefGridDoubleClick` 为已退役的 10×5 布局遗留代码，生产路径不再调用* |
 | `ChefGrid/Lobby/` | 街机大厅本地玩家名字栏入口（`ChefGridPlayerMenu`）、大厅网格会话与焦点恢复、世界地图暂停菜单接管与暂停键保护、`FrontendRootMenu.Update` 恢复补丁 |
-| `ChefGrid/Portraits/` | 离屏影棚（`ChefGridPreviewScene`）、512×512 实时动画预览与 Alpha 通道修复、固定朝向修正、128×128 静态缩略图构图/姿势/透明还原与二进制缓存迁移 |
+| `ChefGrid/Portraits/` | 离屏影棚（`ChefGridPreviewScene`）、512×512 实时动画预览与 Alpha 通道修复、固定朝向修正、256×256 静态缩略图构图/姿势/透明还原与二进制缓存迁移 |
 | `Compatibility/` | 可选 `ModelTest` 粒子兼容桥接（无编译期程序集引用） |
 | `Diagnostics/` | Windows `GetProcessMemoryInfo` 进程内存采样（`ProcessMemory`）、前端取消链只读观测器（`FrontendCancelTrace`） |
-| `assets/` | README 截图与内嵌运行期背景资源（`assets/UI/grid-background-flat.png`） |
+| `assets/` | README 文档截图资源 |
 | `tests/` | 18 个独立托管/Mono 回归测试项目与 4 个运行脚本（见 [tests/README.md](../tests/README.md)） |
 | `tools/` | LZ4 拉取脚本、离线纹理缓存压缩工具及 `tools/research/` 下的 x86 Mono 性能探针 |
 | `docs/` | 开发者文档、双语自制厨师指南、多语种 `releases/` 归档与 2.5.0 审查基线（[CODE_REVIEW.md](CODE_REVIEW.md)） |

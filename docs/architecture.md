@@ -82,7 +82,7 @@
 - 网格初始化或运行期遇到未处理异常时自动关闭并退回原版轮播菜单（当前宿主菜单会话内锁存降级）。
 - **统一 12 语种本地化与动态字体（`Infrastructure/I18n.cs`）**：全部玩家可见文本（警告弹窗、厨师网格、街机大厅名字栏按钮）收敛为强类型 `TextKey` 与 `I18n.Get` / `I18n.Format`，实时跟随 `Localization.GetLanguage()` 并在缺失或异常时回退 `English`（12 语种独立词条表，简繁分开）。`ChefGridMenu` 经 `I18n.GetUiOsFontCandidates` 按语种选择系统清晰动态字体，并为 `ui.Player`、`ui.Kind`、`ui.Status` 与按钮标签启用 `BestFit` 防止窄面板长文案截断。
 
-### 512×512 实时预览与 128×128 静态缩略图（`ChefGrid/Portraits/`）
+### 512×512 实时预览与 256×256 静态缩略图（`ChefGrid/Portraits/`）
 
 - **实时预览（`ChefGridLivePreview` / `ChefGridHeading` / `ChefGridAlphaMask`）**：
   - 每位本地玩家独立在空间隔离坐标 `(10000 + (slot + 1) * 100, -10000, 10000)` 维护一个 512×512 `ARGB32` `RenderTexture`（**不写入磁盘缓存**），使用 `UnscaledTime` / `AlwaysAnimate` 播放原版选人动画；离屏 `FrontendChef` 清空缓存以确保原版 `SetCorrectAnimations` + `TrigChooseChef` 正确触发，避免眼镜/眼睛错位。

@@ -63,11 +63,6 @@ namespace OC2DIYChef
         internal static readonly Color ButtonBottom = Rgb(0x216e98);
         internal static readonly Color ButtonDepth = Rgb(0x17557d);
 
-        // Unified footer Legend ribbon (native Overcooked 2 slanted bar aesthetic)
-        internal static readonly Color LegendTop = Rgb(0x3a7f9f, 232);
-        internal static readonly Color LegendBottom = Rgb(0x235b7a, 240);
-        internal static readonly Color LegendDepth = Rgb(0x0c2d42, 235);
-
         internal static readonly Color HoverTop = Rgb(0xffb745);
         internal static readonly Color HoverBottom = Rgb(0xff8628);
         internal static readonly Color HoverDepth = Rgb(0xcc661d);

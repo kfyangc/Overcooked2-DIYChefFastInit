@@ -1,6 +1,6 @@
 # 厨房暖暖 · `LevelBrowser` 风格原生卡通 UI 改造计划
 
-2026-12-17 · 开发分支 `feat/chef-grid-native-ui` · 阶段 1–3 代码与离线回归已完成，实机验收与旧位图资源最终清理待实测后收尾
+2026-12-17 · 已合并至 `master` · 阶段 1–4 改造、实机打磨与旧位图资源清理均已完成
 
 **目标体验**　让厨师选择网格（`ChefGrid`）拥有与 [Overcooked2-LevelBrowser](../../../Overcooked2-LevelBrowser/) 一致的《胡闹厨房 2》原生卡通浮雕视觉质感——圆润抗锯齿的渐变画板、倾斜 1° 带厨师帽徽章的立体横幅、白底冰蓝渐变浮雕卡片、清晰的立体按压按钮与状态色反馈——同时完整保留 `DIYChefFastInit` 独有的 **1–4 人同屏并行选人、512×512 实时动画预览、独立换帽、12 语种与三场景入口（主菜单 / 街机大厅 / 世界地图）**。
 
@@ -202,9 +202,9 @@
 - [x] 新增 `GridTeamReady` 与 `SinglePlayerDensity` 12 语种词条至 [Infrastructure/I18n.cs](../../Infrastructure/I18n.cs) 并通过 `I18nRegression`（含 12 语种枚举可逆转换验收）。
 
 ### 阶段 4 · 清理冗余资源、回归验证与文档同步
-- [ ] 待新纯矢量 UI 实机验收通过后，移除不再使用的 `assets/UI/grid-background-flat.png` 内嵌资源及 `OC2DIYChef.csproj` 中对应条目。
-- [x] 运行全部离线回归（`ChefGridRegression`、`I18nRegression`、`ChefGridLobbyRegression`、`ChefGridPlayerMenuRegression`、`ChefGridPreviewRegression`、`PlayerHatRegression`）与 Release 构建。
-- [ ] 按实机清单完成游戏内验收（文档已先行同步最新架构与配置表）。
+- [x] 移除不再使用的 `assets/UI/grid-background-flat.png`（及提示词文件）、`OC2DIYChef.csproj` 中对应 `<EmbeddedResource>` 条目与未使用的 `LegendRibbon` 图形/主题常量。
+- [x] 运行离线回归（`ChefGridRegression`、`I18nRegression`、`ChefGridLobbyRegression`、`ChefGridPlayerMenuRegression`、`ChefGridPreviewRegression`、`PlayerHatRegression`）与 Release 构建。
+- [x] 完成三入口（主菜单 / 世界地图 / 街机大厅）实机迭代验收并同步 `AGENTS.md`、`docs/development.md`、`docs/architecture.md`、`README_CN.md` 与 `README.md`。
 
 ---
 
@@ -230,8 +230,10 @@
 
 ---
 
-## 9. 已确认的设计决策
+## 9. 最终实机定稿决策
 
 1. **1 人模式选中格高亮色**：统一使用 **P1 围巾色**（与 2–4 人保持一致的三阶渐变与白色内框；交互按钮悬停反馈沿用 `LevelBrowser` 琥珀橙）。
-2. **1 人模式网格密度**：新增 12 语种枚举配置 `[ChefSelection] SinglePlayerDensity`，支持 `Comfortable`（8×5，默认）与 `Compact`（9×6）随时切换。
-3. **字体策略**：固定 UI 标题/按钮优先只读借用游戏原生 `T17Text` 卡通字体（自动回退），动态厨师名/自定义帽子名/提示行使用系统动态字体保证全字符集清晰不缺字。
+2. **1–4 人统一单格尺寸与 256×256 小图**：静态缩略图升级为 `256×256`（`portrait-v12-256-default-hat`）并修正眨眼面片穿孔；`[ChefSelection] SinglePlayerDensity` 演进为 `Comfortable`（**9×6**，默认）与 `Compact`（**10×7**）；2P/3P/4P 改为 4 行滚动网格（**6 / 4 / 3 列**），与 1P 宽松模式统一为 `124×124 px` 单格尺寸。
+3. **三入口统一独立画布、顶栏返回与半透明暗底**：主菜单、世界地图与街机大厅全部统一至独立 `1920×1080 Expand` `ScreenSpaceOverlay` 画布，半透明暗底（`#061018` 125 → `#03080e` 158）衬托 `1824×1000` 悬浮主画板；返回按钮移至左上角倾斜横幅左侧，完整释放底部高度用于增加网格行数。
+4. **细节与交互手感**：换帽栏拆分为 3 个独立立体胶囊消除悬停套框，2P 控制列限宽 `360px` 并居中，2P–4P 确认键缩进右侧文字列下方释放动态预览高度；主菜单跳过原版镜头缩放实现零延迟进出，取消改为松开 `Esc`/`B` 触发并由 `ChefGridFrontendGuard` 防止透传触发官方“退出游戏”弹窗。
+5. **字体策略**：固定 UI 标题/按钮优先只读借用游戏原生 `T17Text` 卡通字体（自动回退），动态厨师名/自定义帽子名/提示行使用系统动态字体保证全字符集清晰不缺字。
