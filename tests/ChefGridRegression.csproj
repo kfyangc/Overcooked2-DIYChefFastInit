@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Customisation/ChefIdentity.cs" />
-    <Compile Include="ChefGrid/ChefGridParallelRegression.cs;../ChefGrid/Input/ChefGridReadySet.cs;../ChefGrid/Layout/ChefGridPanelLayout.cs" />
+    <Compile Include="ChefGrid/ChefGridParallelRegression.cs;../ChefGrid/Input/ChefGridReadySet.cs;../ChefGrid/Layout/ChefGridPanelLayout.cs;../ChefGrid/Layout/ShareConsentLayout.cs" />
     <Compile Include="ChefGrid/ChefGridVisibilityRegression.cs;../ChefGrid/Portraits/ChefGridVisibility.cs" />
     <Compile Include="ChefGrid/ChefGridPoseRegression.cs;../ChefGrid/Portraits/ChefGridPose.cs" />
     <Compile Include="ChefGrid/ChefGridFaceRegression.cs" />

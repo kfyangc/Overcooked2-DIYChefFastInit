@@ -119,7 +119,32 @@ static class TransferRegression
         s.Filter = (a,b,bytes) => s.Now > 6;
         s.Run(10);
         check(s.Completed == 2, "slow handshake and simultaneous opposite directions");
-        Console.WriteLine("PASS shared upload budget, forwarding, member departure, timeout and integrity");
+
+        // Private / non-shareable revocation: peer 1 stops sharing mid-upload while still able to receive other packages.
+        s = new Simulation();
+        var peer2Pkg = new byte[80000];
+        new Random(99).NextBytes(peer2Pkg);
+        string peer2Hash = AppearancePackage.Digest(peer2Pkg);
+        s.Nodes[1].Room(new Dictionary<ulong, ulong> { { 2, 102 } }, new[] { s.Hash, peer2Hash }, new[] { s.Hash });
+        s.Nodes[2].Room(new Dictionary<ulong, ulong> { { 1, 101 } }, new[] { s.Hash, peer2Hash }, new[] { peer2Hash });
+        s.Nodes[1].Provide(s.Hash, s.Data);
+        s.Nodes[2].Provide(peer2Hash, peer2Pkg);
+        s.Nodes[2].Request(s.Hash, 1, 0);
+        s.Nodes[1].Request(peer2Hash, 2, 0);
+        s.Run(0.3);
+        // Revoke s.Hash from peer 1 shareable set mid-transfer.
+        s.Nodes[1].Room(new Dictionary<ulong, ulong> { { 2, 102 } }, new[] { s.Hash, peer2Hash }, new string[0]);
+        long sentAtRevoke = s.Nodes[1].SentBytes;
+        s.Run(4);
+        check(s.Nodes[1].Uploads == 0 && s.Nodes[1].SentBytes == sentAtRevoke && s.Completed == 1,
+            "revoking shareable hash aborts active upload immediately while keeping own download working");
+        // Attempt to Provide a non-shareable package is ignored.
+        s.Nodes[1].Provide(s.Hash, s.Data);
+        s.Nodes[2].Request(s.Hash, 1, s.Now);
+        s.Run(3);
+        check(s.Nodes[1].SentBytes == sentAtRevoke && s.Completed == 1,
+            "non-shareable package is never offered or uploaded");
+        Console.WriteLine("PASS shared upload budget, forwarding, member departure, timeout, revocation and integrity");
     }
 }
 

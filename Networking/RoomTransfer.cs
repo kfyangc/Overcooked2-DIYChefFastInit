@@ -18,6 +18,7 @@ namespace OC2DIYChef
         readonly Dictionary<ulong, Upload> uploads = new Dictionary<ulong, Upload>();
         readonly Dictionary<string, byte[]> available = new Dictionary<string, byte[]>();
         readonly HashSet<string> required = new HashSet<string>();
+        readonly HashSet<string> shareable = new HashSet<string>();
         readonly Dictionary<ulong, double> failed = new Dictionary<ulong, double>();
         readonly int ceiling;
         double last, credit, rate;
@@ -51,12 +52,22 @@ namespace OC2DIYChef
             rate = Math.Min(512 * 1024, ceiling);
         }
 
-        internal void Room(Dictionary<ulong, ulong> current, IEnumerable<string> hashes)
+        internal void Room(Dictionary<ulong, ulong> current, IEnumerable<string> hashes, IEnumerable<string> shareableHashes = null)
         {
             required.Clear();
             foreach (var hash in hashes) required.Add(hash);
+            shareable.Clear();
+            if (shareableHashes == null)
+            {
+                foreach (var hash in required) shareable.Add(hash);
+            }
+            else
+            {
+                foreach (var hash in shareableHashes)
+                    if (required.Contains(hash)) shareable.Add(hash);
+            }
             foreach (string hash in new List<string>(available.Keys))
-                if (!required.Contains(hash)) available.Remove(hash);
+                if (!shareable.Contains(hash)) available.Remove(hash);
             foreach (ulong peer in new List<ulong>(members.Keys))
             {
                 ulong nonce;
@@ -70,13 +81,20 @@ namespace OC2DIYChef
             members.Clear();
             foreach (var pair in current) members.Add(pair.Key, pair.Value);
             foreach (ulong peer in new List<ulong>(uploads.Keys))
-                if (!required.Contains(uploads[peer].Hash)) uploads.Remove(peer);
+            {
+                var upload = uploads[peer];
+                if (!shareable.Contains(upload.Hash))
+                {
+                    Emit(peer, Cancel, upload.Id, upload.Hash);
+                    uploads.Remove(peer);
+                }
+            }
             if (Pending != null && !required.Contains(Pending)) Stop();
         }
 
         internal void Provide(string hash, byte[] verified)
         {
-            if (required.Contains(hash) && verified.Length > 0 && verified.Length <= AppearancePackage.MaxSize)
+            if (shareable.Contains(hash) && verified.Length > 0 && verified.Length <= AppearancePackage.MaxSize)
                 available[hash] = verified;
         }
 

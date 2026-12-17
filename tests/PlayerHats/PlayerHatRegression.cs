@@ -200,6 +200,32 @@ static class PlayerHatRegression
         Check(PlayerHats.Get(p1) == PlayerHats.Inherit, "downloaded hats stay out of personal choices");
         Check(DIYChefCustomisation.localClient.Last == null && DIYChefCustomisation.localServer.Last == null,
             "no legacy hat reports or snapshots sent");
+
+        installed.DirectoryKey = "MyPrivateChef";
+        custom.sourceName = "巫师帽";
+        string hatHash = Convert.ToBase64String(new byte[32]);
+        custom.Resources.Source = new AppearanceSource { Hash = hatHash };
+        SteamAppearance.ShareAppearances = true;
+        SteamAppearance.ShareConsentConfirmed = false;
+        Check(!SteamAppearance.CanShareSource(hash, false) && !SteamAppearance.CanShareSource(hatHash, true),
+            "unconfirmed first-run consent blocks all uploads even when ShareAppearances is true");
+        SteamAppearance.ShareConsentConfirmed = true;
+        DIYChefCustomisation.PrivateChefs.Clear();
+        DIYChefCustomisation.PrivateHats.Clear();
+        Check(SteamAppearance.CanShareSource(hash, false) && SteamAppearance.CanShareSource(hatHash, true),
+            "public chef and hat are shareable when global sharing is enabled");
+        DIYChefCustomisation.PrivateChefs.Add("MyPrivateChef");
+        Check(!SteamAppearance.CanShareSource(hash, false) && SteamAppearance.CanShareSource(hatHash, true),
+            "private chef blocks chef package sharing without affecting public hats");
+        DIYChefCustomisation.PrivateHats.Add("巫师帽");
+        Check(!SteamAppearance.CanShareSource(hatHash, true),
+            "private hat blocks hat package sharing");
+        DIYChefCustomisation.PrivateChefs.Clear();
+        DIYChefCustomisation.PrivateHats.Clear();
+        SteamAppearance.ShareAppearances = false;
+        Check(!SteamAppearance.CanShareSource(hash, false) && !SteamAppearance.CanShareSource(hatHash, true),
+            "disabling global ShareAppearances blocks both chefs and hats");
+        SteamAppearance.ShareAppearances = true;
         Console.WriteLine("PASS: " + checks + " player-hat persistence, transaction, resource and network checks.");
     }
 }

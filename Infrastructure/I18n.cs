@@ -35,6 +35,16 @@ namespace OC2DIYChef
         GridAcceptEdit,
         GridAcceptReady,
         GridTeamReady,
+        GridShareOn,
+        GridShareOff,
+        GridChefPublic,
+        GridChefPrivate,
+        GridHintChefPublic,
+        GridHintChefPrivate,
+        GridHintHatPublic,
+        GridHintHatPrivate,
+        GridHintShareGlobalOff,
+        GridHintShareInfo,
 
         // Arcade lobby player name menu
         LobbyChangeChef,
@@ -49,8 +59,22 @@ namespace OC2DIYChef
         ConfigGridDensityDesc,
         ConfigGridDensityComfortable,
         ConfigGridDensityCompact,
+        ConfigShareAppearancesName,
+        ConfigShareAppearancesDesc,
         ConfigMaxUploadKiBpsName,
         ConfigMaxUploadKiBpsDesc,
+
+        // First-run appearance sharing consent & guide dialog
+        ConsentTitle,
+        ConsentTermsHeading,
+        ConsentTermsBody,
+        ConsentGuideHeading,
+        ConsentGuideBody,
+        ConsentToggleTitle,
+        ConsentToggleDescOff,
+        ConsentToggleDescOn,
+        ConsentConfirmOff,
+        ConsentConfirmOn,
 
         Count
     }
@@ -198,6 +222,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "EDIT";
             t[(int)TextKey.GridAcceptReady] = "READY";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} READY";
+            t[(int)TextKey.GridShareOn] = "SHARE: ON";
+            t[(int)TextKey.GridShareOff] = "SHARE: OFF";
+            t[(int)TextKey.GridChefPublic] = "CUSTOM · PUBLIC";
+            t[(int)TextKey.GridChefPrivate] = "CUSTOM · PRIVATE";
+            t[(int)TextKey.GridHintChefPublic] = "Public: teammates can see this chef (click to hide)";
+            t[(int)TextKey.GridHintChefPrivate] = "Private: only you can see it unless they own it (click to share)";
+            t[(int)TextKey.GridHintHatPublic] = "Public hat: teammates can see it (click to hide)";
+            t[(int)TextKey.GridHintHatPrivate] = "Private hat: not shared with teammates (click to share)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Sharing is off: teammates without the same mod see an official chef";
+            t[(int)TextKey.GridHintShareInfo] = "View multiplayer custom chef sharing guide";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGE CHEF";
 
@@ -210,8 +244,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Grid density for single-player chef selection: Comfortable (9x6, larger portraits) or Compact (10x7, more chefs per page).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Comfortable (9x6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compact (10x7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Share Appearance Packages";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Automatically upload public DIY chef and hat packages to lobby members. Disable to stop uploading (PRIVATE items are never uploaded; peers with the same local files still see them).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Max Upload Speed (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Shared appearance upload limit in KiB/s (32-8192). Takes effect on the next room session.";
+            t[(int)TextKey.ConsentTitle] = "Custom Chef Sharing";
+            t[(int)TextKey.ConsentTermsHeading] = "Can teammates see my custom chefs?";
+            t[(int)TextKey.ConsentTermsBody] = "When ON, teammates can see your custom chefs and hats even if they did not install them (display only, never added to their roster).\nIf a teammate already installed the same chef or hat, you will always see each other even when this is OFF. Items marked Private are never shared.";
+            t[(int)TextKey.ConsentGuideHeading] = "Where to change this anytime";
+            t[(int)TextKey.ConsentGuideBody] = "1. Main switch: Click Share at the top of the Chef Selection screen.\n2. Hide one chef: Pick a custom chef and click Custom · Public/Private.\n3. Hide one hat: Pick a custom hat and click the lock button on its right.";
+            t[(int)TextKey.ConsentToggleTitle] = "Let teammates see my custom chefs & hats online";
+            t[(int)TextKey.ConsentToggleDescOff] = "OFF: Teammates without it see an official chef (can change anytime at top of Chef Selection)";
+            t[(int)TextKey.ConsentToggleDescOn] = "ON: Teammates see your public custom chefs & hats (can change anytime at top of Chef Selection)";
+            t[(int)TextKey.ConsentConfirmOff] = "Confirm (Keep OFF)";
+            t[(int)TextKey.ConsentConfirmOn] = "Confirm (Turn ON)";
             return t;
         }
 
@@ -244,6 +290,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "重新选择";
             t[(int)TextKey.GridAcceptReady] = "确认";
             t[(int)TextKey.GridTeamReady] = "已确认 {0} / {1}";
+            t[(int)TextKey.GridShareOn] = "联机分享：开";
+            t[(int)TextKey.GridShareOff] = "联机分享：关";
+            t[(int)TextKey.GridChefPublic] = "额外厨师 · 公开";
+            t[(int)TextKey.GridChefPrivate] = "额外厨师 · 私有";
+            t[(int)TextKey.GridHintChefPublic] = "公开：联机时队友能看到这个厨师（点击设为私有）";
+            t[(int)TextKey.GridHintChefPrivate] = "私有：不会发给队友，只留给自己看（点击恢复公开）";
+            t[(int)TextKey.GridHintHatPublic] = "帽子公开：联机时队友能看到这顶帽子（点击设为私有）";
+            t[(int)TextKey.GridHintHatPrivate] = "帽子私有：不会发给队友，只留给自己看（点击恢复公开）";
+            t[(int)TextKey.GridHintShareGlobalOff] = "联机分享已关闭：没装同款的队友会看到官方厨师";
+            t[(int)TextKey.GridHintShareInfo] = "查看联机厨师显示说明与隐私设置指引";
 
             t[(int)TextKey.LobbyChangeChef] = "切换厨师";
 
@@ -256,8 +312,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "调整单人选厨师时的网格密度：宽松（9×6，头像更大）或紧凑（10×7，同屏显示更多厨师）。";
             t[(int)TextKey.ConfigGridDensityComfortable] = "宽松 (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "紧凑 (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "联机共享外观包";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "开启后自动向同房间玩家共享公开的额外厨师与帽子文件包；关闭后不向他人上传（标记 PRIVATE 的项始终不上传；对方本地已安装同款时仍可匹配显示）。";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大上传速度（KiB/s）";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "联机共享自定义外观时的总上传限速（32–8192 KiB/s），所有上传共用此上限。下次进入房间时生效。";
+            t[(int)TextKey.ConsentTitle] = "联机厨师显示说明";
+            t[(int)TextKey.ConsentTermsHeading] = "联机时队友能看到我的自制厨师吗？";
+            t[(int)TextKey.ConsentTermsBody] = "开启后，哪怕队友没装你的自制厨师或帽子，也能直接看到你的外观（仅显示，不会加进队友的列表）。\n如果队友本来就装了同款，不管开不开都能互相看到；设为「私有」的厨师和帽子绝不会发给别人。";
+            t[(int)TextKey.ConsentGuideHeading] = "在哪里随时开关或设为私有？";
+            t[(int)TextKey.ConsentGuideBody] = "1. 总开关：在「选择厨师」界面顶部点击「联机分享」。\n2. 单个厨师私有：选中自制厨师，点击「额外厨师 · 公开/私有」。\n3. 单个帽子私有：切换到自制帽子，点击右侧的锁图标即可切换。";
+            t[(int)TextKey.ConsentToggleTitle] = "联机时让队友看到我的自制厨师和帽子";
+            t[(int)TextKey.ConsentToggleDescOff] = "已关闭：没装同款的队友会看到官方厨师（可随时在「选择厨师」顶部切换）";
+            t[(int)TextKey.ConsentToggleDescOn] = "已开启：队友也能看到你未设为「私有」的自制厨师和帽子（可随时在「选择厨师」顶部切换）";
+            t[(int)TextKey.ConsentConfirmOff] = "确认（保持关闭）";
+            t[(int)TextKey.ConsentConfirmOn] = "确认并开启";
             return t;
         }
 
@@ -290,6 +358,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "重新選擇";
             t[(int)TextKey.GridAcceptReady] = "確認";
             t[(int)TextKey.GridTeamReady] = "已確認 {0} / {1}";
+            t[(int)TextKey.GridShareOn] = "連線分享：開";
+            t[(int)TextKey.GridShareOff] = "連線分享：關";
+            t[(int)TextKey.GridChefPublic] = "自訂廚師 · 公開";
+            t[(int)TextKey.GridChefPrivate] = "自訂廚師 · 私有";
+            t[(int)TextKey.GridHintChefPublic] = "公開：連線時隊友能看到這個廚師（點擊設為私有）";
+            t[(int)TextKey.GridHintChefPrivate] = "私有：不會傳給隊友，只留給自己看（點擊恢復公開）";
+            t[(int)TextKey.GridHintHatPublic] = "帽子公開：連線時隊友能看到這頂帽子（點擊設為私有）";
+            t[(int)TextKey.GridHintHatPrivate] = "帽子私有：不會傳給隊友，只留給自己看（點擊恢復公開）";
+            t[(int)TextKey.GridHintShareGlobalOff] = "連線分享已關閉：沒裝同款的隊友會看到官方廚師";
+            t[(int)TextKey.GridHintShareInfo] = "檢視連線廚師顯示說明與隱私設定指引";
 
             t[(int)TextKey.LobbyChangeChef] = "切換廚師";
 
@@ -302,8 +380,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "調整單人選角時的網格密度：寬鬆（9×6，頭像更大）或緊湊（10×7，同屏顯示更多廚師）。";
             t[(int)TextKey.ConfigGridDensityComfortable] = "寬鬆 (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "緊湊 (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "連線分享外觀包";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "開啟後自動向同房間玩家分享公開的自訂廚師與帽子檔案包；關閉後不向他人上傳（標記 PRIVATE 的項目一律不上傳；對方本機已安裝同款時仍可配對顯示）。";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大上傳速度（KiB/s）";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "連線分享自訂外觀時的總上傳限速（32–8192 KiB/s），所有上傳共用此上限。下次進入房間時生效。";
+            t[(int)TextKey.ConsentTitle] = "連線廚師顯示說明";
+            t[(int)TextKey.ConsentTermsHeading] = "連線時隊友能看到我的自訂廚師嗎？";
+            t[(int)TextKey.ConsentTermsBody] = "開啟後，就算隊友沒裝你的自訂廚師或帽子，也能直接看到你的外觀（僅供顯示，不會加入隊友清單）。\n如果隊友本來就裝了同款，無論開關都能互相看到；設為「私有」的廚師與帽子絕不會傳給別人。";
+            t[(int)TextKey.ConsentGuideHeading] = "在哪裡隨時開關或設為私有？";
+            t[(int)TextKey.ConsentGuideBody] = "1. 總開關：在「選擇廚師」介面頂部點擊「連線分享」。\n2. 單個廚師私有：選中自訂廚師，點擊「自訂廚師 · 公開/私有」。\n3. 單個帽子私有：切換到自訂帽子，點擊右側的鎖圖示即可切換。";
+            t[(int)TextKey.ConsentToggleTitle] = "連線時讓隊友看到我的自訂廚師和帽子";
+            t[(int)TextKey.ConsentToggleDescOff] = "已關閉：沒裝同款的隊友會看到官方廚師（可隨時在「選擇廚師」頂部切換）";
+            t[(int)TextKey.ConsentToggleDescOn] = "已開啟：隊友也能看到你未設為「私有」的自訂廚師與帽子（可隨時在「選擇廚師」頂部切換）";
+            t[(int)TextKey.ConsentConfirmOff] = "確認（保持關閉）";
+            t[(int)TextKey.ConsentConfirmOn] = "確認並開啟";
             return t;
         }
 
@@ -336,6 +426,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "変更";
             t[(int)TextKey.GridAcceptReady] = "決定";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} 準備完了";
+            t[(int)TextKey.GridShareOn] = "共有: オン";
+            t[(int)TextKey.GridShareOff] = "共有: オフ";
+            t[(int)TextKey.GridChefPublic] = "カスタム · 公開";
+            t[(int)TextKey.GridChefPrivate] = "カスタム · 非公開";
+            t[(int)TextKey.GridHintChefPublic] = "公開：部屋へ共有（クリックで非公開）";
+            t[(int)TextKey.GridHintChefPrivate] = "非公開：他人へ送信しません（クリックで公開）";
+            t[(int)TextKey.GridHintHatPublic] = "帽子公開：部屋へ共有（クリックで非公開）";
+            t[(int)TextKey.GridHintHatPrivate] = "帽子非公開：他人へ送信しません（クリックで公開）";
+            t[(int)TextKey.GridHintShareGlobalOff] = "全体共有がオフ：外見パックは送信されません";
+            t[(int)TextKey.GridHintShareInfo] = "外見共有の規約とガイドを表示";
 
             t[(int)TextKey.LobbyChangeChef] = "シェフ変更";
 
@@ -348,8 +448,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "1人プレイ時のグリッド表示密度：ゆったり（9×6・アイコン大きめ）またはコンパクト（10×7・一覧性重視）。";
             t[(int)TextKey.ConfigGridDensityComfortable] = "ゆったり (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "コンパクト (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "外見パックを共有";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "公開設定のカスタムシェフ・帽子パックを同室プレイヤーへ自動共有します。オフにすると送信しません（PRIVATE 指定は常に未送信。相手が同一ファイルを所持していれば表示されます）。";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大アップロード速度 (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "マルチプレイで外見を共有する際の合計アップロード上限（32～8192 KiB/s）。次回の部屋参加時から反映されます。";
+            t[(int)TextKey.ConsentTitle] = "カスタムシェフの表示設定";
+            t[(int)TextKey.ConsentTermsHeading] = "仲間に自分のカスタムシェフは見えますか？";
+            t[(int)TextKey.ConsentTermsBody] = "オンにすると、仲間が未導入のカスタムシェフや帽子もそのまま表示されます（表示のみで相手のリストには入りません）。\n仲間も同じものを入れている場合はオフでも見えます。「非公開」にしたものは相手に送られません。";
+            t[(int)TextKey.ConsentGuideHeading] = "いつでも切替・非公開にする場所";
+            t[(int)TextKey.ConsentGuideBody] = "1. 全体スイッチ：「シェフ選択」画面の上部で「共有」をクリック。\n2. シェフを非公開：カスタムシェフを選び「カスタム · 公開/非公開」をクリック。\n3. 帽子を非公開：カスタム帽子を選び、右側の鍵アイコンをクリック。";
+            t[(int)TextKey.ConsentToggleTitle] = "マルチプレイで仲間に自分のカスタムシェフと帽子を見せる";
+            t[(int)TextKey.ConsentToggleDescOff] = "オフ：未導入の仲間には公式シェフが表示されます（「シェフ選択」上部でいつでも変更可）";
+            t[(int)TextKey.ConsentToggleDescOn] = "オン：公開中のカスタムシェフと帽子が仲間にも見えます（「シェフ選択」上部でいつでも変更可）";
+            t[(int)TextKey.ConsentConfirmOff] = "確定（オフのまま）";
+            t[(int)TextKey.ConsentConfirmOn] = "確定してオンにする";
             return t;
         }
 
@@ -382,6 +494,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "다시 선택";
             t[(int)TextKey.GridAcceptReady] = "확인";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} 준비 완료";
+            t[(int)TextKey.GridShareOn] = "공유: 켜짐";
+            t[(int)TextKey.GridShareOff] = "공유: 꺼짐";
+            t[(int)TextKey.GridChefPublic] = "커스텀 · 공개";
+            t[(int)TextKey.GridChefPrivate] = "커스텀 · 비공개";
+            t[(int)TextKey.GridHintChefPublic] = "공개: 방에 공유됨 (클릭하여 비공개)";
+            t[(int)TextKey.GridHintChefPrivate] = "비공개: 업로드 안 함 (클릭하여 공개)";
+            t[(int)TextKey.GridHintHatPublic] = "모자 공개: 방에 공유됨 (클릭하여 비공개)";
+            t[(int)TextKey.GridHintHatPrivate] = "모자 비공개: 업로드 안 함 (클릭하여 공개)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "전체 공유 꺼짐: 외모 팩을 업로드하지 않습니다";
+            t[(int)TextKey.GridHintShareInfo] = "외모 공유 약관 및 안내 보기";
 
             t[(int)TextKey.LobbyChangeChef] = "셰프 변경";
 
@@ -394,8 +516,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "1인 셰프 선택 화면의 그리드 밀도입니다. 여유롭게(9×6, 큰 초상화) 또는 조밀하게(10×7, 한 화면에 더 많이) 중 선택하세요.";
             t[(int)TextKey.ConfigGridDensityComfortable] = "여유롭게 (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "조밀하게 (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "외모 패키지 공유";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "공개 커스텀 셰프 및 모자 패키지를 로비 플레이어에게 자동 업로드합니다. 끄면 업로드하지 않습니다(PRIVATE 항목은 항상 업로드 제외, 동일한 로컬 파일이 있으면 표시됨).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "최대 업로드 속도 (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "멀티플레이 외모 공유 시 전체 업로드 속도 제한(32~8192 KiB/s)입니다. 다음 방 세션부터 적용됩니다.";
+            t[(int)TextKey.ConsentTitle] = "커스텀 셰프 표시 안내";
+            t[(int)TextKey.ConsentTermsHeading] = "함께하는 팀원에게 내 커스텀 셰프가 보이나요?";
+            t[(int)TextKey.ConsentTermsBody] = "켜면 팀원이 설치하지 않은 내 커스텀 셰프와 모자도 그대로 볼 수 있습니다(화면 표시 전용, 상대 목록에는 추가되지 않음).\n팀원이 이미 같은 셰프나 모자를 설치했다면 꺼져 있어도 서로 보입니다. 비공개 항목은 전송되지 않습니다.";
+            t[(int)TextKey.ConsentGuideHeading] = "언제든지 바꾸거나 비공개로 설정하는 곳";
+            t[(int)TextKey.ConsentGuideBody] = "1. 전체 스위치: 「셰프 선택」 화면 상단에서 「공유」를 클릭.\n2. 셰프 하나 숨기기: 커스텀 셰프를 고르고 「커스텀 · 공개/비공개」 클릭.\n3. 모자 하나 숨기기: 커스텀 모자를 고르고 오른쪽 자물쇠 아이콘 클릭.";
+            t[(int)TextKey.ConsentToggleTitle] = "멀티플레이에서 팀원에게 내 커스텀 셰프와 모자 보여주기";
+            t[(int)TextKey.ConsentToggleDescOff] = "꺼짐: 미설치 팀원에게는 공식 셰프로 보임 (「셰프 선택」 상단에서 언제든 변경)";
+            t[(int)TextKey.ConsentToggleDescOn] = "켜짐: 공개 커스텀 셰프와 모자가 팀원에게 보임 (「셰프 선택」 상단에서 언제든 변경)";
+            t[(int)TextKey.ConsentConfirmOff] = "확인 (꺼짐 유지)";
+            t[(int)TextKey.ConsentConfirmOn] = "확인하고 켜기";
             return t;
         }
 
@@ -428,6 +562,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "MODIFIER";
             t[(int)TextKey.GridAcceptReady] = "PRÊT";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} PRÊTS";
+            t[(int)TextKey.GridShareOn] = "PARTAGE : OUI";
+            t[(int)TextKey.GridShareOff] = "PARTAGE : NON";
+            t[(int)TextKey.GridChefPublic] = "PERSO · PUBLIC";
+            t[(int)TextKey.GridChefPrivate] = "PERSO · PRIVÉ";
+            t[(int)TextKey.GridHintChefPublic] = "Public : partagé en salon (cliquer pour passer en privé)";
+            t[(int)TextKey.GridHintChefPrivate] = "Privé : jamais envoyé (cliquer pour partager)";
+            t[(int)TextKey.GridHintHatPublic] = "Chapeau public : partagé en salon (cliquer pour privé)";
+            t[(int)TextKey.GridHintHatPrivate] = "Chapeau privé : jamais envoyé (cliquer pour partager)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Partage global désactivé : aucun paquet envoyé";
+            t[(int)TextKey.GridHintShareInfo] = "Voir l'accord de partage et le guide de confidentialité";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGER CHEF";
 
@@ -440,8 +584,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densité de la grille en solo : Confort (9×6, portraits plus grands) ou Compact (10×7, plus de chefs affichés).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Confort (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compact (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Partager les packs d'apparence";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Envoie automatiquement les chefs et chapeaux personnalisés publics aux joueurs du salon. Désactivez pour bloquer l'envoi (les éléments PRIVATE ne sont jamais envoyés).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Vitesse d'envoi max. (Kio/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite globale d'envoi pour le partage d'apparences en Kio/s (32–8192). Prend effet à la prochaine session de salon.";
+            t[(int)TextKey.ConsentTitle] = "Affichage des chefs perso";
+            t[(int)TextKey.ConsentTermsHeading] = "Mes coéquipiers voient-ils mes chefs perso ?";
+            t[(int)TextKey.ConsentTermsBody] = "Si activé, vos coéquipiers voient vos chefs et chapeaux perso même s'ils ne les ont pas installés (affichage seul, jamais ajoutés à leur liste).\nS'ils ont déjà le même, ils le verront même si c'est désactivé. Les éléments Privés ne sont jamais envoyés.";
+            t[(int)TextKey.ConsentGuideHeading] = "Où modifier ou rendre privé à tout moment";
+            t[(int)TextKey.ConsentGuideBody] = "1. Bouton global : cliquez sur Partage en haut de l'écran Sélection du chef.\n2. Masquer un chef : choisissez un chef perso et cliquez sur Perso · Public/Privé.\n3. Masquer un chapeau : choisissez un chapeau perso et cliquez sur le cadenas à droite.";
+            t[(int)TextKey.ConsentToggleTitle] = "Montrer mes chefs et chapeaux perso à mes coéquipiers";
+            t[(int)TextKey.ConsentToggleDescOff] = "Désactivé : ceux sans le mod voient un chef officiel (modifiable en haut de la sélection)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Activé : vos coéquipiers voient vos chefs et chapeaux publics (modifiable en haut de la sélection)";
+            t[(int)TextKey.ConsentConfirmOff] = "Confirmer (rester désactivé)";
+            t[(int)TextKey.ConsentConfirmOn] = "Confirmer et activer";
             return t;
         }
 
@@ -474,6 +630,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "MODIFICA";
             t[(int)TextKey.GridAcceptReady] = "PRONTO";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} PRONTI";
+            t[(int)TextKey.GridShareOn] = "CONDIV.: ON";
+            t[(int)TextKey.GridShareOff] = "CONDIV.: OFF";
+            t[(int)TextKey.GridChefPublic] = "PERS. · PUBBLICO";
+            t[(int)TextKey.GridChefPrivate] = "PERS. · PRIVATO";
+            t[(int)TextKey.GridHintChefPublic] = "Pubblico: condiviso in stanza (clicca per privato)";
+            t[(int)TextKey.GridHintChefPrivate] = "Privato: mai inviato (clicca per condividere)";
+            t[(int)TextKey.GridHintHatPublic] = "Cappello pubblico: condiviso (clicca per privato)";
+            t[(int)TextKey.GridHintHatPrivate] = "Cappello privato: mai inviato (clicca per condividere)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Condivisione globale disattivata: nessun invio";
+            t[(int)TextKey.GridHintShareInfo] = "Visualizza l'accordo di condivisione e la guida privacy";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIA CHEF";
 
@@ -486,8 +652,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densità della griglia in singolo: Ampia (9×6, ritratti più grandi) o Compatta (10×7, più chef visibili).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Ampia (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compatta (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Condividi pacchetti aspetto";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Invia automaticamente chef e cappelli personalizzati pubblici agli altri giocatori nella stanza. Disattiva per bloccare l'invio (gli elementi PRIVATE non vengono mai inviati).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocità massima invio (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite complessivo di invio per la condivisione degli aspetti in KiB/s (32–8192). Ha effetto dalla prossima stanza.";
+            t[(int)TextKey.ConsentTitle] = "Mostra chef personalizzati";
+            t[(int)TextKey.ConsentTermsHeading] = "I compagni possono vedere i miei chef personalizzati?";
+            t[(int)TextKey.ConsentTermsBody] = "Se attivo, i compagni vedono i tuoi chef e cappelli personalizzati anche senza averli installati (solo visualizzazione, mai aggiunti alla loro lista).\nSe hanno già lo stesso file li vedranno comunque anche da spento. Gli elementi Privati non vengono mai inviati.";
+            t[(int)TextKey.ConsentGuideHeading] = "Dove cambiarlo o renderlo privato";
+            t[(int)TextKey.ConsentGuideBody] = "1. Interruttore globale: clicca su Condiv. in alto nella schermata Selezione chef.\n2. Nascondi uno chef: scegli uno chef personalizzato e clicca su Pers. · Pubblico/Privato.\n3. Nascondi un cappello: scegli un cappello personalizzato e clicca sul lucchetto a destra.";
+            t[(int)TextKey.ConsentToggleTitle] = "Mostra i miei chef e cappelli personalizzati ai compagni";
+            t[(int)TextKey.ConsentToggleDescOff] = "Spento: chi non lo ha vede uno chef ufficiale (modificabile in alto nella selezione chef)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Acceso: i compagni vedono i tuoi chef e cappelli pubblici (modificabile in alto nella selezione chef)";
+            t[(int)TextKey.ConsentConfirmOff] = "Conferma (resta spento)";
+            t[(int)TextKey.ConsentConfirmOn] = "Conferma e attiva";
             return t;
         }
 
@@ -520,6 +698,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "ÄNDERN";
             t[(int)TextKey.GridAcceptReady] = "BEREIT";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} BEREIT";
+            t[(int)TextKey.GridShareOn] = "TEILEN: AN";
+            t[(int)TextKey.GridShareOff] = "TEILEN: AUS";
+            t[(int)TextKey.GridChefPublic] = "EIGEN · ÖFFENTL.";
+            t[(int)TextKey.GridChefPrivate] = "EIGEN · PRIVAT";
+            t[(int)TextKey.GridHintChefPublic] = "Öffentlich: in Lobby geteilt (Klick für Privat)";
+            t[(int)TextKey.GridHintChefPrivate] = "Privat: wird nie hochgeladen (Klick zum Teilen)";
+            t[(int)TextKey.GridHintHatPublic] = "Hut öffentlich: in Lobby geteilt (Klick für Privat)";
+            t[(int)TextKey.GridHintHatPrivate] = "Hut privat: wird nie hochgeladen (Klick zum Teilen)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Globales Teilen aus: keine Pakete werden gesendet";
+            t[(int)TextKey.GridHintShareInfo] = "Hinweis zum Teilen und Datenschutz anzeigen";
 
             t[(int)TextKey.LobbyChangeChef] = "KOCH WECHSELN";
 
@@ -532,8 +720,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Rasterdichte im Einzelspieler-Modus: Komfort (9×6, größere Porträts) oder Kompakt (10×7, mehr Köche pro Seite).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Komfort (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Kompakt (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Look-Pakete teilen";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Lädt öffentliche benutzerdefinierte Köche und Hüte automatisch für Mitspieler hoch. Deaktivieren, um Uploads zu sperren (PRIVATE-Einträge werden nie hochgeladen).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Max. Upload-Rate (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Gemeinsames Upload-Limit für geteilte Looks in KiB/s (32–8192). Wird ab der nächsten Raum-Sitzung wirksam.";
+            t[(int)TextKey.ConsentTitle] = "Eigene Köche anzeigen";
+            t[(int)TextKey.ConsentTermsHeading] = "Können Mitspieler meine eigenen Köche sehen?";
+            t[(int)TextKey.ConsentTermsBody] = "Wenn AN, sehen Mitspieler deine eigenen Köche und Hüte auch ohne eigene Installation (nur Anzeige, wird nicht ihrer Liste hinzugefügt).\nWer denselben Mod bereits hat, sieht ihn auch bei AUS. Als Privat markierte Dinge werden nie geteilt.";
+            t[(int)TextKey.ConsentGuideHeading] = "Wo du das jederzeit ändern kannst";
+            t[(int)TextKey.ConsentGuideBody] = "1. Hauptschalter: Oben in der Kochauswahl auf „Teilen“ klicken.\n2. Einzelnen Koch verbergen: Eigenen Koch wählen und „Eigen · Öffentl./Privat“ klicken.\n3. Einzelnen Hut verbergen: Eigenen Hut wählen und rechts auf das Schloss klicken.";
+            t[(int)TextKey.ConsentToggleTitle] = "Mitspielern meine eigenen Köche und Hüte online zeigen";
+            t[(int)TextKey.ConsentToggleDescOff] = "AUS: Mitspieler ohne den Mod sehen einen Original-Koch (oben in der Kochauswahl änderbar)";
+            t[(int)TextKey.ConsentToggleDescOn] = "AN: Mitspieler sehen deine öffentlichen Köche und Hüte (oben in der Kochauswahl änderbar)";
+            t[(int)TextKey.ConsentConfirmOff] = "Bestätigen (AUS lassen)";
+            t[(int)TextKey.ConsentConfirmOn] = "Bestätigen & einschalten";
             return t;
         }
 
@@ -566,6 +766,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "EDITAR";
             t[(int)TextKey.GridAcceptReady] = "LISTO";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} LISTOS";
+            t[(int)TextKey.GridShareOn] = "COMPARTIR: SÍ";
+            t[(int)TextKey.GridShareOff] = "COMPARTIR: NO";
+            t[(int)TextKey.GridChefPublic] = "PERS. · PÚBLICO";
+            t[(int)TextKey.GridChefPrivate] = "PERS. · PRIVADO";
+            t[(int)TextKey.GridHintChefPublic] = "Público: se comparte en la sala (clic para privado)";
+            t[(int)TextKey.GridHintChefPrivate] = "Privado: no se sube a otros (clic para compartir)";
+            t[(int)TextKey.GridHintHatPublic] = "Sombrero público: compartido (clic para privado)";
+            t[(int)TextKey.GridHintHatPrivate] = "Sombrero privado: no se sube (clic para compartir)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Compartir desactivado: no se enviarán paquetes";
+            t[(int)TextKey.GridHintShareInfo] = "Ver acuerdo de envío y guía de privacidad";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIAR CHEF";
 
@@ -578,8 +788,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densidad de la cuadrícula en modo individual: Cómoda (9×6, retratos más grandes) o Compacta (10×7, más chefs visibles).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Cómoda (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compacta (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Compartir paquetes de aspecto";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Envía automáticamente chefs y sombreros personalizados públicos a la sala. Desactívalo para no subir archivos (los marcados como PRIVATE nunca se suben).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocidad máx. de subida (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Límite compartido de subida de aspectos en KiB/s (32–8192). Se aplica en la siguiente sesión de sala.";
+            t[(int)TextKey.ConsentTitle] = "Mostrar chefs personalizados";
+            t[(int)TextKey.ConsentTermsHeading] = "¿Pueden ver mis compañeros mis chefs personalizados?";
+            t[(int)TextKey.ConsentTermsBody] = "Si está activado, tus compañeros verán tus chefs y sombreros personalizados aunque no los tengan instalados (solo visual, nunca se añade a su lista).\nSi ya tienen el mismo instalado, lo verán incluso desactivado. Lo marcado como Privado nunca se comparte.";
+            t[(int)TextKey.ConsentGuideHeading] = "Dónde cambiarlo o hacerlo privado";
+            t[(int)TextKey.ConsentGuideBody] = "1. Botón general: pulsa Compartir arriba en la pantalla Selección de chef.\n2. Ocultar un chef: elige un chef personalizado y pulsa Pers. · Público/Privado.\n3. Ocultar un sombrero: elige un sombrero personalizado y pulsa el candado a la derecha.";
+            t[(int)TextKey.ConsentToggleTitle] = "Dejar que mis compañeros vean mis chefs y sombreros en línea";
+            t[(int)TextKey.ConsentToggleDescOff] = "Desactivado: quienes no lo tengan verán un chef oficial (cámbialo arriba en Selección de chef)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Activado: tus compañeros verán tus chefs y sombreros públicos (cámbialo arriba en Selección de chef)";
+            t[(int)TextKey.ConsentConfirmOff] = "Confirmar (dejar desactivado)";
+            t[(int)TextKey.ConsentConfirmOn] = "Confirmar y activar";
             return t;
         }
 
@@ -612,6 +834,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "ИЗМЕНИТЬ";
             t[(int)TextKey.GridAcceptReady] = "ГОТОВ";
             t[(int)TextKey.GridTeamReady] = "ГОТОВЫ {0} / {1}";
+            t[(int)TextKey.GridShareOn] = "ОБМЕН: ВКЛ";
+            t[(int)TextKey.GridShareOff] = "ОБМЕН: ВЫКЛ";
+            t[(int)TextKey.GridChefPublic] = "СВОЙ · ОБЩИЙ";
+            t[(int)TextKey.GridChefPrivate] = "СВОЙ · ЛИЧНЫЙ";
+            t[(int)TextKey.GridHintChefPublic] = "Общий: передаётся в комнате (нажмите для личного)";
+            t[(int)TextKey.GridHintChefPrivate] = "Личный: не отправляется другим (нажмите для общего)";
+            t[(int)TextKey.GridHintHatPublic] = "Шляпа общая: передаётся в комнате (нажмите для личной)";
+            t[(int)TextKey.GridHintHatPrivate] = "Шляпа личная: не отправляется другим (нажмите для общей)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Глобальный обмен выкл.: файлы не отправляются";
+            t[(int)TextKey.GridHintShareInfo] = "Открыть соглашение об обмене и справку";
 
             t[(int)TextKey.LobbyChangeChef] = "СМЕНИТЬ ШЕФА";
 
@@ -624,8 +856,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Плотность сетки в одиночном режиме: просторная (9×6, крупные портреты) или компактная (10×7, больше шефов на экране).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Просторная (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Компактная (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Обмен пакетами обликов";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Автоматически отправляет общие пользовательские облики и шляпы участникам комнаты. Отключите, чтобы запретить отдачу (пункты PRIVATE никогда не отправляются).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Макс. скорость отдачи (КиБ/с)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Общий лимит отдачи при обмене обликами в КиБ/с (32–8192). Вступает в силу со следующей игровой комнаты.";
+            t[(int)TextKey.ConsentTitle] = "Показ своих шефов в сети";
+            t[(int)TextKey.ConsentTermsHeading] = "Увидят ли друзья моих пользовательских шефов?";
+            t[(int)TextKey.ConsentTermsBody] = "Если включено, друзья увидят ваших шефов и шляпы, даже если не ставили их (только показ, в их список они не добавятся).\nЕсли у друга уже стоит такой же, он увидит его и при выключенном обмене. Личные элементы не показываются другим.";
+            t[(int)TextKey.ConsentGuideHeading] = "Где это можно изменить в любой момент";
+            t[(int)TextKey.ConsentGuideBody] = "1. Общий переключатель: нажмите «Обмен» сверху на экране выбора шефа.\n2. Скрыть шефа: выберите своего шефа и нажмите «Свой · Общий/Личный».\n3. Скрыть шляпу: выберите свою шляпу и нажмите на значок замка справа.";
+            t[(int)TextKey.ConsentToggleTitle] = "Показывать друзьям в сети моих шефов и шляпы";
+            t[(int)TextKey.ConsentToggleDescOff] = "Выключено: друзья без этого мода увидят обычного шефа (можно изменить сверху в выборе шефа)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Включено: друзья увидят ваших общих шефов и шляпы (можно изменить сверху в выборе шефа)";
+            t[(int)TextKey.ConsentConfirmOff] = "Подтвердить (оставить выкл.)";
+            t[(int)TextKey.ConsentConfirmOn] = "Подтвердить и включить";
             return t;
         }
 
@@ -658,6 +902,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "ZMIEŃ";
             t[(int)TextKey.GridAcceptReady] = "GOTOWY";
             t[(int)TextKey.GridTeamReady] = "GOTOWI {0} / {1}";
+            t[(int)TextKey.GridShareOn] = "UDOST.: WŁ.";
+            t[(int)TextKey.GridShareOff] = "UDOST.: WYŁ.";
+            t[(int)TextKey.GridChefPublic] = "WŁASNY · PUBLIC.";
+            t[(int)TextKey.GridChefPrivate] = "WŁASNY · PRYW.";
+            t[(int)TextKey.GridHintChefPublic] = "Publiczny: udostępniany w pokoju (kliknij, by ukryć)";
+            t[(int)TextKey.GridHintChefPrivate] = "Prywatny: nigdy nie wysyłany (kliknij, by udostępnić)";
+            t[(int)TextKey.GridHintHatPublic] = "Czapka publiczna: wysyłana (kliknij, by ukryć)";
+            t[(int)TextKey.GridHintHatPrivate] = "Czapka prywatna: nie wysyłana (kliknij, by udostępnić)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Udostępnianie wyłączone: pliki nie będą wysyłane";
+            t[(int)TextKey.GridHintShareInfo] = "Zobacz zasady udostępniania i poradnik prywatności";
 
             t[(int)TextKey.LobbyChangeChef] = "ZMIEŃ SZEFA";
 
@@ -670,8 +924,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Gęstość siatki dla jednego gracza: Wygodna (9×6, większe portrety) lub Zwarta (10×7, więcej szefów na ekranie).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Wygodna (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Zwarta (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Udostępniaj pakiety wyglądów";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Automatycznie wysyła publiczne własne szefy i czapki graczom w pokoju. Wyłącz, aby wstrzymać wysyłanie (pozycje PRIVATE nigdy nie są wysyłane).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Maks. prędkość wysyłania (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Łączny limit wysyłania udostępnianych wyglądów w KiB/s (32–8192). Zaczyna działać od kolejnej sesji pokoju.";
+            t[(int)TextKey.ConsentTitle] = "Pokazywanie własnych szefów";
+            t[(int)TextKey.ConsentTermsHeading] = "Czy znajomi zobaczą moich własnych szefów?";
+            t[(int)TextKey.ConsentTermsBody] = "Gdy włączone, znajomi zobaczą Twoich własnych szefów i czapki nawet bez ich instalowania (tylko podgląd, nie trafią na ich listę).\nJeśli znajomy ma już ten sam dodatek, zobaczy go nawet po wyłączeniu. Prywatne elementy nigdy nie są wysyłane.";
+            t[(int)TextKey.ConsentGuideHeading] = "Gdzie możesz to zmienić w każdej chwili";
+            t[(int)TextKey.ConsentGuideBody] = "1. Główny przełącznik: kliknij Udost. u góry ekranu wyboru szefa.\n2. Ukryj szefa: wybierz własnego szefa i kliknij Własny · Public./Pryw.\n3. Ukryj czapkę: wybierz własną czapkę i kliknij kłódkę po prawej.";
+            t[(int)TextKey.ConsentToggleTitle] = "Pokazuj znajomym online moich własnych szefów i czapki";
+            t[(int)TextKey.ConsentToggleDescOff] = "Wyłączone: gracze bez moda zobaczą zwykłego szefa (zmienisz u góry wyboru szefa)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Włączone: znajomi zobaczą publicznych szefów i czapki (zmienisz u góry wyboru szefa)";
+            t[(int)TextKey.ConsentConfirmOff] = "Potwierdź (zostaw wył.)";
+            t[(int)TextKey.ConsentConfirmOn] = "Potwierdź i włącz";
             return t;
         }
 
@@ -704,6 +970,16 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "EDITAR";
             t[(int)TextKey.GridAcceptReady] = "PRONTO";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} PRONTOS";
+            t[(int)TextKey.GridShareOn] = "COMPART.: SIM";
+            t[(int)TextKey.GridShareOff] = "COMPART.: NÃO";
+            t[(int)TextKey.GridChefPublic] = "PERS. · PÚBLICO";
+            t[(int)TextKey.GridChefPrivate] = "PERS. · PRIVADO";
+            t[(int)TextKey.GridHintChefPublic] = "Público: compartilhado na sala (clique p/ privado)";
+            t[(int)TextKey.GridHintChefPrivate] = "Privado: nunca enviado (clique p/ compartilhar)";
+            t[(int)TextKey.GridHintHatPublic] = "Chapéu público: compartilhado (clique p/ privado)";
+            t[(int)TextKey.GridHintHatPrivate] = "Chapéu privado: nunca enviado (clique p/ compartilhar)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Compartilhamento global desativado: sem envios";
+            t[(int)TextKey.GridHintShareInfo] = "Ver acordo de compartilhamento e guia de privacidade";
 
             t[(int)TextKey.LobbyChangeChef] = "TROCAR CHEF";
 
@@ -716,8 +992,20 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densidade da grade no modo solo: Confortável (9×6, retratos maiores) ou Compacta (10×7, mais chefs por tela).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Confortável (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compacta (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Compartilhar pacotes de visual";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Envia automaticamente chefs e chapéus personalizados públicos na sala. Desative para bloquear envios (itens PRIVATE nunca são enviados).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocidade máx. de envio (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite compartilhado de envio de visuais em KiB/s (32–8192). Passa a valer na próxima sessão de sala.";
+            t[(int)TextKey.ConsentTitle] = "Exibir chefs personalizados";
+            t[(int)TextKey.ConsentTermsHeading] = "Meus amigos podem ver meus chefs personalizados?";
+            t[(int)TextKey.ConsentTermsBody] = "Quando ligado, seus amigos veem seus chefs e chapéus personalizados mesmo sem instalá-los (apenas exibição, não entra na lista deles).\nSe já tiverem o mesmo instalado, verão mesmo desligado. Itens marcados como Privado nunca são compartilhados.";
+            t[(int)TextKey.ConsentGuideHeading] = "Onde mudar ou ocultar quando quiser";
+            t[(int)TextKey.ConsentGuideBody] = "1. Botão geral: clique em Compart. no topo da tela Seleção de chef.\n2. Ocultar um chef: escolha um chef personalizado e clique em Pers. · Público/Privado.\n3. Ocultar um chapéu: escolha um chapéu personalizado e clique no cadeado à direita.";
+            t[(int)TextKey.ConsentToggleTitle] = "Mostrar meus chefs e chapéus personalizados aos amigos";
+            t[(int)TextKey.ConsentToggleDescOff] = "Desligado: quem não tem verá um chef oficial (mude no topo da Seleção de chef)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Ligado: seus amigos veem seus chefs e chapéus públicos (mude no topo da Seleção de chef)";
+            t[(int)TextKey.ConsentConfirmOff] = "Confirmar (manter desligado)";
+            t[(int)TextKey.ConsentConfirmOn] = "Confirmar e ligar";
             return t;
         }
     }

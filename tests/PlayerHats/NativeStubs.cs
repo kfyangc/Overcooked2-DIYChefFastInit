@@ -159,6 +159,7 @@ namespace OC2DIYChef
     {
         public bool Downloaded;
         public string HatName;
+        public string sourceName = "";
         public UnityEngine.GameObject prefab;
         public ResourceCache Resources = new ResourceCache();
         public static int Applied;
@@ -182,6 +183,7 @@ namespace OC2DIYChef
         public ResourceCache Resources = new ResourceCache();
         public int LocalID = -1;
         public string HeadName = "";
+        public string DirectoryKey = "";
     }
     public static class DIYChefCustomisation
     {
@@ -194,5 +196,9 @@ namespace OC2DIYChef
         internal static SourceIndex Index = new SourceIndex();
         public static Client localClient;
         public static Server localServer;
+        internal static HashSet<string> PrivateChefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        internal static HashSet<string> PrivateHats = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        internal static bool IsChefPrivate(string key) { return !string.IsNullOrEmpty(key) && PrivateChefs.Contains(key); }
+        internal static bool IsHatPrivate(string name) { return !string.IsNullOrEmpty(name) && PrivateHats.Contains(name); }
     }
 }

@@ -26,6 +26,11 @@ namespace OC2DIYChef
 
         internal static string Encode(AppearanceSnapshot snapshot, Func<string, string> lookup)
         {
+            return Encode(snapshot, (source, hat) => lookup(source));
+        }
+
+        internal static string Encode(AppearanceSnapshot snapshot, Func<string, bool, string> lookup)
+        {
             using (var stream = new MemoryStream())
             using (var writer = new BinaryWriter(stream))
             {
@@ -33,7 +38,7 @@ namespace OC2DIYChef
                 writer.Write(snapshot.Revision);
                 foreach (var item in Sources(snapshot))
                 {
-                    string hash = lookup(item.Source);
+                    string hash = lookup(item.Source, item.Hat);
                     writer.Write(hash == null ? new byte[32] : Convert.FromBase64String(hash));
                 }
                 writer.Flush();

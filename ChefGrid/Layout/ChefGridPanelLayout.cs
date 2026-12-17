@@ -33,6 +33,19 @@ namespace OC2DIYChef
         internal const float ScrollWidth = 12f;
         internal static readonly ChefGridActionRect Back = new ChefGridActionRect(30f, 34f, 248f, 76f);
 
+        internal static ChefGridActionRect ShareToggle(int count)
+        {
+            return count <= 1
+                ? new ChefGridActionRect(1496f, 66f, 340f, 54f)
+                : new ChefGridActionRect(1148f, 66f, 312f, 54f);
+        }
+
+        internal static ChefGridActionRect ShareInfo(int count)
+        {
+            var toggle = ShareToggle(count);
+            return new ChefGridActionRect(toggle.X - 12f - toggle.Height, toggle.Y, toggle.Height, toggle.Height);
+        }
+
         internal readonly bool SinglePlayer;
         internal readonly ChefGridDensity Density;
 
@@ -61,6 +74,7 @@ namespace OC2DIYChef
         internal readonly float HatLeft, HatTop, HatWidth, HatHeight, HatArrowWidth, HatGap;
         internal readonly float HintTop, HintHeight;
 
+        internal readonly ChefGridActionRect ChefPrivacy;
         internal readonly ChefGridActionRect Confirm;
 
         internal bool Dragging { get; private set; }
@@ -122,11 +136,12 @@ namespace OC2DIYChef
                 NameHeight = 48f;
 
                 MetaTop = NameTop + NameHeight + 10f;
-                MetaHeight = 34f;
+                MetaHeight = 36f;
                 KindLeft = DetailTextLeft;
-                KindWidth = 196f;
+                KindWidth = 248f;
                 PositionLeft = KindLeft + KindWidth + 12f;
                 PositionWidth = DetailTextLeft + DetailTextWidth - PositionLeft;
+                ChefPrivacy = new ChefGridActionRect(KindLeft, MetaTop, KindWidth, MetaHeight);
 
                 DividerLeft = DetailTextLeft;
                 DividerTop = MetaTop + MetaHeight + 18f;
@@ -213,9 +228,10 @@ namespace OC2DIYChef
                 NameTop = textTop;
                 MetaTop = NameTop + NameHeight + 6f;
                 KindLeft = DetailTextLeft;
-                KindWidth = count == 2 ? 156f : Math.Min(DetailTextWidth * 0.56f, 164f);
+                KindWidth = count == 2 ? 224f : count == 3 ? Math.Min(DetailTextWidth * 0.64f, 198f) : Math.Min(DetailTextWidth * 0.67f, 142f);
                 PositionLeft = KindLeft + KindWidth + 6f;
                 PositionWidth = DetailTextLeft + DetailTextWidth - PositionLeft;
+                ChefPrivacy = new ChefGridActionRect(KindLeft, MetaTop, KindWidth, MetaHeight);
 
                 HatLeft = DetailTextLeft;
                 HatTop = MetaTop + MetaHeight + hatTopGap;
@@ -306,17 +322,42 @@ namespace OC2DIYChef
             Dragging = false;
         }
 
-        // 0 = previous hat, 1 = restore prefer.txt default, 2 = next hat.
-        internal int HatAction(float x, float y)
+        internal void ComputeHatRects(bool hasCustomHat, out ChefGridActionRect prev, out ChefGridActionRect mid,
+            out ChefGridActionRect next, out ChefGridActionRect privacy)
         {
-            if (x >= HatLeft && x < HatLeft + HatWidth && y >= HatTop && y < HatTop + HatHeight)
+            float arrowW = HatArrowWidth;
+            float gap = HatGap;
+            prev = new ChefGridActionRect(HatLeft, HatTop, arrowW, HatHeight);
+            if (hasCustomHat)
             {
-                if (x < HatLeft + HatArrowWidth) return 0;
-                if (x >= HatLeft + HatWidth - HatArrowWidth) return 2;
-                float midLeft = HatLeft + HatArrowWidth + HatGap;
-                float midRight = HatLeft + HatWidth - HatArrowWidth - HatGap;
-                if (x >= midLeft && x < midRight) return 1;
+                float lockX = HatLeft + HatWidth - arrowW;
+                float nextX = lockX - gap - arrowW;
+                float midX = HatLeft + arrowW + gap;
+                float midW = nextX - gap - midX;
+                mid = new ChefGridActionRect(midX, HatTop, midW, HatHeight);
+                next = new ChefGridActionRect(nextX, HatTop, arrowW, HatHeight);
+                privacy = new ChefGridActionRect(lockX, HatTop, arrowW, HatHeight);
             }
+            else
+            {
+                float nextX = HatLeft + HatWidth - arrowW;
+                float midX = HatLeft + arrowW + gap;
+                float midW = nextX - gap - midX;
+                mid = new ChefGridActionRect(midX, HatTop, midW, HatHeight);
+                next = new ChefGridActionRect(nextX, HatTop, arrowW, HatHeight);
+                privacy = new ChefGridActionRect(0f, 0f, 0f, 0f);
+            }
+        }
+
+        // 0 = previous hat, 1 = restore prefer.txt default, 2 = next hat, 3 = toggle DIY hat privacy.
+        internal int HatAction(float x, float y, bool hasCustomHat = false)
+        {
+            ChefGridActionRect prev, mid, next, privacy;
+            ComputeHatRects(hasCustomHat, out prev, out mid, out next, out privacy);
+            if (prev.Contains(x, y)) return 0;
+            if (mid.Contains(x, y)) return 1;
+            if (next.Contains(x, y)) return 2;
+            if (hasCustomHat && privacy.Contains(x, y)) return 3;
             return -1;
         }
     }
