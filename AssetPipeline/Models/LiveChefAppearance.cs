@@ -20,7 +20,7 @@ namespace OC2DIYChef
         int failed = ChefIdentity.Official;
         float next;
 
-        internal static void Bind(GameObject actor, User user, uint entity)
+        internal static void Bind(GameObject actor, User user, uint entity, int initialApplied = ChefIdentity.Official)
         {
             var live = actor.GetComponent<LiveChefAppearance>() ?? actor.AddComponent<LiveChefAppearance>();
             live.Restore();
@@ -29,6 +29,15 @@ namespace OC2DIYChef
             live.user = user;
             live.entity = entity;
             live.next = 0;
+            if (initialApplied != ChefIdentity.Official && live.replacer != null && live.replacer.ChefModel != null)
+            {
+                live.model = live.replacer.ChefModel;
+                live.applied = initialApplied;
+            }
+            else
+            {
+                live.model = null;
+            }
         }
 
         static bool Part(string name)
@@ -37,15 +46,57 @@ namespace OC2DIYChef
                 name.StartsWith("Hand_", StringComparison.Ordinal) || name == "Wheelchair";
         }
 
-        static Transform Bone(Transform original, Transform source, Transform target)
+        static bool[] UsedBones(SkinnedMeshRenderer renderer, int boneCount)
+        {
+            var used = new bool[boneCount];
+            var mesh = renderer != null ? renderer.sharedMesh : null;
+            var weights = mesh != null ? mesh.boneWeights : null;
+            if (weights == null || weights.Length == 0)
+            {
+                for (int i = 0; i < boneCount; i++) used[i] = true;
+                return used;
+            }
+            for (int i = 0; i < weights.Length; i++)
+            {
+                var w = weights[i];
+                if (w.weight0 > 0f && w.boneIndex0 >= 0 && w.boneIndex0 < boneCount) used[w.boneIndex0] = true;
+                if (w.weight1 > 0f && w.boneIndex1 >= 0 && w.boneIndex1 < boneCount) used[w.boneIndex1] = true;
+                if (w.weight2 > 0f && w.boneIndex2 >= 0 && w.boneIndex2 < boneCount) used[w.boneIndex2] = true;
+                if (w.weight3 > 0f && w.boneIndex3 >= 0 && w.boneIndex3 < boneCount) used[w.boneIndex3] = true;
+            }
+            return used;
+        }
+
+        static Transform Bone(Transform original, Transform source, Transform target, bool required)
         {
             if (original == null) return null;
             if (original == source) return target;
-            if (original.parent == null) throw new FormatException("Bone outside chef");
-            var parent = Bone(original.parent, source, target);
-            var bone = parent.Find(original.name);
-            if (bone == null) throw new FormatException("Missing bone " + original.name);
+            if (original.parent == null)
+            {
+                if (!required) return target;
+                throw new FormatException("Bone outside chef");
+            }
+            var parent = Bone(original.parent, source, target, required);
+            var bone = parent != null ? parent.Find(original.name) : null;
+            if (bone == null) bone = target.FindChildRecursive(original.name);
+            if (bone == null)
+            {
+                if (!required) return parent ?? target;
+                throw new FormatException("Missing bone " + original.name);
+            }
             return bone;
+        }
+
+        bool IsAttachmentCarrierSafeToSwap()
+        {
+            var carrier = GetComponent<PlayerAttachmentCarrier>();
+            if (carrier == null) return false;
+            // PlayerAttachmentCarrier only populates m_attachPoints on GameState.StartEntities.
+            var defaultPoint = carrier.GetAttachPoint(PlayerAttachTarget.Default);
+            if (defaultPoint == null || defaultPoint.childCount > 0) return false;
+            var backPoint = carrier.GetAttachPoint(PlayerAttachTarget.Back);
+            if (backPoint != null && backPoint.childCount > 0) return false;
+            return true;
         }
 
         void Show(DIYChefAvatarData chef)
@@ -74,9 +125,10 @@ namespace OC2DIYChef
                 foreach (var renderer in clone.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     var bones = renderer.bones;
-                    for (int i = 0; i < bones.Length; i++) bones[i] = Bone(bones[i], prefab.transform, target);
+                    var used = UsedBones(renderer, bones.Length);
+                    for (int i = 0; i < bones.Length; i++) bones[i] = Bone(bones[i], prefab.transform, target, used[i]);
                     renderer.bones = bones;
-                    renderer.rootBone = Bone(renderer.rootBone, prefab.transform, target);
+                    renderer.rootBone = Bone(renderer.rootBone, prefab.transform, target, false);
                 }
             }
             ResourceUse.Attach(overlay, chef.Resources);
@@ -130,8 +182,7 @@ namespace OC2DIYChef
                 var owner = GetComponent<PlayerHatOwner>();
                 if (owner != null) owner.DefaultFallback = true;
                 if (chef.Resources.Failed(Kind) || replacer.GetChefData() == null) { Pin(null); return; }
-                var carrier = GetComponent<ClientPlayerAttachmentCarrier>();
-                if (carrier == null || carrier.HasAttachment(PlayerAttachTarget.Default) || carrier.HasAttachment(PlayerAttachTarget.Back)) return;
+                if (!IsAttachmentCarrierSafeToSwap()) return;
                 var animator = model.GetComponent<Animator>();
                 if (animator == null || !animator.isActiveAndEnabled || !animator.isInitialized || animator.IsInTransition(0)) return;
                 if (!chef.Resources.Ready(Kind)) { Pin(chef.Resources); ChefLoading.WarmGame(chef); return; }
