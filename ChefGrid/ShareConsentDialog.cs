@@ -467,7 +467,6 @@ namespace OC2DIYChef
             toggleDesc.text = I18n.Get(toggleOn ? TextKey.ConsentToggleDescOn : TextKey.ConsentToggleDescOff);
 
             bool highlightToggle = focusIndex == 0 || hoverIndex == 0;
-            bool highlightConfirm = focusIndex == 1 || hoverIndex == 1;
 
             toggleBorder.Fill(
                 highlightToggle ? ChefGridTheme.HoverTop : ChefGridTheme.CardTop,
@@ -477,15 +476,16 @@ namespace OC2DIYChef
                 toggleOn ? new Color(0.84f, 0.96f, 0.91f, 1f) : ChefGridTheme.CardBottom);
 
             toggleBadge.Fill(
-                toggleOn ? ChefGridTheme.ReadyTop : ChefGridTheme.PrivateTop,
-                toggleOn ? ChefGridTheme.ReadyBottom : ChefGridTheme.PrivateBottom);
+                toggleOn ? ChefGridTheme.ReadyTop : ChefGridTheme.MutedTop,
+                toggleOn ? ChefGridTheme.ReadyBottom : ChefGridTheme.MutedBottom);
+            toggleBadgeIcon.Fill(toggleOn ? Color.white : ChefGridTheme.SubInk);
             toggleBadgeIcon.SetShape(toggleOn ? ChefGridGraphic.ShapeKind.Unlock : ChefGridGraphic.ShapeKind.Lock);
-            toggleDesc.color = toggleOn ? ChefGridTheme.ReadyDepth : ChefGridTheme.PrivateBottom;
+            toggleDesc.color = toggleOn ? ChefGridTheme.ReadyDepth : ChefGridTheme.SubInk;
 
-            switchDepth.Fill(toggleOn ? ChefGridTheme.ReadyDepth : ChefGridTheme.PrivateDepth);
+            switchDepth.Fill(toggleOn ? ChefGridTheme.ReadyDepth : ChefGridTheme.MutedDepth);
             switchTrack.Fill(
-                toggleOn ? ChefGridTheme.ReadyTop : ChefGridTheme.PrivateTop,
-                toggleOn ? ChefGridTheme.ReadyBottom : ChefGridTheme.PrivateBottom);
+                toggleOn ? ChefGridTheme.ReadyTop : ChefGridTheme.MutedTop,
+                toggleOn ? ChefGridTheme.ReadyBottom : ChefGridTheme.MutedBottom);
 
             float target = toggleOn ? 1f : 0f;
             knobT = instant ? target : Mathf.MoveTowards(knobT, target, Time.unscaledDeltaTime * 9f);
@@ -493,15 +493,17 @@ namespace OC2DIYChef
             PlaceRect(switchKnobDepth.rectTransform, knobX, 8f, 44f, 44f);
             PlaceRect(switchKnob.rectTransform, knobX, 5f, 44f, 44f);
 
-            if (highlightConfirm)
+            if (toggleOn)
+            {
+                Color top = hoverIndex == 1 ? Color.Lerp(ChefGridTheme.DangerTop, Color.white, 0.16f) : ChefGridTheme.DangerTop;
+                Color bot = hoverIndex == 1 ? Color.Lerp(ChefGridTheme.DangerBottom, Color.white, 0.12f) : ChefGridTheme.DangerBottom;
+                confirmDepth.Fill(ChefGridTheme.DangerDepth);
+                confirmFace.Fill(top, bot);
+            }
+            else if (hoverIndex == 1)
             {
                 confirmDepth.Fill(ChefGridTheme.HoverDepth);
                 confirmFace.Fill(ChefGridTheme.HoverTop, ChefGridTheme.HoverBottom);
-            }
-            else if (toggleOn)
-            {
-                confirmDepth.Fill(ChefGridTheme.ReadyDepth);
-                confirmFace.Fill(ChefGridTheme.ReadyTop, ChefGridTheme.ReadyBottom);
             }
             else
             {

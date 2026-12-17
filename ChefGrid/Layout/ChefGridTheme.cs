@@ -71,6 +71,11 @@ namespace OC2DIYChef
         internal static readonly Color ReadyBottom = Rgb(0x238f5d);
         internal static readonly Color ReadyDepth = Rgb(0x176340);
 
+        // Warning/opt-in red accent for affirmative share confirmation
+        internal static readonly Color DangerTop = Rgb(0xeb5b5b);
+        internal static readonly Color DangerBottom = Rgb(0xcf3838);
+        internal static readonly Color DangerDepth = Rgb(0x8f2020);
+
         // Private / non-shared appearance accent (violet-indigo + lock icon)
         internal static readonly Color PrivateTop = Rgb(0x7c5fd6);
         internal static readonly Color PrivateBottom = Rgb(0x5b40b5);
