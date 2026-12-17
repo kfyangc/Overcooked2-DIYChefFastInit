@@ -629,15 +629,18 @@ namespace OC2DIYChef
             heading.resizeTextMaxSize = 42;
             AddShadow(heading);
 
-            // Top-right summary status pill (aligned with LevelBrowser header controls at y=77).
-            float pillX = cursors.Count == 1 ? 1402f : 1476f;
-            float pillW = ChefGridPanelLayout.ContentRight - pillX;
-            statusPillDepth = Box(frame, "StatusPillDepth", pillX, 82f, pillW, 56f, 28f, ChefGridTheme.ButtonDepth);
-            statusPillFace = Box(frame, "StatusPillFace", pillX, 77f, pillW, 56f, 28f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
-            statusPillText = Label(statusPillFace.transform, "StatusPillText", "", 18f, 0f, pillW - 36f, 56f, 26, Color.white, true);
-            statusPillText.resizeTextForBestFit = true;
-            statusPillText.resizeTextMinSize = 14;
-            statusPillText.resizeTextMaxSize = 26;
+            // Top-right team readiness pill (shown in multiplayer only; 1P already shows status on the detail card header).
+            if (cursors.Count > 1)
+            {
+                float pillX = 1476f;
+                float pillW = ChefGridPanelLayout.ContentRight - pillX;
+                statusPillDepth = Box(frame, "StatusPillDepth", pillX, 82f, pillW, 56f, 28f, ChefGridTheme.ButtonDepth);
+                statusPillFace = Box(frame, "StatusPillFace", pillX, 77f, pillW, 56f, 28f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+                statusPillText = Label(statusPillFace.transform, "StatusPillText", "", 18f, 0f, pillW - 36f, 56f, 26, Color.white, true);
+                statusPillText.resizeTextForBestFit = true;
+                statusPillText.resizeTextMinSize = 14;
+                statusPillText.resizeTextMaxSize = 26;
+            }
 
             foreach (var cursor in cursors)
             {
@@ -694,8 +697,8 @@ namespace OC2DIYChef
                 cell.Root = root.gameObject;
 
                 cell.Depth = Box(root, "Depth", 0f, 5f, side, side, cellRadius, ChefGridTheme.CardDepth);
-                cell.Face = Box(root, "Face", 0f, 0f, side, side, cellRadius, ChefGridTheme.CardTop, ChefGridTheme.CardBottom);
-                cell.InnerFrame = Box(root, "InnerFrame", inset, inset, innerSide, innerSide, innerRadius, ChefGridTheme.CardTop, ChefGridTheme.CardBottom);
+                cell.Face = Box(root, "Face", 0f, 0f, side, side, cellRadius, ChefGridTheme.CellTop, ChefGridTheme.CellBottom);
+                cell.InnerFrame = Box(root, "InnerFrame", inset, inset, innerSide, innerSide, innerRadius, ChefGridTheme.CellTop, ChefGridTheme.CellBottom);
 
                 cell.Portrait = Box(root, "Portrait", inset, inset, innerSide, innerSide, innerRadius, Color.white);
 
@@ -823,28 +826,8 @@ namespace OC2DIYChef
             heading.text = I18n.Format(TextKey.GridTitle, entries.Count);
             if (backLabel != null) backLabel.text = I18n.Get(TextKey.GridBack);
 
-            // Top-right status pill
-            if (cursors.Count == 1)
-            {
-                var c0 = cursors[0];
-                bool c0Ready = ready.IsConfirmed(c0.Key);
-                var swatch0 = ChefGridTheme.DerivePlayerSwatch(PlayerColour(c0));
-                if (c0Ready)
-                {
-                    statusPillFace.Fill(ChefGridTheme.ReadyTop, ChefGridTheme.ReadyBottom);
-                    statusPillDepth.Fill(ChefGridTheme.ReadyDepth);
-                    statusPillText.color = Color.white;
-                }
-                else
-                {
-                    statusPillFace.Fill(swatch0.Top, swatch0.Bottom);
-                    statusPillDepth.Fill(swatch0.Depth);
-                    statusPillText.color = swatch0.Text;
-                }
-                statusPillText.text = I18n.Format(c0Ready ? TextKey.GridPlayerReady : TextKey.GridPlayerSelecting, c0.Player + 1) +
-                    "  ·  " + (c0.Index + 1) + " / " + entries.Count;
-            }
-            else
+            // Top-right team readiness pill (multiplayer only)
+            if (statusPillFace != null && statusPillDepth != null && statusPillText != null)
             {
                 int readyCount = 0;
                 foreach (var c in cursors) if (ready.IsConfirmed(c.Key)) readyCount++;
@@ -891,7 +874,7 @@ namespace OC2DIYChef
                     {
                         cell.Depth.Fill(swatch.Depth);
                         cell.Face.Fill(swatch.Top, swatch.Bottom);
-                        cell.InnerFrame.Fill(Color.white, ChefGridTheme.CardBottom);
+                        cell.InnerFrame.Fill(ChefGridTheme.CellSelectedTop, ChefGridTheme.CellSelectedBottom);
                         cell.Root.transform.SetAsLastSibling();
                     }
                     else if (entry.Locked)
@@ -903,8 +886,8 @@ namespace OC2DIYChef
                     else
                     {
                         cell.Depth.Fill(ChefGridTheme.CardDepth);
-                        cell.Face.Fill(ChefGridTheme.CardTop, ChefGridTheme.CardBottom);
-                        cell.InnerFrame.Fill(ChefGridTheme.CardTop, ChefGridTheme.CardBottom);
+                        cell.Face.Fill(ChefGridTheme.CellTop, ChefGridTheme.CellBottom);
+                        cell.InnerFrame.Fill(ChefGridTheme.CellTop, ChefGridTheme.CellBottom);
                     }
                 }
 
@@ -1062,7 +1045,9 @@ namespace OC2DIYChef
             Color colour, bool useDisplayFont, TextAnchor alignment = TextAnchor.MiddleCenter)
         {
             var text = Rect(parent, name, x, y, w, h).gameObject.AddComponent<Text>();
-            text.font = useDisplayFont && displayFont != null ? displayFont : bodyFont;
+            bool usingNativeDisplay = useDisplayFont && displayFont != null && displayFont != bodyFont;
+            text.font = usingNativeDisplay ? displayFont : bodyFont;
+            if (useDisplayFont && !usingNativeDisplay) text.fontStyle = FontStyle.Bold;
             text.fontSize = size;
             text.text = value;
             text.color = colour;

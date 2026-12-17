@@ -21,12 +21,12 @@ namespace OC2DIYChef
         }
 
         // Backdrop & 3-layer main board
-        internal static readonly Color BackdropTop = Rgb(0x318f93, 232);
-        internal static readonly Color BackdropBottom = Rgb(0x00112d, 244);
+        internal static readonly Color BackdropTop = Rgb(0x318f93);
+        internal static readonly Color BackdropBottom = Rgb(0x00112d);
         internal static readonly Color BoardDepth = Rgb(0x092e45);
         internal static readonly Color BoardRim = Rgb(0xf3fdff);
-        internal static readonly Color BoardTop = Rgb(0xe6f8ff);
-        internal static readonly Color BoardBottom = Rgb(0x90cde9);
+        internal static readonly Color BoardTop = Rgb(0xcceefb);
+        internal static readonly Color BoardBottom = Rgb(0x7cc4e6);
 
         // Tilted header banner & chef-hat emblem
         internal static readonly Color BannerTop = Rgb(0x48d0e1);
@@ -34,15 +34,21 @@ namespace OC2DIYChef
         internal static readonly Color BannerDepth = Rgb(0x216e98);
         internal static readonly Color HatSeam = Rgb(0x35acca);
 
-        // Elevated cards & typography
-        internal static readonly Color CardTop = Color.white;
-        internal static readonly Color CardBottom = Rgb(0xeefaff);
-        internal static readonly Color CardDepth = Rgb(0x68a4c4);
-        internal static readonly Color DetailDepth = Rgb(0x6eaacc);
-        internal static readonly Color Divider = Rgb(0xcde7f1);
-        internal static readonly Color PreviewStageTop = Rgb(0xdff5ff);
-        internal static readonly Color PreviewStageBottom = Rgb(0xbfe6f7);
-        internal static readonly Color PreviewStageDepth = Rgb(0x9acbe2);
+        // Elevated cards, portrait cells & preview stage (soft sky-blue, never stark white)
+        internal static readonly Color CardTop = Rgb(0xebf9ff);
+        internal static readonly Color CardBottom = Rgb(0xd2eefb);
+        internal static readonly Color CardDepth = Rgb(0x629fbe);
+        internal static readonly Color DetailDepth = Rgb(0x639fbe);
+        internal static readonly Color Divider = Rgb(0xb5dff1);
+
+        internal static readonly Color CellTop = Rgb(0xc8eaf8);
+        internal static readonly Color CellBottom = Rgb(0x9ed3eb);
+        internal static readonly Color CellSelectedTop = Rgb(0xe0f5ff);
+        internal static readonly Color CellSelectedBottom = Rgb(0xb9e3f7);
+
+        internal static readonly Color PreviewStageTop = Rgb(0xc5eaf9);
+        internal static readonly Color PreviewStageBottom = Rgb(0x92cee9);
+        internal static readonly Color PreviewStageDepth = Rgb(0x71b0cf);
 
         internal static readonly Color Ink = Rgb(0x144565);
         internal static readonly Color SubInk = Rgb(0x427892);
@@ -115,8 +121,24 @@ namespace OC2DIYChef
             };
         }
 
+        internal static bool PrefersNativeDisplayFont(SupportedLanguages language)
+        {
+            switch (language)
+            {
+                case SupportedLanguages.Chinese:
+                case SupportedLanguages.ChineseTraditional:
+                case SupportedLanguages.Japanese:
+                case SupportedLanguages.Korean:
+                case SupportedLanguages.Russian:
+                    return false;
+                default:
+                    return true;
+            }
+        }
+
         internal static Font ResolveDisplayFont(Font fallback)
         {
+            if (!PrefersNativeDisplayFont(I18n.CurrentLanguage)) return fallback;
             if (cachedNativeFont != null) return cachedNativeFont;
             if (!nativeFontProbed)
             {

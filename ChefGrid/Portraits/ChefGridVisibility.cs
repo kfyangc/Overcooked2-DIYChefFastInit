@@ -24,10 +24,13 @@ namespace OC2DIYChef
 
         internal static ChefGridVertexRole VertexRole(float headWeight, float eyeWeight, float blinkWeight)
         {
-            // Small neck/torso blend weights must not turn an entire merged body into a head.
+            // Small neck/torso blend weights must not turn an entire merged body into a head,
+            // and stray eyelid skin weights on facial geometry (e.g. Chef_Pig's snout) must
+            // never punch holes through the face mesh when hiding closed eyelids.
+            bool isBlink = blinkWeight >= 0.5f && blinkWeight > headWeight && blinkWeight > eyeWeight;
             return (headWeight >= 0.5f ? ChefGridVertexRole.Head : ChefGridVertexRole.None) |
                 (eyeWeight > 0 ? ChefGridVertexRole.Eyes : ChefGridVertexRole.None) |
-                (blinkWeight > 0 ? ChefGridVertexRole.Blink : ChefGridVertexRole.None);
+                (isBlink ? ChefGridVertexRole.Blink : ChefGridVertexRole.None);
         }
 
         internal static int[] FilterTriangles(int[] indices, bool[] hidden)

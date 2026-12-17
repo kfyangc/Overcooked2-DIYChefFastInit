@@ -26,8 +26,12 @@ static class ChefGridVisibilityRegression
         Check(!ChefGridVisibility.IsBlink("Eyes") && !ChefGridVisibility.IsBlink("Eyebrows") &&
             !ChefGridVisibility.IsBlink(null), "open eyes and eyebrows are never treated as eyelids");
         Check((ChefGridVisibility.VertexRole(0, 0, 1) & ChefGridVertexRole.Blink) != 0 &&
-            (ChefGridVisibility.VertexRole(0, 0, 0.01f) & ChefGridVertexRole.Blink) != 0,
-            "any positive eyelid influence marks a vertex");
+            (ChefGridVisibility.VertexRole(0.2f, 0, 0.8f) & ChefGridVertexRole.Blink) != 0,
+            "dominant eyelid influence marks a vertex as blink");
+        Check((ChefGridVisibility.VertexRole(0.95f, 0, 0.05f) & ChefGridVertexRole.Blink) == 0 &&
+            (ChefGridVisibility.VertexRole(0, 0, 0.01f) & ChefGridVertexRole.Blink) == 0 &&
+            (ChefGridVisibility.VertexRole(0.5f, 0, 0.5f) & ChefGridVertexRole.Blink) == 0,
+            "stray minor eyelid weights on facial vertices must not punch holes in the head");
         Check(ChefGridVisibility.VertexRole(0, 0, 0) == ChefGridVertexRole.None &&
             (ChefGridVisibility.VertexRole(1, 1, 0) & ChefGridVertexRole.Blink) == 0,
             "zero-weight and open-eye influences cannot hide vertices");
