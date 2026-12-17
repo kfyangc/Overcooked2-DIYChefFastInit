@@ -20,10 +20,10 @@ namespace OC2DIYChef
             return new Color32((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex, alpha);
         }
 
-        // Backdrop & 3-layer main board
-        internal static readonly Color BackdropTop = Rgb(0x318f93);
-        internal static readonly Color BackdropBottom = Rgb(0x00112d);
-        internal static readonly Color BoardDepth = Rgb(0x092e45);
+        // Transparent backdrop & 3-layer floating main board
+        internal static readonly Color BackdropTop = Color.clear;
+        internal static readonly Color BackdropBottom = Color.clear;
+        internal static readonly Color BoardDepth = Rgb(0x092e45, 200);
         internal static readonly Color BoardRim = Rgb(0xf3fdff);
         internal static readonly Color BoardTop = Rgb(0xcceefb);
         internal static readonly Color BoardBottom = Rgb(0x7cc4e6);

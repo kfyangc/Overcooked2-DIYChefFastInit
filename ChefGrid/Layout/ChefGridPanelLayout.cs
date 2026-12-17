@@ -28,10 +28,10 @@ namespace OC2DIYChef
     internal sealed class ChefGridPanelLayout
     {
         internal const float CanvasWidth = 1920f, CanvasHeight = 1080f;
-        internal const float BoardLeft = 48f, BoardTop = 56f, BoardWidth = 1824f, BoardHeight = 888f;
-        internal const float ContentLeft = 84f, ContentTop = 158f, ContentRight = 1836f, ContentBottom = 908f;
+        internal const float BoardLeft = 48f, BoardTop = 44f, BoardWidth = 1824f, BoardHeight = 1000f;
+        internal const float ContentLeft = 84f, ContentTop = 140f, ContentRight = 1836f, ContentBottom = 1020f;
         internal const float ScrollWidth = 12f;
-        internal static readonly ChefGridActionRect Back = new ChefGridActionRect(0f, 974f, 380f, 62f);
+        internal static readonly ChefGridActionRect Back = new ChefGridActionRect(30f, 34f, 248f, 76f);
 
         internal readonly bool SinglePlayer;
         internal readonly ChefGridDensity Density;
@@ -88,17 +88,17 @@ namespace OC2DIYChef
 
                 if (density == ChefGridDensity.Compact)
                 {
-                    Columns = 9;
-                    Rows = 6;
-                    Side = 114f;
-                    Gap = 12f;
+                    Columns = 10;
+                    Rows = 7;
+                    Side = 112f;
+                    Gap = 10f;
                 }
                 else
                 {
                     Columns = 9;
-                    Rows = 5;
+                    Rows = 6;
                     Side = 124f;
-                    Gap = 14f;
+                    Gap = 12f;
                 }
 
                 float gridZoneWidth = CardLeft - 24f - ContentLeft;
@@ -112,16 +112,16 @@ namespace OC2DIYChef
                 DetailTextLeft = CardLeft + pad;
                 DetailTextWidth = CardWidth - pad * 2f;
 
-                PreviewSize = 320f;
+                PreviewSize = DetailTextWidth;
                 PreviewWidth = PreviewSize;
                 PreviewHeight = PreviewSize;
-                PreviewLeft = CardLeft + (CardWidth - PreviewSize) * 0.5f;
-                PreviewTop = CardTop + HeaderHeight + 18f;
+                PreviewLeft = DetailTextLeft;
+                PreviewTop = CardTop + HeaderHeight + 24f;
 
-                NameTop = PreviewTop + PreviewSize + 12f;
-                NameHeight = 46f;
+                NameTop = PreviewTop + PreviewSize + 18f;
+                NameHeight = 48f;
 
-                MetaTop = NameTop + NameHeight + 8f;
+                MetaTop = NameTop + NameHeight + 10f;
                 MetaHeight = 34f;
                 KindLeft = DetailTextLeft;
                 KindWidth = 196f;
@@ -129,41 +129,41 @@ namespace OC2DIYChef
                 PositionWidth = DetailTextLeft + DetailTextWidth - PositionLeft;
 
                 DividerLeft = DetailTextLeft;
-                DividerTop = MetaTop + MetaHeight + 12f;
+                DividerTop = MetaTop + MetaHeight + 18f;
                 DividerWidth = DetailTextWidth;
 
                 HatLeft = DetailTextLeft;
-                HatTop = DividerTop + 14f;
+                HatTop = DividerTop + 20f;
                 HatWidth = DetailTextWidth;
-                HatHeight = 52f;
+                HatHeight = 54f;
                 HatArrowWidth = 48f;
                 HatGap = 6f;
 
-                HintTop = HatTop + HatHeight + 8f;
+                HintTop = HatTop + HatHeight + 12f;
                 HintHeight = 28f;
 
-                Confirm = new ChefGridActionRect(DetailTextLeft, CardTop + CardHeight - 24f - 72f, DetailTextWidth, 72f);
+                Confirm = new ChefGridActionRect(DetailTextLeft, CardTop + CardHeight - 28f - 76f, DetailTextWidth, 76f);
             }
             else
             {
                 const float cardGap = 12f;
                 const float multiLeft = 68f;
                 const float multiRight = 1852f;
-                const float multiTop = 146f;
-                const float multiBottom = 922f;
+                const float multiTop = 136f;
+                const float multiBottom = 1024f;
                 float totalWidth = multiRight - multiLeft;
                 CardWidth = (totalWidth - cardGap * (count - 1)) / count;
                 CardLeft = multiLeft + index * (CardWidth + cardGap);
                 CardTop = multiTop;
                 CardHeight = multiBottom - multiTop;
-                HeaderHeight = 46f;
+                HeaderHeight = 44f;
 
                 Left = CardLeft;
                 Top = CardTop;
                 Width = CardWidth;
                 Height = CardHeight;
 
-                Rows = 3;
+                Rows = 4;
                 Side = 124f;
                 Gap = count == 2 ? 10f : 8f;
                 Columns = count == 2 ? 6 : count == 3 ? 4 : 3;
@@ -171,16 +171,16 @@ namespace OC2DIYChef
                 float scrollGap = count == 2 ? 10f : 8f;
                 float totalGridBlock = GridWidth + scrollGap + ScrollWidth;
                 GridLeft = CardLeft + (CardWidth - totalGridBlock) * 0.5f;
-                GridTop = CardTop + HeaderHeight + 12f;
+                GridTop = CardTop + HeaderHeight + 10f;
                 ScrollLeft = GridLeft + GridWidth + scrollGap;
 
                 float pad = count == 4 ? 12f : 16f;
                 DividerLeft = CardLeft + pad;
-                DividerTop = GridTop + GridHeight + 12f;
+                DividerTop = GridTop + GridHeight + 10f;
                 DividerWidth = CardWidth - pad * 2f;
 
-                float detailZoneTop = DividerTop + 12f;
-                float detailZoneBottom = CardTop + CardHeight - 14f;
+                float detailZoneTop = DividerTop + 10f;
+                float detailZoneBottom = CardTop + CardHeight - 12f;
                 float detailZoneHeight = detailZoneBottom - detailZoneTop;
 
                 float previewGap = count == 2 ? 32f : count == 3 ? 16f : 10f;
@@ -194,7 +194,7 @@ namespace OC2DIYChef
                 float confirmTopGap = count == 2 ? 14f : 12f;
                 float rightStackHeight = NameHeight + 6f + MetaHeight + hatTopGap + HatHeight + hintTopGap + HintHeight + confirmTopGap + confirmHeight;
 
-                PreviewWidth = count == 2 ? 270f : count == 3 ? 236f : 196f;
+                PreviewWidth = count == 2 ? 264f : count == 3 ? 236f : 196f;
                 PreviewHeight = Math.Min(detailZoneHeight, Math.Max(PreviewWidth, rightStackHeight));
                 PreviewSize = Math.Min(PreviewWidth, PreviewHeight);
 

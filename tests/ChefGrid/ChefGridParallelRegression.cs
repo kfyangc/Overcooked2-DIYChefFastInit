@@ -58,9 +58,9 @@ static class ChefGridParallelRegression
 
     static void LayoutAndScrolling()
     {
-        // Verify single-player density presets (Comfortable 9x5 and Compact 9x6).
-        VerifySinglePlayer(ChefGridDensity.Comfortable, 9, 5);
-        VerifySinglePlayer(ChefGridDensity.Compact, 9, 6);
+        // Verify single-player density presets (Comfortable 9x6 and Compact 10x7).
+        VerifySinglePlayer(ChefGridDensity.Comfortable, 9, 6);
+        VerifySinglePlayer(ChefGridDensity.Compact, 10, 7);
 
         // Verify 2, 3, and 4 parallel player panels share the same 124px portrait cell size as 1P Comfortable.
         float uniformSide = new ChefGridPanelLayout(0, 1, ChefGridDensity.Comfortable).Side;
@@ -71,9 +71,9 @@ static class ChefGridParallelRegression
             for (int player = 0; player < participants; player++)
             {
                 var panel = new ChefGridPanelLayout(player, participants);
-                Check(!panel.SinglePlayer && panel.Rows == 3 && panel.Columns == expectedColumns &&
+                Check(!panel.SinglePlayer && panel.Rows == 4 && panel.Columns == expectedColumns &&
                     Math.Abs(panel.Side - uniformSide) < 0.001f && panel.VisibleCount == panel.Columns * panel.Rows,
-                    "Multiplayer panels keep three-row grids with the same 124px portrait cell size as 1P Comfortable");
+                    "Multiplayer panels keep four-row grids with the same 124px portrait cell size as 1P Comfortable");
                 VerifyPanelContracts(panel, player, previous);
                 previous = panel;
             }
@@ -145,11 +145,11 @@ static class ChefGridParallelRegression
         {
             var back = ChefGridPanelLayout.Back;
             Check(back.X >= 0f &&
-                back.Y > ChefGridPanelLayout.BoardTop + ChefGridPanelLayout.BoardHeight &&
-                back.Y + back.Height <= ChefGridPanelLayout.CanvasHeight - 20f &&
+                back.Y >= 0f &&
+                back.Y + back.Height < panel.Top &&
                 back.Contains(back.X + back.Width * 0.5f, back.Y + back.Height * 0.5f) &&
                 !back.Contains(confirmX, confirmY),
-                "Back sits cleanly in the footer below the board without overlapping P1 confirmation");
+                "Back sits cleanly in the top-left header above the cards without overlapping P1 confirmation");
         }
 
         if (previous != null)

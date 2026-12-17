@@ -526,8 +526,7 @@ namespace OC2DIYChef
                 }
             }
 
-            var backRect = ChefGridPanelLayout.Back;
-            if (backRect.Contains(x, y) || (x < backRect.X && y >= backRect.Y && y < backRect.Y + backRect.Height))
+            if (ChefGridPanelLayout.Back.Contains(x, y))
             {
                 hoverBack = true;
                 if (click) RequestExit(ExitRequest.Cancel);
@@ -615,7 +614,7 @@ namespace OC2DIYChef
             frame.anchoredPosition = Vector2.zero;
             if (owner.CachedEventSystem != null) owner.CachedEventSystem.SetSelectedGameObject(null);
 
-            // Oversized gradient backdrop so ultrawide and tall aspect ratios stay covered seamlessly.
+            // Transparent full-screen raycast catcher so clicks outside the floating board never bleed through.
             var backdrop = Box(frame, "Backdrop", -1600f, -800f, 5120f, 2680f, 0f, ChefGridTheme.BackdropTop, ChefGridTheme.BackdropBottom);
             backdrop.raycastTarget = true;
 
@@ -627,22 +626,48 @@ namespace OC2DIYChef
             Box(frame, "BoardPanel", ChefGridPanelLayout.BoardLeft + 7f, ChefGridPanelLayout.BoardTop + 7f,
                 ChefGridPanelLayout.BoardWidth - 14f, ChefGridPanelLayout.BoardHeight - 14f, 30f, ChefGridTheme.BoardTop, ChefGridTheme.BoardBottom);
 
-            // Top-left tilted +1° banner with procedural white chef-hat emblem.
+            // Top-left Back pill (sits left of the title banner so the entire bottom footer becomes usable grid space).
+            var backRect = ChefGridPanelLayout.Back;
+            backDepth = Box(frame, "BackDepth", backRect.X, backRect.Y + 6f, backRect.Width, backRect.Height, 20f, ChefGridTheme.ButtonDepth);
+            backFace = Box(frame, "BackFace", backRect.X, backRect.Y, backRect.Width, backRect.Height, 20f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+            Transform backParent = backFace.transform;
+            Box(backParent, "BackArrowShadow", 18f, 25f, 36f, 30f, 0f,
+                new Color(0.03f, 0.14f, 0.22f, 0.45f), null, ChefGridGraphic.ShapeKind.BackArrow);
+            Box(backParent, "BackArrow", 18f, 22f, 36f, 30f, 0f,
+                Color.white, Color.white, ChefGridGraphic.ShapeKind.BackArrow);
+            backLabel = Label(backParent, "BackLabel", I18n.Get(TextKey.GridBack), 62f, 0f, 102f, backRect.Height,
+                24, Color.white, true, TextAnchor.MiddleLeft);
+            backLabel.resizeTextForBestFit = true;
+            backLabel.resizeTextMinSize = 13;
+            backLabel.resizeTextMaxSize = 24;
+            AddShadow(backLabel);
+            backKeyCap = Box(backParent, "BackKeyCap", 170f, 20f, 64f, 36f, 10f,
+                ChefGridTheme.KeyCapTop, ChefGridTheme.KeyCapBottom);
+            backKey = Label(backKeyCap.transform, "BackKey", "", 6f, 0f, 52f, 36f, 17, Ink, true);
+            backKey.resizeTextForBestFit = true;
+            backKey.resizeTextMinSize = 10;
+            backKey.resizeTextMaxSize = 17;
+            backIcon = Rect(backParent, "BackKeyIcon", 184f, 18f, 40f, 40f).gameObject.AddComponent<Image>();
+            backIcon.preserveAspect = true;
+            backIcon.raycastTarget = false;
+
+            // Tilted +1° title banner shifted cleanly to the right of the Back pill.
             string titleSample = I18n.Format(TextKey.GridTitle, entries.Count);
-            float bannerWidth = Mathf.Clamp(220f + titleSample.Length * 26f, 460f, 700f);
-            var bannerDepth = Box(frame, "BannerDepth", 30f, 38f, bannerWidth, 100f, 22f, ChefGridTheme.BannerDepth);
-            var banner = Box(frame, "Banner", 30f, 31f, bannerWidth, 100f, 22f, ChefGridTheme.BannerTop, ChefGridTheme.BannerBottom);
+            float bannerWidth = Mathf.Clamp(220f + titleSample.Length * 26f, 460f, 680f);
+            float bannerX = backRect.X + backRect.Width + 16f;
+            var bannerDepth = Box(frame, "BannerDepth", bannerX, 33f, bannerWidth, 92f, 22f, ChefGridTheme.BannerDepth);
+            var banner = Box(frame, "Banner", bannerX, 26f, bannerWidth, 92f, 22f, ChefGridTheme.BannerTop, ChefGridTheme.BannerBottom);
             banner.transform.localRotation = bannerDepth.transform.localRotation = Quaternion.Euler(0f, 0f, 1f);
             Transform bt = banner.transform;
-            Box(bt, "HatBase", 48f, 45f, 50f, 32f, 6f, Color.white);
-            Box(bt, "HatLeft", 33f, 29f, 39f, 39f, 20f, Color.white);
-            Box(bt, "HatTop", 50f, 16f, 46f, 47f, 23f, Color.white);
-            Box(bt, "HatRight", 74f, 29f, 39f, 39f, 20f, Color.white);
-            Box(bt, "HatSeam", 48f, 65f, 50f, 4f, 2f, ChefGridTheme.HatSeam);
-            heading = Label(bt, "Title", "", 136f, 4f, bannerWidth - 164f, 90f, 42, Color.white, true, TextAnchor.MiddleLeft);
+            Box(bt, "HatBase", 46f, 42f, 46f, 29f, 6f, Color.white);
+            Box(bt, "HatLeft", 32f, 27f, 36f, 36f, 18f, Color.white);
+            Box(bt, "HatTop", 48f, 15f, 42f, 43f, 21f, Color.white);
+            Box(bt, "HatRight", 70f, 27f, 36f, 36f, 18f, Color.white);
+            Box(bt, "HatSeam", 46f, 60f, 46f, 4f, 2f, ChefGridTheme.HatSeam);
+            heading = Label(bt, "Title", "", 128f, 4f, bannerWidth - 156f, 84f, 40, Color.white, true, TextAnchor.MiddleLeft);
             heading.resizeTextForBestFit = true;
             heading.resizeTextMinSize = 22;
-            heading.resizeTextMaxSize = 42;
+            heading.resizeTextMaxSize = 40;
             AddShadow(heading);
 
             // Top-right team readiness pill (shown in multiplayer only; 1P already shows status on the detail card header).
@@ -650,50 +675,18 @@ namespace OC2DIYChef
             {
                 float pillX = 1476f;
                 float pillW = ChefGridPanelLayout.ContentRight - pillX;
-                statusPillDepth = Box(frame, "StatusPillDepth", pillX, 82f, pillW, 56f, 28f, ChefGridTheme.ButtonDepth);
-                statusPillFace = Box(frame, "StatusPillFace", pillX, 77f, pillW, 56f, 28f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
-                statusPillText = Label(statusPillFace.transform, "StatusPillText", "", 18f, 0f, pillW - 36f, 56f, 26, Color.white, true);
+                statusPillDepth = Box(frame, "StatusPillDepth", pillX, 71f, pillW, 54f, 27f, ChefGridTheme.ButtonDepth);
+                statusPillFace = Box(frame, "StatusPillFace", pillX, 66f, pillW, 54f, 27f, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+                statusPillText = Label(statusPillFace.transform, "StatusPillText", "", 18f, 0f, pillW - 36f, 54f, 25, Color.white, true);
                 statusPillText.resizeTextForBestFit = true;
                 statusPillText.resizeTextMinSize = 14;
-                statusPillText.resizeTextMaxSize = 26;
+                statusPillText.resizeTextMaxSize = 25;
             }
 
             foreach (var cursor in cursors)
             {
                 BuildPlayerPanel(cursor, loadingArtwork);
             }
-
-            // Unified native-style bottom-left Legend ribbon across Main Menu, World Map, and Arcade/Versus Lobby.
-            var backRect = ChefGridPanelLayout.Back;
-            const float leftBleed = 1600f;
-            backDepth = Box(frame, "LegendDepth", -leftBleed, backRect.Y + 4f, leftBleed + backRect.Width, backRect.Height,
-                18f, ChefGridTheme.LegendDepth, null, ChefGridGraphic.ShapeKind.LegendRibbon);
-            backFace = Box(frame, "LegendFace", -leftBleed, backRect.Y, leftBleed + backRect.Width, backRect.Height,
-                18f, ChefGridTheme.LegendTop, ChefGridTheme.LegendBottom, ChefGridGraphic.ShapeKind.LegendRibbon);
-
-            var legendContent = Rect(frame, "LegendContent", backRect.X, backRect.Y, backRect.Width, backRect.Height);
-            Box(legendContent, "BackArrowShadow", 32f, 14f, 48f, 38f, 0f,
-                new Color(0.03f, 0.14f, 0.22f, 0.45f), null, ChefGridGraphic.ShapeKind.BackArrow);
-            Box(legendContent, "BackArrow", 32f, 11f, 48f, 38f, 0f,
-                Color.white, Color.white, ChefGridGraphic.ShapeKind.BackArrow);
-
-            backKeyCap = Box(legendContent, "BackKeyCap", 100f, 13f, 68f, 36f, 10f,
-                ChefGridTheme.KeyCapTop, ChefGridTheme.KeyCapBottom);
-            backKey = Label(backKeyCap.transform, "BackKey", "", 6f, 0f, 56f, 36f, 18, Ink, true);
-            backKey.resizeTextForBestFit = true;
-            backKey.resizeTextMinSize = 11;
-            backKey.resizeTextMaxSize = 18;
-
-            backIcon = Rect(legendContent, "BackKeyIcon", 114f, 11f, 40f, 40f).gameObject.AddComponent<Image>();
-            backIcon.preserveAspect = true;
-            backIcon.raycastTarget = false;
-
-            backLabel = Label(legendContent, "BackLabel", I18n.Get(TextKey.GridBack), 180f, 0f, backRect.Width - 208f, backRect.Height,
-                25, Color.white, true, TextAnchor.MiddleLeft);
-            backLabel.resizeTextForBestFit = true;
-            backLabel.resizeTextMinSize = 14;
-            backLabel.resizeTextMaxSize = 25;
-            AddShadow(backLabel);
         }
 
         void SuppressFrontendEventSystems()
@@ -1058,12 +1051,12 @@ namespace OC2DIYChef
                 ShowPrompt(ui.Icon, ui.ConfirmKeyCap, ui.Key, ui.Prompts.Accept);
             }
 
-            // Unified footer Legend bar hover styling & device-adaptive return prompt
+            // Top-left Back pill hover styling & device-adaptive return prompt
             if (backFace != null && backDepth != null)
             {
-                backFace.Fill(hoverBack ? ChefGridTheme.HoverTop : ChefGridTheme.LegendTop,
-                    hoverBack ? ChefGridTheme.HoverBottom : ChefGridTheme.LegendBottom);
-                backDepth.Fill(hoverBack ? ChefGridTheme.HoverDepth : ChefGridTheme.LegendDepth);
+                backFace.Fill(hoverBack ? ChefGridTheme.HoverTop : ChefGridTheme.ButtonTop,
+                    hoverBack ? ChefGridTheme.HoverBottom : ChefGridTheme.ButtonBottom);
+                backDepth.Fill(hoverBack ? ChefGridTheme.HoverDepth : ChefGridTheme.ButtonDepth);
                 backPrompts.Refresh(backInput, null, backButton);
                 ShowPrompt(backIcon, backKeyCap, backKey, backPrompts.Back);
             }
