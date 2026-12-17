@@ -51,6 +51,18 @@ namespace OC2DIYChef
                 10);
             ChefLoading.Configure(Config);
             ChefGridMenu.Configure(Config, configSettings);
+            RandomChef.ModeEntry = configSettings.Bind(
+                Config,
+                "ChefSelection",
+                "RandomChefMode",
+                RandomChefMode.Off,
+                null,
+                TextKey.ConfigGroupChefSelection,
+                TextKey.ConfigRandomChefName,
+                TextKey.ConfigRandomChefDesc,
+                10,
+                ConfigSettings.FormatRandomChefMode,
+                ConfigSettings.ParseRandomChefMode);
             PlayerHats.Configure(Config, ConfigSettings.HiddenTag);
             configSettings.TryConnectModSettings();
             Log("Version " + PluginVersion.Value + "; " + typeof(DIYChefPlugin).Assembly.Location);

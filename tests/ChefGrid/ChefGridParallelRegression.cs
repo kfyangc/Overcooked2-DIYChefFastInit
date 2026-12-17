@@ -105,6 +105,26 @@ static class ChefGridParallelRegression
             ShareConsentLayout.HitTest(ct.X + 20f, ct.Y + 20f) == -1 &&
             ShareConsentLayout.HitTest(10f, 10f) == -1,
             "Consent dialog hit-test accurately separates toggle row, confirm button, and non-interactive areas");
+
+        // Verify RandomChefPicker avoids repeating current chef and avoids local duplicates.
+        Check(RandomChefPicker.PickIndex(0, -1, null, n => 0) == -1 &&
+            RandomChefPicker.PickIndex(1, 0, null, n => 0) == 0,
+            "RandomChefPicker handles empty and singleton pools cleanly");
+        for (int curr = 0; curr < 5; curr++)
+            for (int r = 0; r < 10; r++)
+            {
+                int pick = RandomChefPicker.PickIndex(5, curr, null, n => r % n);
+                Check(pick >= 0 && pick < 5 && pick != curr,
+                    "RandomChefPicker never repeats the current chef when >= 2 chefs are available");
+            }
+        var taken = new System.Collections.Generic.HashSet<int> { 0, 2, 4 };
+        Check(RandomChefPicker.PickIndex(5, 1, taken, n => 0) == 3,
+            "RandomChefPicker avoids both current chef and other local players' chefs when possible");
+        var allOthers = new System.Collections.Generic.HashSet<int> { 0, 1, 2 };
+        Check(RandomChefPicker.PickIndex(3, 1, allOthers, n => 0) != 1,
+            "RandomChefPicker falls back cleanly to non-current chef if all entries are taken");
+        Check(RandomChefPicker.PickIndex(4, 0, null, n => -7) >= 1,
+            "RandomChefPicker safely clamps negative RNG values");
     }
 
     static void VerifySinglePlayer(ChefGridDensity density, int expectedCols, int expectedRows)
@@ -152,19 +172,25 @@ static class ChefGridParallelRegression
                 panel.HatTop > panel.MetaTop + panel.MetaHeight &&
                 panel.HintTop > panel.HatTop + panel.HatHeight &&
                 panel.HintTop + panel.HintHeight < panel.Confirm.Y &&
-                Math.Abs(panel.Confirm.X - panel.DetailTextLeft) < 0.001f &&
-                Math.Abs(panel.Confirm.Width - panel.DetailTextWidth) < 0.001f,
-                "Multiplayer detail section keeps large preview beside text stack and insets confirmation under the text column");
+                Math.Abs(panel.RandomPick.X - panel.DetailTextLeft) < 0.001f &&
+                panel.RandomPick.X + panel.RandomPick.Width < panel.Confirm.X &&
+                Math.Abs(panel.Confirm.X + panel.Confirm.Width - (panel.DetailTextLeft + panel.DetailTextWidth)) < 0.001f,
+                "Multiplayer detail section keeps large preview beside text stack and aligns random + confirm under the text column");
         }
 
         var confirm = panel.Confirm;
+        var randPick = panel.RandomPick;
         float confirmX = confirm.X + confirm.Width * 0.5f;
         float confirmY = confirm.Y + confirm.Height * 0.5f;
-        Check(confirm.X >= panel.CardLeft && confirm.X + confirm.Width <= panel.CardLeft + panel.CardWidth &&
+        Check(randPick.X >= panel.CardLeft && randPick.Width >= 48f && randPick.Height >= 48f &&
+            randPick.X + randPick.Width < confirm.X &&
+            randPick.Contains(randPick.X + randPick.Width * 0.5f, randPick.Y + randPick.Height * 0.5f) &&
+            !randPick.Contains(confirmX, confirmY) &&
+            confirm.X >= panel.CardLeft && confirm.X + confirm.Width <= panel.CardLeft + panel.CardWidth &&
             confirm.Y + confirm.Height <= panel.CardTop + panel.CardHeight && confirm.Height >= 48f &&
             confirm.Contains(confirmX, confirmY) && !confirm.Contains(confirm.X + confirm.Width, confirmY) &&
             !confirm.Contains(confirmX, confirm.Y + confirm.Height),
-            "Confirmation has a usable hit rectangle inside its elevated card");
+            "Random-roll dice button and confirmation have distinct usable hit rectangles inside their elevated card");
         Check(panel.HitTest(confirmX, confirmY, 0, 109) == -1 && panel.HatAction(confirmX, confirmY) == -1,
             "Clicking confirmation cannot select a thumbnail or change its hat");
 
@@ -178,16 +204,32 @@ static class ChefGridParallelRegression
                 !back.Contains(confirmX, confirmY),
                 "Back sits cleanly in the top-left header above the cards without overlapping P1 confirmation");
 
-            var share = ChefGridPanelLayout.ShareToggle(panel.SinglePlayer ? 1 : 2);
-            var info = ChefGridPanelLayout.ShareInfo(panel.SinglePlayer ? 1 : 2);
-            Check(info.X > back.X + back.Width + 680f &&
+            int participantSample = panel.SinglePlayer ? 1 : 2;
+            var randMode = ChefGridPanelLayout.RandomMode(participantSample);
+            var info = ChefGridPanelLayout.ShareInfo(participantSample);
+            var share = ChefGridPanelLayout.ShareToggle(participantSample);
+            Check(randMode.X > back.X + back.Width + 560f &&
+                randMode.X + randMode.Width < info.X &&
                 info.X + info.Width < share.X &&
+                randMode.Y + randMode.Height < panel.Top &&
                 info.Y + info.Height < panel.Top &&
-                info.Contains(info.X + info.Width * 0.5f, info.Y + info.Height * 0.5f) &&
-                share.X + share.Width <= ChefGridPanelLayout.ContentRight &&
                 share.Y + share.Height < panel.Top &&
+                randMode.Contains(randMode.X + randMode.Width * 0.5f, randMode.Y + randMode.Height * 0.5f) &&
+                info.Contains(info.X + info.Width * 0.5f, info.Y + info.Height * 0.5f) &&
                 share.Contains(share.X + share.Width * 0.5f, share.Y + share.Height * 0.5f),
-                "Share info '?' button and global share toggle sit cleanly in the top header clear of banner, readiness pill, and cards");
+                "Random mode pill, share info '?' button, and global share toggle sit cleanly in the top header clear of banner and cards");
+            if (panel.SinglePlayer)
+            {
+                Check(share.X + share.Width <= ChefGridPanelLayout.ContentRight,
+                    "Single-player top header controls fit within ContentRight");
+            }
+            else
+            {
+                var status = ChefGridPanelLayout.StatusPill(participantSample);
+                Check(share.X + share.Width < status.X &&
+                    status.X + status.Width <= ChefGridPanelLayout.ContentRight,
+                    "Multiplayer top header controls sit cleanly left of the team readiness pill");
+            }
         }
 
         var chefPriv = panel.ChefPrivacy;

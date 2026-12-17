@@ -9,7 +9,7 @@
 ### 启动与补丁注册顺序（`DIYChefPlugin`）
 
 - 插件 GUID 为 `dev.gua.overcooked.diychef`（与上游 `OC2DIYChef` 及 Harmony ID 保持一致，配置文件沿用 `BepInEx/config/dev.gua.overcooked.diychef.cfg`）。
-- `Awake()` 通过 `ConfigSettings` 绑定公开配置项（`[ChefSelection] GridEnabled`、`[ChefSelection] SinglePlayerDensity`、`[Network] ShareAppearances`、`[Network] MaxUploadKiBps`），并以 `Browsable = false` 隐藏内部/诊断键（`[Loading] Diagnostics`、`[Network] ShareConsentConfirmed`、`[PlayerHats] Player<N>Split<S>`），随后尝试零依赖反射连接 `OC2ModSettings` 并注册全部 Harmony 补丁（`Patch`、`FrontendChefCustomisationPatch`、`ChefGridPatches`、`FrontendCancelTrace`、`ChefGridFrontendUpdate`、`ChefGridLobbyPatches`、`ChefGridPlayerMenu`、`ChefGridWorldMap`、`OnlinePatch`、`SteamAppearance`、`Patch.PatchInternal`）。
+- `Awake()` 通过 `ConfigSettings` 绑定公开配置项（`[ChefSelection] GridEnabled`、`[ChefSelection] SinglePlayerDensity`、`[ChefSelection] RandomChefMode`、`[Network] ShareAppearances`、`[Network] MaxUploadKiBps`），并以 `Browsable = false` 隐藏内部/诊断键（`[Loading] Diagnostics`、`[Network] ShareConsentConfirmed`、`[PlayerHats] Player<N>Split<S>`），随后尝试零依赖反射连接 `OC2ModSettings` 并注册全部 Harmony 补丁（`Patch`、`FrontendChefCustomisationPatch`、`ChefGridPatches`、`FrontendCancelTrace`、`ChefGridFrontendUpdate`、`ChefGridLobbyPatches`、`ChefGridPlayerMenu`、`ChefGridWorldMap`、`OnlinePatch`、`SteamAppearance`、`Patch.PatchInternal`）。
 - `Start()` 在 BepInEx Chainloader 创建完全部插件后再次尝试连接 `OC2ModSettings`、同步当前语言并初始化 `ModelTestCompatibility`；`Update()` 监测语言切换刷新配置元数据。
 - `OnDestroy()` 逆序安全释放大厅会话、网格菜单、主题贴图、输入屏蔽器、头像缓存、ModelTest 桥接、加载器、帽子事务与 `OC2ModSettings` 租约。
 
@@ -17,7 +17,10 @@
 
 - 读档成功后仅登记 `INFO`（`ID`、`BODY`）、选择顺序、帽子清单与资源文件路径，**不在启动阶段解析 OBJ 或解码 PNG**；重复读档不得重复登记或重复订阅事件。
 - 必须严格区分两个概念（`ChefDefaults`）：
-  - **默认厨师（`initialChefID` / `initialDIYChefID`）**：`prefer.txt` 中第一个有效且可用的厨师（可以是已登记的 DIY 厨师或已解锁官方厨师）。进入游戏或添加尚未选人的本地玩家时（`NetworkUtils.SelectRandomAvatar` 前缀）自动应用，不重置已选好的本地玩家或远端玩家。
+  - **默认厨师（`initialChefID` / `initialDIYChefID`）与随机厨师（`RandomChef` / `RandomChefPicker`）**：`prefer.txt` 中第一个有效且可用的厨师（可以是已登记的 DIY 厨师或已解锁官方厨师）。进入游戏或添加尚未选人的本地玩家时（`NetworkUtils.SelectRandomAvatar` 前缀）自动应用，不重置已选好的本地玩家或远端玩家。开启 `[ChefSelection] RandomChefMode` 时：
+    - `OnStartup`：每次启动游戏首次为本地玩家分配厨师时从当前可用池（`prefer.txt` 中已解锁官方 + 已启用 DIY，无 `prefer.txt` 时全部已解锁官方）随机抽选，多人尽量不重样；
+    - `PerLevel`：在 `ClientKitchenLoader.Start`（及 `AssignChefOwnershipFromNetwork` 前缀兜底，按 `ClientKitchenLoader` 实例 ID 去重）为所有本地玩家随机换厨师（尽量不连续重复、多人尽量不重样），并同步 `ClientMessenger.ChefAvatar` 与 `SteamAppearance.RequestUpdate()`；
+    - 仅随机厨师，帽子沿用抽中厨师的默认帽或玩家当前槽位帽子；绝不修改 `defaultChefID`（联机替代官方厨师）。
   - **联机替代官方厨师（`defaultChefID` / `defaultChefHead`）**：`prefer.txt` 中第一个**已解锁的官方厨师**；若列表中没有任何可用官方厨师，则弹出 `DefaultInvalid` 提示并回退到 `Chef_Snowman`。有效的纯 DIY 列表不会因回退而被插入雪人条目；仅当整个列表没有任何可选条目时才补入替代厨师。
 - `BODY` 默认模板为 `AvatarDirectory.Avatars[15]`，登记时对原版身体网格的顶点权重缺陷执行 `FixBodyMeshBug`（修正 `boneWeights[166]` 与 `[256]`）。
 

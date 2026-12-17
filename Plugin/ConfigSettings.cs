@@ -147,6 +147,58 @@ namespace OC2DIYChef
             throw new FormatException("Unknown ChefGridDensity value: " + trimmed);
         }
 
+        internal static string FormatRandomChefMode(object value)
+        {
+            return FormatRandomChefMode(I18n.CurrentLanguage, value);
+        }
+
+        internal static string FormatRandomChefMode(SupportedLanguages language, object value)
+        {
+            if (!(value is RandomChefMode))
+            {
+                return value == null ? string.Empty : value.ToString();
+            }
+            switch ((RandomChefMode)value)
+            {
+                case RandomChefMode.OnStartup:
+                    return I18n.Get(language, TextKey.ConfigRandomChefStartup);
+                case RandomChefMode.PerLevel:
+                    return I18n.Get(language, TextKey.ConfigRandomChefPerLevel);
+                default:
+                    return I18n.Get(language, TextKey.ConfigRandomChefOff);
+            }
+        }
+
+        internal static object ParseRandomChefMode(string text)
+        {
+            string trimmed = text == null ? string.Empty : text.Trim();
+            if (trimmed.Length == 0)
+            {
+                throw new FormatException("RandomChefMode value is empty.");
+            }
+            try
+            {
+                RandomChefMode parsed = (RandomChefMode)Enum.Parse(typeof(RandomChefMode), trimmed, true);
+                if (Enum.IsDefined(typeof(RandomChefMode), parsed)) return parsed;
+            }
+            catch
+            {
+            }
+            RandomChefMode[] values = { RandomChefMode.Off, RandomChefMode.OnStartup, RandomChefMode.PerLevel };
+            for (int i = 0; i < I18n.AllLanguages.Length; i++)
+            {
+                SupportedLanguages language = I18n.AllLanguages[i];
+                for (int j = 0; j < values.Length; j++)
+                {
+                    if (string.Equals(FormatRandomChefMode(language, values[j]), trimmed, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return values[j];
+                    }
+                }
+            }
+            throw new FormatException("Unknown RandomChefMode value: " + trimmed);
+        }
+
         internal ConfigEntry<T> Bind<T>(
             ConfigFile config,
             string section,

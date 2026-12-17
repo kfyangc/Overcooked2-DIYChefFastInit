@@ -16,7 +16,8 @@ namespace OC2DIYChef
             Check,
             ChevronLeft,
             ChevronRight,
-            BackArrow
+            BackArrow,
+            Dice
         }
 
         internal ShapeKind Shape = ShapeKind.Box;
@@ -85,6 +86,9 @@ namespace OC2DIYChef
                     return;
                 case ShapeKind.BackArrow:
                     PopulateBackArrow(vh, box);
+                    return;
+                case ShapeKind.Dice:
+                    PopulateDice(vh, box);
                     return;
                 default:
                     PopulateRoundedBox(vh, box);
@@ -321,6 +325,35 @@ namespace OC2DIYChef
             vh.AddVert(new Vector2(box.xMax, cy - h * 0.16f), color, Vector2.zero);
             vh.AddTriangle(shaftStart, shaftStart + 1, shaftStart + 2);
             vh.AddTriangle(shaftStart, shaftStart + 2, shaftStart + 3);
+        }
+
+        void PopulateDice(VertexHelper vh, Rect box)
+        {
+            float side = Mathf.Min(box.width, box.height);
+            Vector2 c = box.center;
+            float outer = side * 0.86f;
+            float half = outer * 0.5f;
+            float border = Mathf.Max(2f, side * 0.11f);
+            float left = c.x - half;
+            float right = c.x + half;
+            float bottom = c.y - half;
+            float top = c.y + half;
+
+            // Hollow square die frame.
+            AddQuadRect(vh, new Rect(left, top - border, outer, border), color);
+            AddQuadRect(vh, new Rect(left, bottom, outer, border), color);
+            AddQuadRect(vh, new Rect(left, bottom + border, border, outer - border * 2f), color);
+            AddQuadRect(vh, new Rect(right - border, bottom + border, border, outer - border * 2f), color);
+
+            // Five classic pips (center + 4 corners).
+            float pip = Mathf.Max(2.5f, side * 0.15f);
+            float ph = pip * 0.5f;
+            float offset = side * 0.21f;
+            AddQuadRect(vh, new Rect(c.x - ph, c.y - ph, pip, pip), color);
+            AddQuadRect(vh, new Rect(c.x - offset - ph, c.y + offset - ph, pip, pip), color);
+            AddQuadRect(vh, new Rect(c.x + offset - ph, c.y + offset - ph, pip, pip), color);
+            AddQuadRect(vh, new Rect(c.x - offset - ph, c.y - offset - ph, pip, pip), color);
+            AddQuadRect(vh, new Rect(c.x + offset - ph, c.y - offset - ph, pip, pip), color);
         }
 
         void AddStroke(VertexHelper vh, Vector2 a, Vector2 b, float thickness)

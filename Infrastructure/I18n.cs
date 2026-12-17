@@ -45,6 +45,13 @@ namespace OC2DIYChef
         GridHintHatPrivate,
         GridHintShareGlobalOff,
         GridHintShareInfo,
+        GridRandomOff,
+        GridRandomStartup,
+        GridRandomPerLevel,
+        GridHintRandomOff,
+        GridHintRandomStartup,
+        GridHintRandomPerLevel,
+        GridHintRandomRoll,
 
         // Arcade lobby player name menu
         LobbyChangeChef,
@@ -59,6 +66,11 @@ namespace OC2DIYChef
         ConfigGridDensityDesc,
         ConfigGridDensityComfortable,
         ConfigGridDensityCompact,
+        ConfigRandomChefName,
+        ConfigRandomChefDesc,
+        ConfigRandomChefOff,
+        ConfigRandomChefStartup,
+        ConfigRandomChefPerLevel,
         ConfigShareAppearancesName,
         ConfigShareAppearancesDesc,
         ConfigMaxUploadKiBpsName,
@@ -232,6 +244,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "Private hat: not shared with teammates (click to share)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Sharing is off: teammates without the same mod see an official chef";
             t[(int)TextKey.GridHintShareInfo] = "View multiplayer custom chef sharing guide";
+            t[(int)TextKey.GridRandomOff] = "RANDOM: OFF";
+            t[(int)TextKey.GridRandomStartup] = "RANDOM: LAUNCH";
+            t[(int)TextKey.GridRandomPerLevel] = "RANDOM: LEVEL";
+            t[(int)TextKey.GridHintRandomOff] = "Random chef is off (click to switch: on launch / every level)";
+            t[(int)TextKey.GridHintRandomStartup] = "Picks a random chef once on game launch (click to switch mode)";
+            t[(int)TextKey.GridHintRandomPerLevel] = "Picks a random chef on every new level (click to switch mode)";
+            t[(int)TextKey.GridHintRandomRoll] = "Roll a random chef right now";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGE CHEF";
 
@@ -244,6 +263,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Grid density for single-player chef selection: Comfortable (9x6, larger portraits) or Compact (10x7, more chefs per page).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Comfortable (9x6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compact (10x7)";
+            t[(int)TextKey.ConfigRandomChefName] = "Random Chef";
+            t[(int)TextKey.ConfigRandomChefDesc] = "Automatically pick a random available chef from prefer.txt (avoids duplicates in local multiplayer; keeps hats): Off, once on game launch, or every new level.";
+            t[(int)TextKey.ConfigRandomChefOff] = "Off";
+            t[(int)TextKey.ConfigRandomChefStartup] = "Once on Startup";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "Every New Level";
             t[(int)TextKey.ConfigShareAppearancesName] = "Share Appearance Packages";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "Automatically upload public DIY chef and hat packages to lobby members. Disable to stop uploading (PRIVATE items are never uploaded; peers with the same local files still see them).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Max Upload Speed (KiB/s)";
@@ -300,6 +324,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "帽子私有：不会发给队友，只留给自己看（点击恢复公开）";
             t[(int)TextKey.GridHintShareGlobalOff] = "联机分享已关闭：没装同款的队友会看到官方厨师";
             t[(int)TextKey.GridHintShareInfo] = "查看联机厨师显示说明与隐私设置指引";
+            t[(int)TextKey.GridRandomOff] = "随机：关";
+            t[(int)TextKey.GridRandomStartup] = "随机：启动";
+            t[(int)TextKey.GridRandomPerLevel] = "随机：每局";
+            t[(int)TextKey.GridHintRandomOff] = "随机厨师已关闭（点击切换：每次启动 / 每局进图）";
+            t[(int)TextKey.GridHintRandomStartup] = "每次重开游戏随机选一个厨师（点击切换模式）";
+            t[(int)TextKey.GridHintRandomPerLevel] = "每次开新局进图自动随机换厨师（点击切换模式）";
+            t[(int)TextKey.GridHintRandomRoll] = "手气随机：立刻随机换一个厨师";
 
             t[(int)TextKey.LobbyChangeChef] = "切换厨师";
 
@@ -312,6 +343,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "调整单人选厨师时的网格密度：宽松（9×6，头像更大）或紧凑（10×7，同屏显示更多厨师）。";
             t[(int)TextKey.ConfigGridDensityComfortable] = "宽松 (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "紧凑 (10×7)";
+            t[(int)TextKey.ConfigRandomChefName] = "随机厨师";
+            t[(int)TextKey.ConfigRandomChefDesc] = "自动从可用厨师中随机抽取（多人同屏尽量不重样，保留帽子设置）：关闭、每次重开游戏随机一次、或每次开新局进图随机一次。";
+            t[(int)TextKey.ConfigRandomChefOff] = "关闭";
+            t[(int)TextKey.ConfigRandomChefStartup] = "每次启动随机";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "每局进图随机";
             t[(int)TextKey.ConfigShareAppearancesName] = "联机共享外观包";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "开启后自动向同房间玩家共享公开的额外厨师与帽子文件包；关闭后不向他人上传（标记 PRIVATE 的项始终不上传；对方本地已安装同款时仍可匹配显示）。";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大上传速度（KiB/s）";
@@ -368,6 +404,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "帽子私有：不會傳給隊友，只留給自己看（點擊恢復公開）";
             t[(int)TextKey.GridHintShareGlobalOff] = "連線分享已關閉：沒裝同款的隊友會看到官方廚師";
             t[(int)TextKey.GridHintShareInfo] = "檢視連線廚師顯示說明與隱私設定指引";
+            t[(int)TextKey.GridRandomOff] = "隨機：關";
+            t[(int)TextKey.GridRandomStartup] = "隨機：啟動";
+            t[(int)TextKey.GridRandomPerLevel] = "隨機：每局";
+            t[(int)TextKey.GridHintRandomOff] = "隨機廚師已關閉（點擊切換：每次啟動 / 每局進圖）";
+            t[(int)TextKey.GridHintRandomStartup] = "每次重開遊戲隨機選一個廚師（點擊切換模式）";
+            t[(int)TextKey.GridHintRandomPerLevel] = "每次開新局進圖自動隨機換廚師（點擊切換模式）";
+            t[(int)TextKey.GridHintRandomRoll] = "手氣隨機：立刻隨機換一個廚師";
 
             t[(int)TextKey.LobbyChangeChef] = "切換廚師";
 
@@ -380,6 +423,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "調整單人選角時的網格密度：寬鬆（9×6，頭像更大）或緊湊（10×7，同屏顯示更多廚師）。";
             t[(int)TextKey.ConfigGridDensityComfortable] = "寬鬆 (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "緊湊 (10×7)";
+            t[(int)TextKey.ConfigRandomChefName] = "隨機廚師";
+            t[(int)TextKey.ConfigRandomChefDesc] = "自動從可用廚師中隨機抽取（多人同屏盡量不重樣，保留帽子設定）：關閉、每次重開遊戲隨機一次、或每次開新局進圖隨機一次。";
+            t[(int)TextKey.ConfigRandomChefOff] = "關閉";
+            t[(int)TextKey.ConfigRandomChefStartup] = "每次啟動隨機";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "每局進圖隨機";
             t[(int)TextKey.ConfigShareAppearancesName] = "連線分享外觀包";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "開啟後自動向同房間玩家分享公開的自訂廚師與帽子檔案包；關閉後不向他人上傳（標記 PRIVATE 的項目一律不上傳；對方本機已安裝同款時仍可配對顯示）。";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大上傳速度（KiB/s）";
@@ -436,6 +484,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "帽子非公開：他人へ送信しません（クリックで公開）";
             t[(int)TextKey.GridHintShareGlobalOff] = "全体共有がオフ：外見パックは送信されません";
             t[(int)TextKey.GridHintShareInfo] = "外見共有の規約とガイドを表示";
+            t[(int)TextKey.GridRandomOff] = "ランダム: オフ";
+            t[(int)TextKey.GridRandomStartup] = "ランダム: 起動時";
+            t[(int)TextKey.GridRandomPerLevel] = "ランダム: 毎試合";
+            t[(int)TextKey.GridHintRandomOff] = "ランダムシェフはオフ（クリックで起動時/毎試合に切替）";
+            t[(int)TextKey.GridHintRandomStartup] = "ゲーム起動ごとにランダムなシェフを選択（クリックで切替）";
+            t[(int)TextKey.GridHintRandomPerLevel] = "ステージ開始ごとにランダムなシェフへ変更（クリックで切替）";
+            t[(int)TextKey.GridHintRandomRoll] = "今すぐランダムなシェフに変更";
 
             t[(int)TextKey.LobbyChangeChef] = "シェフ変更";
 
@@ -448,6 +503,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "1人プレイ時のグリッド表示密度：ゆったり（9×6・アイコン大きめ）またはコンパクト（10×7・一覧性重視）。";
             t[(int)TextKey.ConfigGridDensityComfortable] = "ゆったり (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "コンパクト (10×7)";
+            t[(int)TextKey.ConfigRandomChefName] = "ランダムシェフ";
+            t[(int)TextKey.ConfigRandomChefDesc] = "使用可能なシェフから自動でランダム選択します（重複を回避・帽子は維持）：オフ、起動時に1回、またはステージ開始ごと。";
+            t[(int)TextKey.ConfigRandomChefOff] = "オフ";
+            t[(int)TextKey.ConfigRandomChefStartup] = "起動時にランダム";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "ステージごとにランダム";
             t[(int)TextKey.ConfigShareAppearancesName] = "外見パックを共有";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "公開設定のカスタムシェフ・帽子パックを同室プレイヤーへ自動共有します。オフにすると送信しません（PRIVATE 指定は常に未送信。相手が同一ファイルを所持していれば表示されます）。";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大アップロード速度 (KiB/s)";
@@ -504,6 +564,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "모자 비공개: 업로드 안 함 (클릭하여 공개)";
             t[(int)TextKey.GridHintShareGlobalOff] = "전체 공유 꺼짐: 외모 팩을 업로드하지 않습니다";
             t[(int)TextKey.GridHintShareInfo] = "외모 공유 약관 및 안내 보기";
+            t[(int)TextKey.GridRandomOff] = "랜덤: 꺼짐";
+            t[(int)TextKey.GridRandomStartup] = "랜덤: 시작 시";
+            t[(int)TextKey.GridRandomPerLevel] = "랜덤: 매 판";
+            t[(int)TextKey.GridHintRandomOff] = "랜덤 셰프 꺼짐 (클릭하여 시작 시 / 매 판 전환)";
+            t[(int)TextKey.GridHintRandomStartup] = "게임을 새로 켤 때마다 랜덤 셰프 선택 (클릭하여 전환)";
+            t[(int)TextKey.GridHintRandomPerLevel] = "새 스테이지에 들어갈 때마다 랜덤 셰프 변경 (클릭하여 전환)";
+            t[(int)TextKey.GridHintRandomRoll] = "지금 바로 랜덤 셰프로 변경";
 
             t[(int)TextKey.LobbyChangeChef] = "셰프 변경";
 
@@ -516,6 +583,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "1인 셰프 선택 화면의 그리드 밀도입니다. 여유롭게(9×6, 큰 초상화) 또는 조밀하게(10×7, 한 화면에 더 많이) 중 선택하세요.";
             t[(int)TextKey.ConfigGridDensityComfortable] = "여유롭게 (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "조밀하게 (10×7)";
+            t[(int)TextKey.ConfigRandomChefName] = "랜덤 셰프";
+            t[(int)TextKey.ConfigRandomChefDesc] = "사용 가능한 셰프 중에서 무작위로 선택합니다(로컬 멀티플레이 중복 회피, 모자 유지): 꺼짐 / 실행 시 1회 / 매 판 시작 시.";
+            t[(int)TextKey.ConfigRandomChefOff] = "꺼짐";
+            t[(int)TextKey.ConfigRandomChefStartup] = "게임 시작 시 랜덤";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "매 판 시작 시 랜덤";
             t[(int)TextKey.ConfigShareAppearancesName] = "외모 패키지 공유";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "공개 커스텀 셰프 및 모자 패키지를 로비 플레이어에게 자동 업로드합니다. 끄면 업로드하지 않습니다(PRIVATE 항목은 항상 업로드 제외, 동일한 로컬 파일이 있으면 표시됨).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "최대 업로드 속도 (KiB/s)";
@@ -572,6 +644,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "Chapeau privé : jamais envoyé (cliquer pour partager)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Partage global désactivé : aucun paquet envoyé";
             t[(int)TextKey.GridHintShareInfo] = "Voir l'accord de partage et le guide de confidentialité";
+            t[(int)TextKey.GridRandomOff] = "ALÉA. : NON";
+            t[(int)TextKey.GridRandomStartup] = "ALÉA. : LANC.";
+            t[(int)TextKey.GridRandomPerLevel] = "ALÉA. : NIVEAU";
+            t[(int)TextKey.GridHintRandomOff] = "Chef aléatoire désactivé (cliquer pour changer de mode)";
+            t[(int)TextKey.GridHintRandomStartup] = "Chef aléatoire au lancement du jeu (cliquer pour changer)";
+            t[(int)TextKey.GridHintRandomPerLevel] = "Chef aléatoire à chaque nouveau niveau (cliquer pour changer)";
+            t[(int)TextKey.GridHintRandomRoll] = "Choisir un chef au hasard maintenant";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGER CHEF";
 
@@ -584,6 +663,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densité de la grille en solo : Confort (9×6, portraits plus grands) ou Compact (10×7, plus de chefs affichés).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Confort (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compact (10×7)";
+            t[(int)TextKey.ConfigRandomChefName] = "Chef aléatoire";
+            t[(int)TextKey.ConfigRandomChefDesc] = "Choisit automatiquement un chef disponible au hasard (évite les doublons locaux, conserve les chapeaux) : Non, au lancement ou à chaque niveau.";
+            t[(int)TextKey.ConfigRandomChefOff] = "Désactivé";
+            t[(int)TextKey.ConfigRandomChefStartup] = "Au lancement";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "Chaque niveau";
             t[(int)TextKey.ConfigShareAppearancesName] = "Partager les packs d'apparence";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "Envoie automatiquement les chefs et chapeaux personnalisés publics aux joueurs du salon. Désactivez pour bloquer l'envoi (les éléments PRIVATE ne sont jamais envoyés).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Vitesse d'envoi max. (Kio/s)";
@@ -640,6 +724,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "Cappello privato: mai inviato (clicca per condividere)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Condivisione globale disattivata: nessun invio";
             t[(int)TextKey.GridHintShareInfo] = "Visualizza l'accordo di condivisione e la guida privacy";
+            t[(int)TextKey.GridRandomOff] = "CASUALE: NO";
+            t[(int)TextKey.GridRandomStartup] = "CASUALE: AVVIO";
+            t[(int)TextKey.GridRandomPerLevel] = "CASUALE: LIVELLO";
+            t[(int)TextKey.GridHintRandomOff] = "Chef casuale disattivato (clicca per cambiare modalità)";
+            t[(int)TextKey.GridHintRandomStartup] = "Chef casuale a ogni avvio del gioco (clicca per cambiare)";
+            t[(int)TextKey.GridHintRandomPerLevel] = "Chef casuale a ogni nuovo livello (clicca per cambiare)";
+            t[(int)TextKey.GridHintRandomRoll] = "Estrai subito uno chef casuale";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIA CHEF";
 
@@ -652,6 +743,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densità della griglia in singolo: Ampia (9×6, ritratti più grandi) o Compatta (10×7, più chef visibili).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Ampia (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compatta (10×7)";
+            t[(int)TextKey.ConfigRandomChefName] = "Chef casuale";
+            t[(int)TextKey.ConfigRandomChefDesc] = "Sceglie automaticamente uno chef disponibile a caso (evita duplicati in locale, mantiene i cappelli): Disattivato, all'avvio o a ogni livello.";
+            t[(int)TextKey.ConfigRandomChefOff] = "Disattivato";
+            t[(int)TextKey.ConfigRandomChefStartup] = "All'avvio";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "Ogni livello";
             t[(int)TextKey.ConfigShareAppearancesName] = "Condividi pacchetti aspetto";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "Invia automaticamente chef e cappelli personalizzati pubblici agli altri giocatori nella stanza. Disattiva per bloccare l'invio (gli elementi PRIVATE non vengono mai inviati).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocità massima invio (KiB/s)";
@@ -708,6 +804,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "Hut privat: wird nie hochgeladen (Klick zum Teilen)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Globales Teilen aus: keine Pakete werden gesendet";
             t[(int)TextKey.GridHintShareInfo] = "Hinweis zum Teilen und Datenschutz anzeigen";
+            t[(int)TextKey.GridRandomOff] = "ZUFALL: AUS";
+            t[(int)TextKey.GridRandomStartup] = "ZUFALL: START";
+            t[(int)TextKey.GridRandomPerLevel] = "ZUFALL: LEVEL";
+            t[(int)TextKey.GridHintRandomOff] = "Zufälliger Koch aus (Klick zum Umschalten)";
+            t[(int)TextKey.GridHintRandomStartup] = "Zufälliger Koch bei jedem Spielstart (Klick zum Wechseln)";
+            t[(int)TextKey.GridHintRandomPerLevel] = "Zufälliger Koch bei jedem neuen Level (Klick zum Wechseln)";
+            t[(int)TextKey.GridHintRandomRoll] = "Jetzt einen zufälligen Koch wählen";
 
             t[(int)TextKey.LobbyChangeChef] = "KOCH WECHSELN";
 
@@ -720,6 +823,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Rasterdichte im Einzelspieler-Modus: Komfort (9×6, größere Porträts) oder Kompakt (10×7, mehr Köche pro Seite).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Komfort (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Kompakt (10×7)";
+            t[(int)TextKey.ConfigRandomChefName] = "Zufälliger Koch";
+            t[(int)TextKey.ConfigRandomChefDesc] = "Wählt automatisch einen zufälligen verfügbaren Koch (vermeidet lokale Duplikate, behält Hüte): Aus, bei Spielstart oder bei jedem Level.";
+            t[(int)TextKey.ConfigRandomChefOff] = "Aus";
+            t[(int)TextKey.ConfigRandomChefStartup] = "Bei Spielstart";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "Jedes Level";
             t[(int)TextKey.ConfigShareAppearancesName] = "Look-Pakete teilen";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "Lädt öffentliche benutzerdefinierte Köche und Hüte automatisch für Mitspieler hoch. Deaktivieren, um Uploads zu sperren (PRIVATE-Einträge werden nie hochgeladen).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Max. Upload-Rate (KiB/s)";
@@ -776,6 +884,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "Sombrero privado: no se sube (clic para compartir)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Compartir desactivado: no se enviarán paquetes";
             t[(int)TextKey.GridHintShareInfo] = "Ver acuerdo de envío y guía de privacidad";
+            t[(int)TextKey.GridRandomOff] = "ALEAT.: NO";
+            t[(int)TextKey.GridRandomStartup] = "ALEAT.: INICIO";
+            t[(int)TextKey.GridRandomPerLevel] = "ALEAT.: NIVEL";
+            t[(int)TextKey.GridHintRandomOff] = "Chef aleatorio desactivado (clic para cambiar modo)";
+            t[(int)TextKey.GridHintRandomStartup] = "Chef aleatorio al iniciar el juego (clic para cambiar)";
+            t[(int)TextKey.GridHintRandomPerLevel] = "Chef aleatorio en cada nuevo nivel (clic para cambiar)";
+            t[(int)TextKey.GridHintRandomRoll] = "Elegir un chef aleatorio ahora";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIAR CHEF";
 
@@ -788,6 +903,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densidad de la cuadrícula en modo individual: Cómoda (9×6, retratos más grandes) o Compacta (10×7, más chefs visibles).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Cómoda (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compacta (10×7)";
+            t[(int)TextKey.ConfigRandomChefName] = "Chef aleatorio";
+            t[(int)TextKey.ConfigRandomChefDesc] = "Elige automáticamente un chef disponible al azar (evita duplicados locales y conserva sombreros): Desactivado, al iniciar o cada nivel.";
+            t[(int)TextKey.ConfigRandomChefOff] = "Desactivado";
+            t[(int)TextKey.ConfigRandomChefStartup] = "Al iniciar";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "Cada nivel";
             t[(int)TextKey.ConfigShareAppearancesName] = "Compartir paquetes de aspecto";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "Envía automáticamente chefs y sombreros personalizados públicos a la sala. Desactívalo para no subir archivos (los marcados como PRIVATE nunca se suben).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocidad máx. de subida (KiB/s)";
@@ -844,6 +964,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "Шляпа личная: не отправляется другим (нажмите для общей)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Глобальный обмен выкл.: файлы не отправляются";
             t[(int)TextKey.GridHintShareInfo] = "Открыть соглашение об обмене и справку";
+            t[(int)TextKey.GridRandomOff] = "СЛУЧ.: ВЫКЛ";
+            t[(int)TextKey.GridRandomStartup] = "СЛУЧ.: ЗАПУСК";
+            t[(int)TextKey.GridRandomPerLevel] = "СЛУЧ.: УРОВЕНЬ";
+            t[(int)TextKey.GridHintRandomOff] = "Случайный шеф выкл. (нажмите, чтобы сменить режим)";
+            t[(int)TextKey.GridHintRandomStartup] = "Случайный шеф при каждом запуске игры (нажмите для смены)";
+            t[(int)TextKey.GridHintRandomPerLevel] = "Случайный шеф на каждом новом уровне (нажмите для смены)";
+            t[(int)TextKey.GridHintRandomRoll] = "Выбрать случайного шефа прямо сейчас";
 
             t[(int)TextKey.LobbyChangeChef] = "СМЕНИТЬ ШЕФА";
 
@@ -856,6 +983,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Плотность сетки в одиночном режиме: просторная (9×6, крупные портреты) или компактная (10×7, больше шефов на экране).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Просторная (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Компактная (10×7)";
+            t[(int)TextKey.ConfigRandomChefName] = "Случайный шеф";
+            t[(int)TextKey.ConfigRandomChefDesc] = "Автоматически выбирает случайного доступного шефа (без повторов локально, сохраняя шляпы): выкл., при запуске или каждый уровень.";
+            t[(int)TextKey.ConfigRandomChefOff] = "Выкл.";
+            t[(int)TextKey.ConfigRandomChefStartup] = "При запуске";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "Каждый уровень";
             t[(int)TextKey.ConfigShareAppearancesName] = "Обмен пакетами обликов";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "Автоматически отправляет общие пользовательские облики и шляпы участникам комнаты. Отключите, чтобы запретить отдачу (пункты PRIVATE никогда не отправляются).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Макс. скорость отдачи (КиБ/с)";
@@ -912,6 +1044,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "Czapka prywatna: nie wysyłana (kliknij, by udostępnić)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Udostępnianie wyłączone: pliki nie będą wysyłane";
             t[(int)TextKey.GridHintShareInfo] = "Zobacz zasady udostępniania i poradnik prywatności";
+            t[(int)TextKey.GridRandomOff] = "LOSOWY: WYŁ.";
+            t[(int)TextKey.GridRandomStartup] = "LOSOWY: START";
+            t[(int)TextKey.GridRandomPerLevel] = "LOSOWY: POZIOM";
+            t[(int)TextKey.GridHintRandomOff] = "Losowy szef wyłączony (kliknij, by zmienić tryb)";
+            t[(int)TextKey.GridHintRandomStartup] = "Losowy szef przy każdym uruchomieniu gry (kliknij, by zmienić)";
+            t[(int)TextKey.GridHintRandomPerLevel] = "Losowy szef na każdym nowym poziomie (kliknij, by zmienić)";
+            t[(int)TextKey.GridHintRandomRoll] = "Wylosuj szefa teraz";
 
             t[(int)TextKey.LobbyChangeChef] = "ZMIEŃ SZEFA";
 
@@ -924,6 +1063,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Gęstość siatki dla jednego gracza: Wygodna (9×6, większe portrety) lub Zwarta (10×7, więcej szefów na ekranie).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Wygodna (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Zwarta (10×7)";
+            t[(int)TextKey.ConfigRandomChefName] = "Losowy szef";
+            t[(int)TextKey.ConfigRandomChefDesc] = "Automatycznie losuje dostępnego szefa (unika duplikatów lokalnie, zachowuje czapki): Wyłączony, przy starcie lub co poziom.";
+            t[(int)TextKey.ConfigRandomChefOff] = "Wyłączony";
+            t[(int)TextKey.ConfigRandomChefStartup] = "Przy uruchomieniu";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "Co poziom";
             t[(int)TextKey.ConfigShareAppearancesName] = "Udostępniaj pakiety wyglądów";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "Automatycznie wysyła publiczne własne szefy i czapki graczom w pokoju. Wyłącz, aby wstrzymać wysyłanie (pozycje PRIVATE nigdy nie są wysyłane).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Maks. prędkość wysyłania (KiB/s)";
@@ -980,6 +1124,13 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPrivate] = "Chapéu privado: nunca enviado (clique p/ compartilhar)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Compartilhamento global desativado: sem envios";
             t[(int)TextKey.GridHintShareInfo] = "Ver acordo de compartilhamento e guia de privacidade";
+            t[(int)TextKey.GridRandomOff] = "ALEAT.: NÃO";
+            t[(int)TextKey.GridRandomStartup] = "ALEAT.: INÍCIO";
+            t[(int)TextKey.GridRandomPerLevel] = "ALEAT.: FASE";
+            t[(int)TextKey.GridHintRandomOff] = "Chef aleatório desativado (clique para trocar o modo)";
+            t[(int)TextKey.GridHintRandomStartup] = "Chef aleatório ao abrir o jogo (clique para trocar)";
+            t[(int)TextKey.GridHintRandomPerLevel] = "Chef aleatório a cada nova fase (clique para trocar)";
+            t[(int)TextKey.GridHintRandomRoll] = "Sortear um chef agora";
 
             t[(int)TextKey.LobbyChangeChef] = "TROCAR CHEF";
 
@@ -992,6 +1143,11 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densidade da grade no modo solo: Confortável (9×6, retratos maiores) ou Compacta (10×7, mais chefs por tela).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Confortável (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compacta (10×7)";
+            t[(int)TextKey.ConfigRandomChefName] = "Chef aleatório";
+            t[(int)TextKey.ConfigRandomChefDesc] = "Sorteia automaticamente um chef disponível (evita repetidos no local e mantém chapéus): Desativado, ao iniciar ou a cada fase.";
+            t[(int)TextKey.ConfigRandomChefOff] = "Desativado";
+            t[(int)TextKey.ConfigRandomChefStartup] = "Ao iniciar";
+            t[(int)TextKey.ConfigRandomChefPerLevel] = "Cada fase";
             t[(int)TextKey.ConfigShareAppearancesName] = "Compartilhar pacotes de visual";
             t[(int)TextKey.ConfigShareAppearancesDesc] = "Envia automaticamente chefs e chapéus personalizados públicos na sala. Desative para bloquear envios (itens PRIVATE nunca são enviados).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocidade máx. de envio (KiB/s)";

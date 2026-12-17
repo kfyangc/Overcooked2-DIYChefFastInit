@@ -21,10 +21,26 @@ namespace OC2DIYChef
         [HarmonyPatch(typeof(NetworkUtils), "SelectRandomAvatar")]
         public static bool NetworkUtilsSelectRandomAvatarPatch()
         {
+            if (RandomChef.TryApplyStartupRandom())
+                return false;
             if (!DIYChefCustomisation.Enabled)
                 return true;
             DIYChefCustomisation.ApplyDefaultChefSelection();
             return false;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ClientKitchenLoader), "Start")]
+        public static void ClientKitchenLoaderStartRandomChef(ClientKitchenLoader __instance)
+        {
+            RandomChef.OnEnterKitchen(__instance);
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ClientKitchenLoader), "AssignChefOwnershipFromNetwork")]
+        public static void ClientKitchenLoaderAssignRandomChefFallback(ClientKitchenLoader __instance)
+        {
+            RandomChef.OnEnterKitchen(__instance);
         }
 
         [HarmonyPostfix]
