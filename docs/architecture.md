@@ -9,7 +9,7 @@
 ### 启动与补丁注册顺序（`DIYChefPlugin`）
 
 - 插件 GUID 为 `dev.gua.overcooked.diychef`（与上游 `OC2DIYChef` 及 Harmony ID 保持一致，配置文件沿用 `BepInEx/config/dev.gua.overcooked.diychef.cfg`）。
-- `Awake()` 通过 `ConfigSettings` 绑定公开配置项（`[ChefSelection] GridEnabled`、`[Network] MaxUploadKiBps`），并以 `Browsable = false` 隐藏内部/诊断键（`[Loading] Diagnostics`、`[PlayerHats] Player<N>Split<S>`），随后尝试零依赖反射连接 `OC2ModSettings` 并注册全部 Harmony 补丁（`Patch`、`FrontendChefCustomisationPatch`、`ChefGridPatches`、`FrontendCancelTrace`、`ChefGridFrontendUpdate`、`ChefGridLobbyPatches`、`ChefGridPlayerMenu`、`ChefGridWorldMap`、`OnlinePatch`、`SteamAppearance`、`Patch.PatchInternal`）。
+- `Awake()` 通过 `ConfigSettings` 绑定公开配置项（`[ChefSelection] GridEnabled`、`[ChefSelection] SinglePlayerDensity`、`[Network] MaxUploadKiBps`），并以 `Browsable = false` 隐藏内部/诊断键（`[Loading] Diagnostics`、`[PlayerHats] Player<N>Split<S>`），随后尝试零依赖反射连接 `OC2ModSettings` 并注册全部 Harmony 补丁（`Patch`、`FrontendChefCustomisationPatch`、`ChefGridPatches`、`FrontendCancelTrace`、`ChefGridFrontendUpdate`、`ChefGridLobbyPatches`、`ChefGridPlayerMenu`、`ChefGridWorldMap`、`OnlinePatch`、`SteamAppearance`、`Patch.PatchInternal`）。
 - `Start()` 在 BepInEx Chainloader 创建完全部插件后再次尝试连接 `OC2ModSettings`、同步当前语言并初始化 `ModelTestCompatibility`；`Update()` 监测语言切换刷新配置元数据。
 - `OnDestroy()` 逆序安全释放大厅会话、网格菜单、主题贴图、输入屏蔽器、头像缓存、ModelTest 桥接、加载器、帽子事务与 `OC2ModSettings` 租约。
 
@@ -74,8 +74,8 @@
 
 ### 网格画布与并发选人（`ChefGridMenu` / `ChefGridPanelLayout` / `ChefGridRoster` / `ChefGridReadySet`）
 
-- 挂载于独立顶层 1280×720 `ScreenSpaceOverlay` 画布（`sortingOrder = 2000`），避免继承父菜单缩放破坏 `CanvasScaler`。
-- 1–4 位本地玩家并排各自独立面板：固定 4 行，列数按人数自适应为 **15 / 7 / 4 / 3 列**（72 px 格 + 4 px 间隙，间隙不命中）。玩家状态条与选框取 `SelectedChefData.Colour.MaskColour × 4`（钳位至 `[0, 1]`），黑色标签经 `alignByGeometry` 垂直居中；未选中头像保持原亮度（`UnselectedDimOpacity` 已移除）。
+- 挂载于独立顶层 1920×1080 `ScreenSpaceOverlay` 画布（`sortingOrder = 2000`），避免继承父菜单缩放破坏 `CanvasScaler`；所有圆角渐变面板、阴影、圆角头像裁剪与锁头/对勾/箭头图标由程序化 `ChefGridGraphic : MaskableGraphic` 直接绘制，无需每格模板遮罩。
+- 1P 采用“左卡墙（可配 `Comfortable` 8×5 或 `Compact` 9×6）+ 右独立白色浮雕详情卡”双栏布局；2–4 位本地玩家在主画板内并排等宽白色浮雕玩家卡（4 行，列数为 **7 / 5 / 4 列**）。玩家顶栏与选中卡采用由 `SelectedChefData.Colour.MaskColour × 4` 派生的三阶立体渐变（含自动高对比文字色），未选中头像保持原亮度。
 - 各本地玩家并行移动、换帽与独立确认（再按确认可重新编辑自己）；全部确认后统一提交退出。**仅 P1** 触发取消，取消通过按稳定输入身份 `(engagement, split)` 记录的 `ChefSelectionSnapshot` 与 `PlayerHatTransaction` 还原全部参与者的初始官方厨师、DIY ID 与帽子。
 - 鼠标悬停选格（不自动滚动）、单击直接确认；静止鼠标不抢占手柄光标。
 - **未解锁官方厨师**：`ChefGridRoster.Build` 在 `Enabled` 时保留 `prefer.txt` 中未解锁官方厨师条目（`Locked = true`），网格原位渲染 `未解锁` / `LOCKED` 占位，不发起头像加载，禁止鼠标悬停/点击，并由 `ChefGridNavigation.MoveSelectable` 在方向键与翻页时跳过。

@@ -1,6 +1,6 @@
 # 厨房暖暖 · `LevelBrowser` 风格原生卡通 UI 改造计划
 
-2026-12-17 · 规划草案 · 目标模块：`ChefGrid/`
+2026-12-17 · 开发分支 `feat/chef-grid-native-ui` · 阶段 1–3 代码与离线回归已完成，实机验收与旧位图资源最终清理待实测后收尾
 
 **目标体验**　让厨师选择网格（`ChefGrid`）拥有与 [Overcooked2-LevelBrowser](../../../Overcooked2-LevelBrowser/) 一致的《胡闹厨房 2》原生卡通浮雕视觉质感——圆润抗锯齿的渐变画板、倾斜 1° 带厨师帽徽章的立体横幅、白底冰蓝渐变浮雕卡片、清晰的立体按压按钮与状态色反馈——同时完整保留 `DIYChefFastInit` 独有的 **1–4 人同屏并行选人、512×512 实时动画预览、独立换帽、12 语种与三场景入口（主菜单 / 街机大厅 / 世界地图）**。
 
@@ -180,31 +180,31 @@
 按依赖拆为 4 个独立可编译、可回退的阶段，每阶段独立提交：
 
 ### 阶段 1 · 矢量绘制原语与主题体系
-- [ ] 新增 `ChefGrid/Layout/ChefGridGraphic.cs`：实现 `MaskableGraphic` 圆角渐变框、顶部圆角框、圆角纹理裁剪、矢量锁头/对勾/左右箭头。
-- [ ] 重写 [ChefGrid/Layout/ChefGridTheme.cs](../../ChefGrid/Layout/ChefGridTheme.cs)：收敛 `LevelBrowser` 风格色板、玩家围巾色三阶派生函数、以及 `T17Text` 字体只读探测与 OS 字体回退封装。
-- [ ] 保持旧版 `ChefGridMenu` 仍可编译运行（平滑过渡）。
+- [x] 新增 `ChefGrid/Layout/ChefGridGraphic.cs`：实现 `MaskableGraphic` 圆角渐变框、顶部圆角框、圆角纹理裁剪、矢量锁头/对勾/左右箭头。
+- [x] 重写 [ChefGrid/Layout/ChefGridTheme.cs](../../ChefGrid/Layout/ChefGridTheme.cs)：收敛 `LevelBrowser` 风格色板、玩家围巾色三阶派生函数、以及 `T17Text` 字体只读探测与 OS 字体回退封装。
+- [x] 保持旧版 `ChefGridMenu` 仍可编译运行（平滑过渡）。
 
 ### 阶段 2 · `1920×1080` 响应式布局引擎与离线回归
-- [ ] 重构 [ChefGrid/Layout/ChefGridPanelLayout.cs](../../ChefGrid/Layout/ChefGridPanelLayout.cs)：
+- [x] 重构 [ChefGrid/Layout/ChefGridPanelLayout.cs](../../ChefGrid/Layout/ChefGridPanelLayout.cs)：
   - 坐标系升级为 `1920×1080`；
-  - `count == 1` 使用“左 8×5 卡墙 + 右白色浮雕详情卡”双栏布局；
-  - `count == 2..4` 使用等宽并排浮雕卡片布局；
+  - `count == 1` 使用“左 8×5（宽松）/ 9×6（紧凑）卡墙 + 右白色浮雕详情卡”双栏布局（经 `[ChefSelection] SinglePlayerDensity` 配置）；
+  - `count == 2..4` 使用等宽并排浮雕卡片布局（7 / 5 / 4 列 × 4 行）；
   - 补全滚动条、换帽三区（左/中/右）、确认按钮、返回按钮的精确浮点边界与 `HitTest`；
-  - 保留 `Follow`、翻页与 `LastFirstRow` 逻辑，适配 1P 的 5 行与 2–4P 的 4 行（`Rows` 改为实例属性）。
-- [ ] 同步更新 `tests/ChefGrid/` 中的布局与鼠标命中回归测试，新增 1P 双栏与 2P/3P/4P 防重叠/边界一致性断言。
+  - 保留 `Follow`、翻页与 `LastFirstRow` 逻辑，适配 1P 的 5/6 行与 2–4P 的 4 行（`Rows` 改为实例属性）。
+- [x] 同步更新 `tests/ChefGrid/` 中的布局与鼠标命中回归测试，新增 1P 双栏（宽松/紧凑）与 2P/3P/4P 防重叠/边界一致性断言。
 
 ### 阶段 3 · `ChefGridMenu` 视觉层重构
-- [ ] 重构 [ChefGrid/ChefGridMenu.cs](../../ChefGrid/ChefGridMenu.cs) 中的 `BuildUI()`、`Refresh()`、`Mouse()` 与坐标换算（`1920×1080` 映射 `x = point.x + 960, y = 540 - point.y`）：
+- [x] 重构 [ChefGrid/ChefGridMenu.cs](../../ChefGrid/ChefGridMenu.cs) 中的 `BuildUI()`、`Refresh()`、`Mouse()` 与坐标换算（`1920×1080` 映射 `x = point.x + 960, y = 540 - point.y`）：
   - 搭建全屏渐变背景 + 三层浮雕主画板 + 左上倾斜 `+1°` 厨师帽横幅 + 右上状态胶囊；
-  - 构建圆角立体厨师格（含圆角裁剪小图、锁定深青遮罩+矢量锁、选中高亮态、悬停反馈）；
+  - 构建圆角立体厨师格（含圆角裁剪小图、锁定深青遮罩+矢量锁、P1/多人统一围巾色选中高亮态、悬停反馈）；
   - 构建单人右侧浮雕详情卡与多人底部详情区（圆角冰蓝预览台、类型胶囊、分隔线、矢量换帽胶囊、全宽确认大按钮、键帽徽章）；
   - 构建底部返回按钮与设备操作提示栏。
-- [ ] 核对 12 语种文本长度（特别是德语、俄语、波兰语、法语长词）在各胶囊与按钮中的 `BestFit` 表现；如需新增底部简短提示词条，统一加入 [Infrastructure/I18n.cs](../../Infrastructure/I18n.cs) 并通过 `I18nRegression`。
+- [x] 新增 `GridTeamReady` 与 `SinglePlayerDensity` 12 语种词条至 [Infrastructure/I18n.cs](../../Infrastructure/I18n.cs) 并通过 `I18nRegression`（含 12 语种枚举可逆转换验收）。
 
 ### 阶段 4 · 清理冗余资源、回归验证与文档同步
-- [ ] 若新纯矢量 UI 实机验收通过，移除不再使用的 `assets/UI/grid-background-flat.png` 内嵌资源及 `OC2DIYChef.csproj` 中对应条目与 `bundle24` 查找逻辑（显著减小 DLL 体积并消除资产缺失告警）。
-- [ ] 运行全部离线回归（`ChefGridRegression`、`I18nRegression`、`ChefGridLobbyRegression`、`ChefGridPlayerMenuRegression`、`ChefGridPreviewRegression`、`PlayerHatRegression`）与 Release 构建。
-- [ ] 按实机清单完成游戏内验收，并同步更新 [docs/architecture.md](../architecture.md)、[docs/diagnostics.md](../diagnostics.md)、[README_CN.md](../../README_CN.md) 与 [README.md](../../README.md)。
+- [ ] 待新纯矢量 UI 实机验收通过后，移除不再使用的 `assets/UI/grid-background-flat.png` 内嵌资源及 `OC2DIYChef.csproj` 中对应条目。
+- [x] 运行全部离线回归（`ChefGridRegression`、`I18nRegression`、`ChefGridLobbyRegression`、`ChefGridPlayerMenuRegression`、`ChefGridPreviewRegression`、`PlayerHatRegression`）与 Release 构建。
+- [ ] 按实机清单完成游戏内验收（文档已先行同步最新架构与配置表）。
 
 ---
 
@@ -230,8 +230,8 @@
 
 ---
 
-## 9. 动手前待确认的 3 个设计小问题
+## 9. 已确认的设计决策
 
-1. **1 人模式选中格高亮色**：采用 `LevelBrowser` 标志性的**琥珀橙渐变（`#ffb841 → #ff872a`）**（视觉最统一），还是统一用 **P1 围巾色**？
-2. **1 人模式网格规格**：倾向于 **8 列 × 5 行（40 格，单格 144px，头像大且清晰）**，还是更高密度的 **9 列 × 6 行（54 格，单格 124px，一屏看更多）**？
-3. **12 语种主标题字体**：固定 UI 标题/按钮尝试借用**游戏原生 `T17Text` 卡通字体**（外文/数字还原度最高，CJK 需实机确认字重），还是全界面统一使用清晰度稳定的**系统动态字体**？
+1. **1 人模式选中格高亮色**：统一使用 **P1 围巾色**（与 2–4 人保持一致的三阶渐变与白色内框；交互按钮悬停反馈沿用 `LevelBrowser` 琥珀橙）。
+2. **1 人模式网格密度**：新增 12 语种枚举配置 `[ChefSelection] SinglePlayerDensity`，支持 `Comfortable`（8×5，默认）与 `Compact`（9×6）随时切换。
+3. **字体策略**：固定 UI 标题/按钮优先只读借用游戏原生 `T17Text` 卡通字体（自动回退），动态厨师名/自定义帽子名/提示行使用系统动态字体保证全字符集清晰不缺字。
