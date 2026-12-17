@@ -17,11 +17,52 @@ namespace OC2DIYChef
         static AppearancePublisher publisher;
         static RoomPackages packages;
         static int uploadKiBpsFallback = 1024;
+        static bool shareAppearancesFallback = true;
         internal static ConfigEntry<int> UploadKiBpsEntry { get; set; }
+        internal static ConfigEntry<bool> ShareAppearancesEntry { get; set; }
         internal static int UploadKiBps
         {
             get { return UploadKiBpsEntry != null ? UploadKiBpsEntry.Value : uploadKiBpsFallback; }
             set { uploadKiBpsFallback = value; }
+        }
+        internal static bool ShareAppearances
+        {
+            get { return ShareAppearancesEntry != null ? ShareAppearancesEntry.Value : shareAppearancesFallback; }
+            set
+            {
+                if (ShareAppearancesEntry != null) ShareAppearancesEntry.Value = value;
+                else shareAppearancesFallback = value;
+                RequestUpdate();
+            }
+        }
+
+        internal static bool CanShareSource(string sourceHash, bool isHat)
+        {
+            if (!ShareAppearances) return false;
+            if (string.IsNullOrEmpty(sourceHash)) return true;
+            if (isHat)
+            {
+                var hats = DIYChefCustomisation.diyHats;
+                for (int i = 0; hats != null && i < hats.Count; i++)
+                {
+                    var hat = hats[i];
+                    if (hat == null || hat.Downloaded || hat.Resources == null || hat.Resources.Source == null) continue;
+                    if (hat.Resources.Source.Hash == sourceHash && DIYChefCustomisation.IsHatPrivate(hat.sourceName))
+                        return false;
+                }
+                return true;
+            }
+            var catalog = DIYChefCustomisation.Catalog;
+            if (catalog != null && catalog.Installed != null)
+            {
+                foreach (var chef in catalog.Installed.Values)
+                {
+                    if (chef == null || chef.Resources == null || chef.Resources.Source == null) continue;
+                    if (chef.Resources.Source.Hash == sourceHash && DIYChefCustomisation.IsChefPrivate(chef.DirectoryKey))
+                        return false;
+                }
+            }
+            return true;
         }
         static ulong session;
         static double next, pausedUntil;
@@ -38,7 +79,7 @@ namespace OC2DIYChef
             lobby = lobbyId;
             session = Math.Max(session + 1, (ulong)DateTime.UtcNow.Ticks);
             publisher = new AppearancePublisher(session);
-            if (PackageStore.Enabled) packages = new RoomPackages(session, UploadKiBps);
+            if (PackageStore.Enabled) packages = new RoomPackages(session, UploadKiBps, CanShareSource);
             next = pausedUntil = 0;
             present = false;
         }
@@ -186,7 +227,7 @@ namespace OC2DIYChef
 
         internal static void RequestUpdate()
         {
-            if (publisher != null && !ChefSelectionMenu.Editing && ChefGridMenu.Active == null) next = 0;
+            if (publisher != null) next = 0;
         }
 
         internal static void Tick()
@@ -215,7 +256,7 @@ namespace OC2DIYChef
                         peers.Clear();
                         if (packages != null) packages.Close();
                         session = Math.Max(session + 1, (ulong)DateTime.UtcNow.Ticks);
-                        packages = PackageStore.Enabled ? new RoomPackages(session, UploadKiBps) : null;
+                        packages = PackageStore.Enabled ? new RoomPackages(session, UploadKiBps, CanShareSource) : null;
                         publisher = new AppearancePublisher(session);
                         present = false;
                         Apply();

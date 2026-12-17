@@ -35,6 +35,15 @@ namespace OC2DIYChef
         GridAcceptEdit,
         GridAcceptReady,
         GridTeamReady,
+        GridShareOn,
+        GridShareOff,
+        GridChefPublic,
+        GridChefPrivate,
+        GridHintChefPublic,
+        GridHintChefPrivate,
+        GridHintHatPublic,
+        GridHintHatPrivate,
+        GridHintShareGlobalOff,
 
         // Arcade lobby player name menu
         LobbyChangeChef,
@@ -49,6 +58,8 @@ namespace OC2DIYChef
         ConfigGridDensityDesc,
         ConfigGridDensityComfortable,
         ConfigGridDensityCompact,
+        ConfigShareAppearancesName,
+        ConfigShareAppearancesDesc,
         ConfigMaxUploadKiBpsName,
         ConfigMaxUploadKiBpsDesc,
 
@@ -198,6 +209,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "EDIT";
             t[(int)TextKey.GridAcceptReady] = "READY";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} READY";
+            t[(int)TextKey.GridShareOn] = "SHARE: ON";
+            t[(int)TextKey.GridShareOff] = "SHARE: OFF";
+            t[(int)TextKey.GridChefPublic] = "CUSTOM · PUBLIC";
+            t[(int)TextKey.GridChefPrivate] = "CUSTOM · PRIVATE";
+            t[(int)TextKey.GridHintChefPublic] = "Public: uploads to lobby (click to make private)";
+            t[(int)TextKey.GridHintChefPrivate] = "Private: never uploaded (click to share)";
+            t[(int)TextKey.GridHintHatPublic] = "Hat public: uploads to lobby (click to make private)";
+            t[(int)TextKey.GridHintHatPrivate] = "Hat private: never uploaded (click to share)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Global sharing is off: no packages will be uploaded";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGE CHEF";
 
@@ -210,6 +230,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Grid density for single-player chef selection: Comfortable (9x6, larger portraits) or Compact (10x7, more chefs per page).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Comfortable (9x6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compact (10x7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Share Appearance Packages";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Automatically upload public DIY chef and hat packages to lobby members. Disable to stop uploading (PRIVATE items are never uploaded; peers with the same local files still see them).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Max Upload Speed (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Shared appearance upload limit in KiB/s (32-8192). Takes effect on the next room session.";
             return t;
@@ -244,6 +266,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "重新选择";
             t[(int)TextKey.GridAcceptReady] = "确认";
             t[(int)TextKey.GridTeamReady] = "已确认 {0} / {1}";
+            t[(int)TextKey.GridShareOn] = "联机分享：开";
+            t[(int)TextKey.GridShareOff] = "联机分享：关";
+            t[(int)TextKey.GridChefPublic] = "额外厨师 · 公开";
+            t[(int)TextKey.GridChefPrivate] = "额外厨师 · 私有";
+            t[(int)TextKey.GridHintChefPublic] = "公开：自动分享文件包（点击设为私有）";
+            t[(int)TextKey.GridHintChefPrivate] = "私有：不向他人上传文件包（点击恢复公开）";
+            t[(int)TextKey.GridHintHatPublic] = "帽子公开：自动分享文件包（点击设为私有）";
+            t[(int)TextKey.GridHintHatPrivate] = "帽子私有：不向他人上传文件包（点击恢复公开）";
+            t[(int)TextKey.GridHintShareGlobalOff] = "全局分享已关闭：所有外观均不向他人上传";
 
             t[(int)TextKey.LobbyChangeChef] = "切换厨师";
 
@@ -256,6 +287,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "调整单人选厨师时的网格密度：宽松（9×6，头像更大）或紧凑（10×7，同屏显示更多厨师）。";
             t[(int)TextKey.ConfigGridDensityComfortable] = "宽松 (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "紧凑 (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "联机共享外观包";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "开启后自动向同房间玩家共享公开的额外厨师与帽子文件包；关闭后不向他人上传（标记 PRIVATE 的项始终不上传；对方本地已安装同款时仍可匹配显示）。";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大上传速度（KiB/s）";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "联机共享自定义外观时的总上传限速（32–8192 KiB/s），所有上传共用此上限。下次进入房间时生效。";
             return t;
@@ -290,6 +323,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "重新選擇";
             t[(int)TextKey.GridAcceptReady] = "確認";
             t[(int)TextKey.GridTeamReady] = "已確認 {0} / {1}";
+            t[(int)TextKey.GridShareOn] = "連線分享：開";
+            t[(int)TextKey.GridShareOff] = "連線分享：關";
+            t[(int)TextKey.GridChefPublic] = "自訂廚師 · 公開";
+            t[(int)TextKey.GridChefPrivate] = "自訂廚師 · 私有";
+            t[(int)TextKey.GridHintChefPublic] = "公開：自動分享檔案包（點擊設為私有）";
+            t[(int)TextKey.GridHintChefPrivate] = "私有：不向他人上傳檔案包（點擊恢復公開）";
+            t[(int)TextKey.GridHintHatPublic] = "帽子公開：自動分享檔案包（點擊設為私有）";
+            t[(int)TextKey.GridHintHatPrivate] = "帽子私有：不向他人上傳檔案包（點擊恢復公開）";
+            t[(int)TextKey.GridHintShareGlobalOff] = "全域分享已關閉：所有外觀皆不向他人上傳";
 
             t[(int)TextKey.LobbyChangeChef] = "切換廚師";
 
@@ -302,6 +344,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "調整單人選角時的網格密度：寬鬆（9×6，頭像更大）或緊湊（10×7，同屏顯示更多廚師）。";
             t[(int)TextKey.ConfigGridDensityComfortable] = "寬鬆 (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "緊湊 (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "連線分享外觀包";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "開啟後自動向同房間玩家分享公開的自訂廚師與帽子檔案包；關閉後不向他人上傳（標記 PRIVATE 的項目一律不上傳；對方本機已安裝同款時仍可配對顯示）。";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大上傳速度（KiB/s）";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "連線分享自訂外觀時的總上傳限速（32–8192 KiB/s），所有上傳共用此上限。下次進入房間時生效。";
             return t;
@@ -336,6 +380,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "変更";
             t[(int)TextKey.GridAcceptReady] = "決定";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} 準備完了";
+            t[(int)TextKey.GridShareOn] = "共有: オン";
+            t[(int)TextKey.GridShareOff] = "共有: オフ";
+            t[(int)TextKey.GridChefPublic] = "カスタム · 公開";
+            t[(int)TextKey.GridChefPrivate] = "カスタム · 非公開";
+            t[(int)TextKey.GridHintChefPublic] = "公開：部屋へ共有（クリックで非公開）";
+            t[(int)TextKey.GridHintChefPrivate] = "非公開：他人へ送信しません（クリックで公開）";
+            t[(int)TextKey.GridHintHatPublic] = "帽子公開：部屋へ共有（クリックで非公開）";
+            t[(int)TextKey.GridHintHatPrivate] = "帽子非公開：他人へ送信しません（クリックで公開）";
+            t[(int)TextKey.GridHintShareGlobalOff] = "全体共有がオフ：外見パックは送信されません";
 
             t[(int)TextKey.LobbyChangeChef] = "シェフ変更";
 
@@ -348,6 +401,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "1人プレイ時のグリッド表示密度：ゆったり（9×6・アイコン大きめ）またはコンパクト（10×7・一覧性重視）。";
             t[(int)TextKey.ConfigGridDensityComfortable] = "ゆったり (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "コンパクト (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "外見パックを共有";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "公開設定のカスタムシェフ・帽子パックを同室プレイヤーへ自動共有します。オフにすると送信しません（PRIVATE 指定は常に未送信。相手が同一ファイルを所持していれば表示されます）。";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "最大アップロード速度 (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "マルチプレイで外見を共有する際の合計アップロード上限（32～8192 KiB/s）。次回の部屋参加時から反映されます。";
             return t;
@@ -382,6 +437,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "다시 선택";
             t[(int)TextKey.GridAcceptReady] = "확인";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} 준비 완료";
+            t[(int)TextKey.GridShareOn] = "공유: 켜짐";
+            t[(int)TextKey.GridShareOff] = "공유: 꺼짐";
+            t[(int)TextKey.GridChefPublic] = "커스텀 · 공개";
+            t[(int)TextKey.GridChefPrivate] = "커스텀 · 비공개";
+            t[(int)TextKey.GridHintChefPublic] = "공개: 방에 공유됨 (클릭하여 비공개)";
+            t[(int)TextKey.GridHintChefPrivate] = "비공개: 업로드 안 함 (클릭하여 공개)";
+            t[(int)TextKey.GridHintHatPublic] = "모자 공개: 방에 공유됨 (클릭하여 비공개)";
+            t[(int)TextKey.GridHintHatPrivate] = "모자 비공개: 업로드 안 함 (클릭하여 공개)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "전체 공유 꺼짐: 외모 팩을 업로드하지 않습니다";
 
             t[(int)TextKey.LobbyChangeChef] = "셰프 변경";
 
@@ -394,6 +458,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "1인 셰프 선택 화면의 그리드 밀도입니다. 여유롭게(9×6, 큰 초상화) 또는 조밀하게(10×7, 한 화면에 더 많이) 중 선택하세요.";
             t[(int)TextKey.ConfigGridDensityComfortable] = "여유롭게 (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "조밀하게 (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "외모 패키지 공유";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "공개 커스텀 셰프 및 모자 패키지를 로비 플레이어에게 자동 업로드합니다. 끄면 업로드하지 않습니다(PRIVATE 항목은 항상 업로드 제외, 동일한 로컬 파일이 있으면 표시됨).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "최대 업로드 속도 (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "멀티플레이 외모 공유 시 전체 업로드 속도 제한(32~8192 KiB/s)입니다. 다음 방 세션부터 적용됩니다.";
             return t;
@@ -428,6 +494,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "MODIFIER";
             t[(int)TextKey.GridAcceptReady] = "PRÊT";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} PRÊTS";
+            t[(int)TextKey.GridShareOn] = "PARTAGE : OUI";
+            t[(int)TextKey.GridShareOff] = "PARTAGE : NON";
+            t[(int)TextKey.GridChefPublic] = "PERSO · PUBLIC";
+            t[(int)TextKey.GridChefPrivate] = "PERSO · PRIVÉ";
+            t[(int)TextKey.GridHintChefPublic] = "Public : partagé en salon (cliquer pour passer en privé)";
+            t[(int)TextKey.GridHintChefPrivate] = "Privé : jamais envoyé (cliquer pour partager)";
+            t[(int)TextKey.GridHintHatPublic] = "Chapeau public : partagé en salon (cliquer pour privé)";
+            t[(int)TextKey.GridHintHatPrivate] = "Chapeau privé : jamais envoyé (cliquer pour partager)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Partage global désactivé : aucun paquet envoyé";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGER CHEF";
 
@@ -440,6 +515,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densité de la grille en solo : Confort (9×6, portraits plus grands) ou Compact (10×7, plus de chefs affichés).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Confort (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compact (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Partager les packs d'apparence";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Envoie automatiquement les chefs et chapeaux personnalisés publics aux joueurs du salon. Désactivez pour bloquer l'envoi (les éléments PRIVATE ne sont jamais envoyés).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Vitesse d'envoi max. (Kio/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite globale d'envoi pour le partage d'apparences en Kio/s (32–8192). Prend effet à la prochaine session de salon.";
             return t;
@@ -474,6 +551,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "MODIFICA";
             t[(int)TextKey.GridAcceptReady] = "PRONTO";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} PRONTI";
+            t[(int)TextKey.GridShareOn] = "CONDIV.: ON";
+            t[(int)TextKey.GridShareOff] = "CONDIV.: OFF";
+            t[(int)TextKey.GridChefPublic] = "PERS. · PUBBLICO";
+            t[(int)TextKey.GridChefPrivate] = "PERS. · PRIVATO";
+            t[(int)TextKey.GridHintChefPublic] = "Pubblico: condiviso in stanza (clicca per privato)";
+            t[(int)TextKey.GridHintChefPrivate] = "Privato: mai inviato (clicca per condividere)";
+            t[(int)TextKey.GridHintHatPublic] = "Cappello pubblico: condiviso (clicca per privato)";
+            t[(int)TextKey.GridHintHatPrivate] = "Cappello privato: mai inviato (clicca per condividere)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Condivisione globale disattivata: nessun invio";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIA CHEF";
 
@@ -486,6 +572,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densità della griglia in singolo: Ampia (9×6, ritratti più grandi) o Compatta (10×7, più chef visibili).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Ampia (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compatta (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Condividi pacchetti aspetto";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Invia automaticamente chef e cappelli personalizzati pubblici agli altri giocatori nella stanza. Disattiva per bloccare l'invio (gli elementi PRIVATE non vengono mai inviati).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocità massima invio (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite complessivo di invio per la condivisione degli aspetti in KiB/s (32–8192). Ha effetto dalla prossima stanza.";
             return t;
@@ -520,6 +608,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "ÄNDERN";
             t[(int)TextKey.GridAcceptReady] = "BEREIT";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} BEREIT";
+            t[(int)TextKey.GridShareOn] = "TEILEN: AN";
+            t[(int)TextKey.GridShareOff] = "TEILEN: AUS";
+            t[(int)TextKey.GridChefPublic] = "EIGEN · ÖFFENTL.";
+            t[(int)TextKey.GridChefPrivate] = "EIGEN · PRIVAT";
+            t[(int)TextKey.GridHintChefPublic] = "Öffentlich: in Lobby geteilt (Klick für Privat)";
+            t[(int)TextKey.GridHintChefPrivate] = "Privat: wird nie hochgeladen (Klick zum Teilen)";
+            t[(int)TextKey.GridHintHatPublic] = "Hut öffentlich: in Lobby geteilt (Klick für Privat)";
+            t[(int)TextKey.GridHintHatPrivate] = "Hut privat: wird nie hochgeladen (Klick zum Teilen)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Globales Teilen aus: keine Pakete werden gesendet";
 
             t[(int)TextKey.LobbyChangeChef] = "KOCH WECHSELN";
 
@@ -532,6 +629,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Rasterdichte im Einzelspieler-Modus: Komfort (9×6, größere Porträts) oder Kompakt (10×7, mehr Köche pro Seite).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Komfort (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Kompakt (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Look-Pakete teilen";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Lädt öffentliche benutzerdefinierte Köche und Hüte automatisch für Mitspieler hoch. Deaktivieren, um Uploads zu sperren (PRIVATE-Einträge werden nie hochgeladen).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Max. Upload-Rate (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Gemeinsames Upload-Limit für geteilte Looks in KiB/s (32–8192). Wird ab der nächsten Raum-Sitzung wirksam.";
             return t;
@@ -566,6 +665,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "EDITAR";
             t[(int)TextKey.GridAcceptReady] = "LISTO";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} LISTOS";
+            t[(int)TextKey.GridShareOn] = "COMPARTIR: SÍ";
+            t[(int)TextKey.GridShareOff] = "COMPARTIR: NO";
+            t[(int)TextKey.GridChefPublic] = "PERS. · PÚBLICO";
+            t[(int)TextKey.GridChefPrivate] = "PERS. · PRIVADO";
+            t[(int)TextKey.GridHintChefPublic] = "Público: se comparte en la sala (clic para privado)";
+            t[(int)TextKey.GridHintChefPrivate] = "Privado: no se sube a otros (clic para compartir)";
+            t[(int)TextKey.GridHintHatPublic] = "Sombrero público: compartido (clic para privado)";
+            t[(int)TextKey.GridHintHatPrivate] = "Sombrero privado: no se sube (clic para compartir)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Compartir desactivado: no se enviarán paquetes";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIAR CHEF";
 
@@ -578,6 +686,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densidad de la cuadrícula en modo individual: Cómoda (9×6, retratos más grandes) o Compacta (10×7, más chefs visibles).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Cómoda (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compacta (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Compartir paquetes de aspecto";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Envía automáticamente chefs y sombreros personalizados públicos a la sala. Desactívalo para no subir archivos (los marcados como PRIVATE nunca se suben).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocidad máx. de subida (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Límite compartido de subida de aspectos en KiB/s (32–8192). Se aplica en la siguiente sesión de sala.";
             return t;
@@ -612,6 +722,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "ИЗМЕНИТЬ";
             t[(int)TextKey.GridAcceptReady] = "ГОТОВ";
             t[(int)TextKey.GridTeamReady] = "ГОТОВЫ {0} / {1}";
+            t[(int)TextKey.GridShareOn] = "ОБМЕН: ВКЛ";
+            t[(int)TextKey.GridShareOff] = "ОБМЕН: ВЫКЛ";
+            t[(int)TextKey.GridChefPublic] = "СВОЙ · ОБЩИЙ";
+            t[(int)TextKey.GridChefPrivate] = "СВОЙ · ЛИЧНЫЙ";
+            t[(int)TextKey.GridHintChefPublic] = "Общий: передаётся в комнате (нажмите для личного)";
+            t[(int)TextKey.GridHintChefPrivate] = "Личный: не отправляется другим (нажмите для общего)";
+            t[(int)TextKey.GridHintHatPublic] = "Шляпа общая: передаётся в комнате (нажмите для личной)";
+            t[(int)TextKey.GridHintHatPrivate] = "Шляпа личная: не отправляется другим (нажмите для общей)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Глобальный обмен выкл.: файлы не отправляются";
 
             t[(int)TextKey.LobbyChangeChef] = "СМЕНИТЬ ШЕФА";
 
@@ -624,6 +743,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Плотность сетки в одиночном режиме: просторная (9×6, крупные портреты) или компактная (10×7, больше шефов на экране).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Просторная (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Компактная (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Обмен пакетами обликов";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Автоматически отправляет общие пользовательские облики и шляпы участникам комнаты. Отключите, чтобы запретить отдачу (пункты PRIVATE никогда не отправляются).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Макс. скорость отдачи (КиБ/с)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Общий лимит отдачи при обмене обликами в КиБ/с (32–8192). Вступает в силу со следующей игровой комнаты.";
             return t;
@@ -658,6 +779,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "ZMIEŃ";
             t[(int)TextKey.GridAcceptReady] = "GOTOWY";
             t[(int)TextKey.GridTeamReady] = "GOTOWI {0} / {1}";
+            t[(int)TextKey.GridShareOn] = "UDOST.: WŁ.";
+            t[(int)TextKey.GridShareOff] = "UDOST.: WYŁ.";
+            t[(int)TextKey.GridChefPublic] = "WŁASNY · PUBLIC.";
+            t[(int)TextKey.GridChefPrivate] = "WŁASNY · PRYW.";
+            t[(int)TextKey.GridHintChefPublic] = "Publiczny: udostępniany w pokoju (kliknij, by ukryć)";
+            t[(int)TextKey.GridHintChefPrivate] = "Prywatny: nigdy nie wysyłany (kliknij, by udostępnić)";
+            t[(int)TextKey.GridHintHatPublic] = "Czapka publiczna: wysyłana (kliknij, by ukryć)";
+            t[(int)TextKey.GridHintHatPrivate] = "Czapka prywatna: nie wysyłana (kliknij, by udostępnić)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Udostępnianie wyłączone: pliki nie będą wysyłane";
 
             t[(int)TextKey.LobbyChangeChef] = "ZMIEŃ SZEFA";
 
@@ -670,6 +800,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Gęstość siatki dla jednego gracza: Wygodna (9×6, większe portrety) lub Zwarta (10×7, więcej szefów na ekranie).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Wygodna (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Zwarta (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Udostępniaj pakiety wyglądów";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Automatycznie wysyła publiczne własne szefy i czapki graczom w pokoju. Wyłącz, aby wstrzymać wysyłanie (pozycje PRIVATE nigdy nie są wysyłane).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Maks. prędkość wysyłania (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Łączny limit wysyłania udostępnianych wyglądów w KiB/s (32–8192). Zaczyna działać od kolejnej sesji pokoju.";
             return t;
@@ -704,6 +836,15 @@ namespace OC2DIYChef
             t[(int)TextKey.GridAcceptEdit] = "EDITAR";
             t[(int)TextKey.GridAcceptReady] = "PRONTO";
             t[(int)TextKey.GridTeamReady] = "{0} / {1} PRONTOS";
+            t[(int)TextKey.GridShareOn] = "COMPART.: SIM";
+            t[(int)TextKey.GridShareOff] = "COMPART.: NÃO";
+            t[(int)TextKey.GridChefPublic] = "PERS. · PÚBLICO";
+            t[(int)TextKey.GridChefPrivate] = "PERS. · PRIVADO";
+            t[(int)TextKey.GridHintChefPublic] = "Público: compartilhado na sala (clique p/ privado)";
+            t[(int)TextKey.GridHintChefPrivate] = "Privado: nunca enviado (clique p/ compartilhar)";
+            t[(int)TextKey.GridHintHatPublic] = "Chapéu público: compartilhado (clique p/ privado)";
+            t[(int)TextKey.GridHintHatPrivate] = "Chapéu privado: nunca enviado (clique p/ compartilhar)";
+            t[(int)TextKey.GridHintShareGlobalOff] = "Compartilhamento global desativado: sem envios";
 
             t[(int)TextKey.LobbyChangeChef] = "TROCAR CHEF";
 
@@ -716,6 +857,8 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridDensityDesc] = "Densidade da grade no modo solo: Confortável (9×6, retratos maiores) ou Compacta (10×7, mais chefs por tela).";
             t[(int)TextKey.ConfigGridDensityComfortable] = "Confortável (9×6)";
             t[(int)TextKey.ConfigGridDensityCompact] = "Compacta (10×7)";
+            t[(int)TextKey.ConfigShareAppearancesName] = "Compartilhar pacotes de visual";
+            t[(int)TextKey.ConfigShareAppearancesDesc] = "Envia automaticamente chefs e chapéus personalizados públicos na sala. Desative para bloquear envios (itens PRIVATE nunca são enviados).";
             t[(int)TextKey.ConfigMaxUploadKiBpsName] = "Velocidade máx. de envio (KiB/s)";
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite compartilhado de envio de visuais em KiB/s (32–8192). Passa a valer na próxima sessão de sala.";
             return t;

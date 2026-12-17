@@ -12,6 +12,7 @@ namespace OC2DIYChef
             Box,
             TopBox,
             Lock,
+            Unlock,
             Check,
             ChevronLeft,
             ChevronRight,
@@ -41,6 +42,13 @@ namespace OC2DIYChef
             SetVerticesDirty();
         }
 
+        internal void SetShape(ShapeKind shape)
+        {
+            if (Shape == shape) return;
+            Shape = shape;
+            SetVerticesDirty();
+        }
+
         internal void SetTexture(Texture texture)
         {
             if (contentTexture == texture) return;
@@ -62,6 +70,9 @@ namespace OC2DIYChef
                     return;
                 case ShapeKind.Lock:
                     PopulateLock(vh, box);
+                    return;
+                case ShapeKind.Unlock:
+                    PopulateUnlock(vh, box);
                     return;
                 case ShapeKind.Check:
                     PopulateCheck(vh, box);
@@ -226,6 +237,40 @@ namespace OC2DIYChef
             float legH = archCenter.y - body.yMax + side * 0.04f;
             AddQuadRect(vh, new Rect(archCenter.x - outerR, body.yMax - side * 0.02f, legW, legH), color);
             AddQuadRect(vh, new Rect(archCenter.x + innerR, body.yMax - side * 0.02f, legW, legH), color);
+        }
+
+        void PopulateUnlock(VertexHelper vh, Rect box)
+        {
+            float side = Mathf.Min(box.width, box.height);
+            Vector2 c = box.center;
+
+            // Rounded lock body in lower half (identical proportion to Lock).
+            float bodyW = side * 0.64f;
+            float bodyH = side * 0.46f;
+            Rect body = new Rect(c.x - bodyW * 0.5f, c.y - side * 0.42f, bodyW, bodyH);
+            AddQuadRect(vh, body, color);
+
+            // Open shackle arch shifted right so the right leg floats above the lock body.
+            float outerR = side * 0.24f;
+            float innerR = side * 0.14f;
+            float legW = outerR - innerR;
+            Vector2 archCenter = new Vector2(c.x + side * 0.06f, body.yMax + side * 0.10f);
+            const int segs = 16;
+            int start = vh.currentVertCount;
+            for (int i = 0; i <= segs; i++)
+            {
+                float a = Mathf.PI * i / segs;
+                Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                vh.AddVert(archCenter + dir * outerR, color, Vector2.zero);
+                vh.AddVert(archCenter + dir * innerR, color, Vector2.zero);
+                if (i == 0) continue;
+                int idx = start + i * 2;
+                vh.AddTriangle(idx - 2, idx - 1, idx);
+                vh.AddTriangle(idx, idx - 1, idx + 1);
+            }
+            // Only the left leg connects into the lock body; right end stays open and raised.
+            float leftLegH = archCenter.y - body.yMax + side * 0.04f;
+            AddQuadRect(vh, new Rect(archCenter.x - outerR, body.yMax - side * 0.02f, legW, leftLegH), color);
         }
 
         void PopulateCheck(VertexHelper vh, Rect box)

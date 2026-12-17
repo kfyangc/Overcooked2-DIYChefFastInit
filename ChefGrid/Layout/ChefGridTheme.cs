@@ -71,6 +71,13 @@ namespace OC2DIYChef
         internal static readonly Color ReadyBottom = Rgb(0x238f5d);
         internal static readonly Color ReadyDepth = Rgb(0x176340);
 
+        // Private / non-shared appearance accent (violet-indigo + lock icon)
+        internal static readonly Color PrivateTop = Rgb(0x7c5fd6);
+        internal static readonly Color PrivateBottom = Rgb(0x5b40b5);
+        internal static readonly Color PrivateDepth = Rgb(0x3e2882);
+
+        internal static readonly Color TagCustomDepth = Rgb(0xd9a157);
+
         internal static readonly Color MutedTop = Rgb(0xc7dce6);
         internal static readonly Color MutedBottom = Rgb(0xb2cdd9);
         internal static readonly Color MutedDepth = Rgb(0x8aa8b8);

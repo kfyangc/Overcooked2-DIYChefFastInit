@@ -150,6 +150,10 @@ static class AppearanceRegression
         string links = PackageReference.Encode(snapshot, hash => hash == first ? third : second);
         Check(links.Length <= 700 && PackageReference.Decode(12, snapshot, links)[first].Hash == third,
             "package hash bound to original member snapshot");
+        string filtered = PackageReference.Encode(snapshot, (source, isHat) => isHat ? second : null);
+        var decodedFiltered = PackageReference.Decode(12, snapshot, filtered);
+        Check(!decodedFiltered.ContainsKey(first) && decodedFiltered.ContainsKey(second) && decodedFiltered[second].Hash == second,
+            "private chef omitted as zero digest while public hat remains shareable");
         snapshot.Revision++;
         Check(PackageReference.Decode(12, snapshot, links).Count == 0, "reject stale supplemental metadata");
         Console.WriteLine("PASS online cache restart, quota, pins and package declarations");

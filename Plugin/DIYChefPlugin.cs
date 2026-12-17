@@ -18,6 +18,18 @@ namespace OC2DIYChef
         {
             pluginInstance = this;
             configSettings = new ConfigSettings(Warn);
+            SteamAppearance.ShareAppearancesEntry = configSettings.Bind(
+                Config,
+                "Network",
+                "ShareAppearances",
+                true,
+                null,
+                TextKey.ConfigGroupNetwork,
+                TextKey.ConfigShareAppearancesName,
+                TextKey.ConfigShareAppearancesDesc,
+                20);
+            SteamAppearance.ShareAppearancesEntry.SettingChanged += (sender, args) => SteamAppearance.RequestUpdate();
+            DIYChefCustomisation.OnPrivacyChanged = SteamAppearance.RequestUpdate;
             SteamAppearance.UploadKiBpsEntry = configSettings.Bind(
                 Config,
                 "Network",

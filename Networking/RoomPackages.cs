@@ -10,6 +10,7 @@ namespace OC2DIYChef
     {
         const string Key = "oc2.diychef.packages";
         readonly SteamChannel channel;
+        readonly Func<string, bool, bool> canShare;
         readonly OnlineCache cache = new OnlineCache(PackageStore.Root);
         readonly Dictionary<string, Job> jobs = new Dictionary<string, Job>();
         readonly Dictionary<ulong, Dictionary<string, PackageReference>> declarations =
@@ -31,14 +32,20 @@ namespace OC2DIYChef
             internal volatile bool Done, Cancelled;
         }
 
-        internal RoomPackages(ulong session, int kib)
+        internal RoomPackages(ulong session, int kib, Func<string, bool, bool> canShare = null)
         {
+            this.canShare = canShare;
             channel = new SteamChannel(session, kib);
             channel.Transfer.Completed = (hash, bytes) =>
             {
                 Job job;
                 if (jobs.TryGetValue(hash, out job) && job.Ready == null) job.Download = bytes;
             };
+        }
+
+        bool Shareable(string source, bool hat)
+        {
+            return canShare == null || canShare(source, hat);
         }
 
         static AppearanceSource Installed(string hash)
@@ -68,6 +75,8 @@ namespace OC2DIYChef
                     return;
                 }
                 var item = job.Reference;
+                if (job.Download == null && !Shareable(item.Source, item.Hat) && Installed(item.Source) != null)
+                    return;
                 var bytes = job.Download ?? PackageStore.Read(PackageStore.PathFor(item.Hash, false), item.Hash)
                     ?? cache.Read(item.Hash);
                 if (bytes == null) return;
@@ -103,7 +112,8 @@ namespace OC2DIYChef
                 DIYChefPlugin.Warn("Room package: " + job.Error);
                 return;
             }
-            if (job.Ready != null) channel.Transfer.Provide(job.Reference.Hash, job.Ready);
+            if (job.Ready != null && Shareable(job.Reference.Source, job.Reference.Hat))
+                channel.Transfer.Provide(job.Reference.Hash, job.Ready);
         }
 
         void Include(Dictionary<string, PackageReference> required, Dictionary<string, PackageReference> refs)
@@ -120,7 +130,7 @@ namespace OC2DIYChef
             AppearanceSource prepare = null;
             if (local != null)
             {
-                string value = PackageReference.Encode(local, LocalHash);
+                string value = PackageReference.Encode(local, (source, hat) => Shareable(source, hat) ? LocalHash(source) : null);
                 if (last != value)
                 {
                     SteamMatchmaking.SetLobbyMemberData(lobby, Key, value);
@@ -129,6 +139,7 @@ namespace OC2DIYChef
                 Include(required, PackageReference.Decode(0, local, value));
                 foreach (var slot in PackageReference.Sources(local))
                 {
+                    if (!Shareable(slot.Source, slot.Hat)) continue;
                     var found = Installed(slot.Source);
                     if (found != null && found.PackageHash == null && !failedSources.Contains(slot.Source))
                     { prepare = found; break; }
@@ -149,7 +160,10 @@ namespace OC2DIYChef
                 if (resource.PackageHash != null && (resource.References > 0 || ChefLoading.Wants(resource)))
                     pins.Add(resource.PackageHash);
             cache.Pin(pins);
-            channel.Transfer.Room(members, required.Keys);
+            var shareable = new List<string>();
+            foreach (var pair in required)
+                if (Shareable(pair.Value.Source, pair.Value.Hat)) shareable.Add(pair.Key);
+            channel.Transfer.Room(members, required.Keys, shareable);
             foreach (string hash in new List<string>(jobs.Keys))
                 if (!required.ContainsKey(hash))
                 {
@@ -179,6 +193,7 @@ namespace OC2DIYChef
                 var installed = Installed(job.Reference.Source);
                 if (installed != null)
                 {
+                    if (!Shareable(job.Reference.Source, job.Reference.Hat)) continue;
                     if (worker == null && installed.PackageHash == null && !failedSources.Contains(installed.Hash))
                         Start(new Job { Local = installed });
                     if (installed.PackageHash == pair.Key) job.Checked = false;

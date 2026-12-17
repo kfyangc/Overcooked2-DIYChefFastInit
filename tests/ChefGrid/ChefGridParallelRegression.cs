@@ -150,7 +150,23 @@ static class ChefGridParallelRegression
                 back.Contains(back.X + back.Width * 0.5f, back.Y + back.Height * 0.5f) &&
                 !back.Contains(confirmX, confirmY),
                 "Back sits cleanly in the top-left header above the cards without overlapping P1 confirmation");
+
+            var share = ChefGridPanelLayout.ShareToggle(panel.SinglePlayer ? 1 : 2);
+            Check(share.X > back.X + back.Width + 680f &&
+                share.X + share.Width <= ChefGridPanelLayout.ContentRight &&
+                share.Y + share.Height < panel.Top &&
+                share.Contains(share.X + share.Width * 0.5f, share.Y + share.Height * 0.5f),
+                "Global share toggle sits in the top header clear of banner, readiness pill, and cards");
         }
+
+        var chefPriv = panel.ChefPrivacy;
+        Check(chefPriv.X >= panel.DetailTextLeft &&
+            chefPriv.X + chefPriv.Width < panel.PositionLeft &&
+            panel.PositionWidth >= 55f &&
+            chefPriv.Y >= panel.MetaTop &&
+            chefPriv.Y + chefPriv.Height < panel.HatTop &&
+            chefPriv.Contains(chefPriv.X + chefPriv.Width * 0.5f, chefPriv.Y + chefPriv.Height * 0.5f),
+            "Chef privacy toggle fits inside the metadata row beside the position counter without overlapping hat controls");
 
         if (previous != null)
         {
@@ -222,6 +238,21 @@ static class ChefGridParallelRegression
             panel.HatAction(panel.HatLeft + panel.HatWidth - panel.HatArrowWidth - panel.HatGap * 0.5f, panel.HatTop + 2f) == -1 &&
             panel.HatAction(panel.HatLeft + panel.HatWidth - 2f, panel.HatTop + 2f) == 2,
             "Hat controls retain independent previous, default and next pills separated by non-interactive gaps");
+        ChefGridActionRect pPrev, pMid, pNext, pLock;
+        panel.ComputeHatRects(true, out pPrev, out pMid, out pNext, out pLock);
+        Check(pMid.Width >= 85f &&
+            pPrev.X + pPrev.Width < pMid.X &&
+            pMid.X + pMid.Width < pNext.X &&
+            pNext.X + pNext.Width < pLock.X &&
+            pLock.X + pLock.Width <= panel.HatLeft + panel.HatWidth + 0.001f &&
+            panel.HatAction(pPrev.X + 2f, pPrev.Y + 2f, true) == 0 &&
+            panel.HatAction(pPrev.X + pPrev.Width + panel.HatGap * 0.5f, pPrev.Y + 2f, true) == -1 &&
+            panel.HatAction(pMid.X + pMid.Width * 0.5f, pMid.Y + 2f, true) == 1 &&
+            panel.HatAction(pMid.X + pMid.Width + panel.HatGap * 0.5f, pMid.Y + 2f, true) == -1 &&
+            panel.HatAction(pNext.X + 2f, pNext.Y + 2f, true) == 2 &&
+            panel.HatAction(pNext.X + pNext.Width + panel.HatGap * 0.5f, pNext.Y + 2f, true) == -1 &&
+            panel.HatAction(pLock.X + pLock.Width * 0.5f, pLock.Y + 2f, true) == 3,
+            "DIY hat privacy mode adds a fourth non-overlapping lock pill with clean dead-zone gaps");
         Check(panel.HatAction(panel.HatLeft + 2f, panel.HatTop + panel.HatHeight + 2f) == -1 &&
             panel.HatAction(panel.PreviewLeft + 2f, panel.PreviewTop + 2f) == -1 &&
             panel.HatAction(panel.Left, panel.GridTop) == -1,

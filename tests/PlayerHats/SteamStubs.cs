@@ -57,7 +57,8 @@ namespace OC2DIYChef
     static class PackageStore { internal static bool Enabled = false; }
     sealed class RoomPackages
     {
-        internal RoomPackages(ulong session, int kib) { }
+        internal static Func<string, bool, bool> LastCanShare;
+        internal RoomPackages(ulong session, int kib, Func<string, bool, bool> canShare = null) { LastCanShare = canShare; }
         internal void Poll(Steamworks.CSteamID lobby, AppearanceSnapshot local, Dictionary<ulong, PeerAppearance> peers, double now) { }
         internal void Pump(double now) { }
         internal static int Ready = ChefIdentity.Missing;
