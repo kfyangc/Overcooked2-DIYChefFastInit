@@ -542,6 +542,7 @@ namespace OC2DIYChef
                 hoverShare = true;
                 if (click)
                 {
+                    SteamAppearance.ShareConsentConfirmed = true;
                     SteamAppearance.ShareAppearances = !SteamAppearance.ShareAppearances;
                     GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
                 }

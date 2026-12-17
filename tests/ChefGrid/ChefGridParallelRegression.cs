@@ -78,6 +78,33 @@ static class ChefGridParallelRegression
                 previous = panel;
             }
         }
+
+        // Verify first-run share consent dialog layout bounds and hit-testing.
+        var cb = ShareConsentLayout.Board;
+        var ct = ShareConsentLayout.TermsCard;
+        var cg = ShareConsentLayout.GuideCard;
+        var cr = ShareConsentLayout.ToggleRow;
+        var cs = ShareConsentLayout.SwitchTrack;
+        var cc = ShareConsentLayout.Confirm;
+        Check(cb.X > 0f && cb.Y > 0f &&
+            cb.X + cb.Width < ShareConsentLayout.CanvasWidth &&
+            cb.Y + cb.Height < ShareConsentLayout.CanvasHeight,
+            "Consent dialog board fits inside 1920x1080 canvas");
+        Check(ct.X > cb.X && ct.X + ct.Width < cb.X + cb.Width &&
+            cg.Y > ct.Y + ct.Height &&
+            cr.Y > cg.Y + cg.Height &&
+            cc.Y > cr.Y + cr.Height &&
+            cc.Y + cc.Height < cb.Y + cb.Height,
+            "Consent dialog cards, toggle row, and confirm button stack cleanly without overlap");
+        Check(cs.X > cr.X && cs.X + cs.Width < cr.X + cr.Width &&
+            cs.Y > cr.Y && cs.Y + cs.Height < cr.Y + cr.Height,
+            "Consent switch track sits cleanly inside the toggle row");
+        Check(ShareConsentLayout.HitTest(cr.X + 20f, cr.Y + cr.Height * 0.5f) == 0 &&
+            ShareConsentLayout.HitTest(cs.X + cs.Width * 0.5f, cs.Y + cs.Height * 0.5f) == 0 &&
+            ShareConsentLayout.HitTest(cc.X + cc.Width * 0.5f, cc.Y + cc.Height * 0.5f) == 1 &&
+            ShareConsentLayout.HitTest(ct.X + 20f, ct.Y + 20f) == -1 &&
+            ShareConsentLayout.HitTest(10f, 10f) == -1,
+            "Consent dialog hit-test accurately separates toggle row, confirm button, and non-interactive areas");
     }
 
     static void VerifySinglePlayer(ChefGridDensity density, int expectedCols, int expectedRows)

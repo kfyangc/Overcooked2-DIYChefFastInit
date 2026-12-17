@@ -17,9 +17,11 @@ namespace OC2DIYChef
         static AppearancePublisher publisher;
         static RoomPackages packages;
         static int uploadKiBpsFallback = 1024;
-        static bool shareAppearancesFallback = true;
+        static bool shareAppearancesFallback = false;
+        static bool shareConsentFallback = true;
         internal static ConfigEntry<int> UploadKiBpsEntry { get; set; }
         internal static ConfigEntry<bool> ShareAppearancesEntry { get; set; }
+        internal static ConfigEntry<bool> ShareConsentConfirmedEntry { get; set; }
         internal static int UploadKiBps
         {
             get { return UploadKiBpsEntry != null ? UploadKiBpsEntry.Value : uploadKiBpsFallback; }
@@ -35,10 +37,20 @@ namespace OC2DIYChef
                 RequestUpdate();
             }
         }
+        internal static bool ShareConsentConfirmed
+        {
+            get { return ShareConsentConfirmedEntry != null ? ShareConsentConfirmedEntry.Value : shareConsentFallback; }
+            set
+            {
+                if (ShareConsentConfirmedEntry != null) ShareConsentConfirmedEntry.Value = value;
+                else shareConsentFallback = value;
+                RequestUpdate();
+            }
+        }
 
         internal static bool CanShareSource(string sourceHash, bool isHat)
         {
-            if (!ShareAppearances) return false;
+            if (!ShareConsentConfirmed || !ShareAppearances) return false;
             if (string.IsNullOrEmpty(sourceHash)) return true;
             if (isHat)
             {

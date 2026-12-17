@@ -22,13 +22,22 @@ namespace OC2DIYChef
                 Config,
                 "Network",
                 "ShareAppearances",
-                true,
+                false,
                 null,
                 TextKey.ConfigGroupNetwork,
                 TextKey.ConfigShareAppearancesName,
                 TextKey.ConfigShareAppearancesDesc,
                 20);
+            SteamAppearance.ShareConsentConfirmedEntry = Config.Bind(
+                "Network",
+                "ShareConsentConfirmed",
+                false,
+                new ConfigDescription(
+                    "Internal flag recording whether the first-run appearance sharing agreement has been acknowledged.",
+                    null,
+                    ConfigSettings.HiddenTag));
             SteamAppearance.ShareAppearancesEntry.SettingChanged += (sender, args) => SteamAppearance.RequestUpdate();
+            SteamAppearance.ShareConsentConfirmedEntry.SettingChanged += (sender, args) => SteamAppearance.RequestUpdate();
             DIYChefCustomisation.OnPrivacyChanged = SteamAppearance.RequestUpdate;
             SteamAppearance.UploadKiBpsEntry = configSettings.Bind(
                 Config,
@@ -75,6 +84,7 @@ namespace OC2DIYChef
         {
             if (configSettings != null) configSettings.SyncIfLanguageChanged();
             DIYChefCustomisation.UpdatePreferences();
+            ShareConsentDialog.Tick();
             SteamAppearance.Tick();
             ChefLoading.Update();
             PlayerHats.Update();
@@ -93,6 +103,7 @@ namespace OC2DIYChef
 
         void OnDestroy()
         {
+            ShareConsentDialog.Shutdown();
             ChefGridLobby.ShutdownActive();
             if (ChefGridMenu.Active != null) ChefGridMenu.Active.CloseGrid();
             ChefGridFrontendGuard.Shutdown();

@@ -9,7 +9,7 @@
 ### 启动与补丁注册顺序（`DIYChefPlugin`）
 
 - 插件 GUID 为 `dev.gua.overcooked.diychef`（与上游 `OC2DIYChef` 及 Harmony ID 保持一致，配置文件沿用 `BepInEx/config/dev.gua.overcooked.diychef.cfg`）。
-- `Awake()` 通过 `ConfigSettings` 绑定公开配置项（`[ChefSelection] GridEnabled`、`[ChefSelection] SinglePlayerDensity`、`[Network] ShareAppearances`、`[Network] MaxUploadKiBps`），并以 `Browsable = false` 隐藏内部/诊断键（`[Loading] Diagnostics`、`[PlayerHats] Player<N>Split<S>`），随后尝试零依赖反射连接 `OC2ModSettings` 并注册全部 Harmony 补丁（`Patch`、`FrontendChefCustomisationPatch`、`ChefGridPatches`、`FrontendCancelTrace`、`ChefGridFrontendUpdate`、`ChefGridLobbyPatches`、`ChefGridPlayerMenu`、`ChefGridWorldMap`、`OnlinePatch`、`SteamAppearance`、`Patch.PatchInternal`）。
+- `Awake()` 通过 `ConfigSettings` 绑定公开配置项（`[ChefSelection] GridEnabled`、`[ChefSelection] SinglePlayerDensity`、`[Network] ShareAppearances`、`[Network] MaxUploadKiBps`），并以 `Browsable = false` 隐藏内部/诊断键（`[Loading] Diagnostics`、`[Network] ShareConsentConfirmed`、`[PlayerHats] Player<N>Split<S>`），随后尝试零依赖反射连接 `OC2ModSettings` 并注册全部 Harmony 补丁（`Patch`、`FrontendChefCustomisationPatch`、`ChefGridPatches`、`FrontendCancelTrace`、`ChefGridFrontendUpdate`、`ChefGridLobbyPatches`、`ChefGridPlayerMenu`、`ChefGridWorldMap`、`OnlinePatch`、`SteamAppearance`、`Patch.PatchInternal`）。
 - `Start()` 在 BepInEx Chainloader 创建完全部插件后再次尝试连接 `OC2ModSettings`、同步当前语言并初始化 `ModelTestCompatibility`；`Update()` 监测语言切换刷新配置元数据。
 - `OnDestroy()` 逆序安全释放大厅会话、网格菜单、主题贴图、输入屏蔽器、头像缓存、ModelTest 桥接、加载器、帽子事务与 `OC2ModSettings` 租约。
 
@@ -125,7 +125,7 @@
 - 资源格式包含类型、源指纹、解析后的身体模板、按名称排序的部件、材质参数和最长边 2048 的 WebP Q95 数据。每个部件单独压缩，逐面检查量化还原后的退化和朝向。单包上限 8 MiB，几何上限 32 MiB，几何和基础层 RGBA 合计上限 64 MiB。房间校验逐张释放像素。包内名称不能指定缓存路径。
 - `AppearanceTexture` 在工作线程读取或生成 DXT。基础层全不透明用 DXT1，其余用 DXT5。设备不支持对应格式或任一边长无法按 4 对齐时，保留同尺寸 RGBA32。DXT 按 WebP 摘要索引，采用 DHCF Kind 3，校验宽高、块大小、整链长度和摘要。损坏时从 WebP 重建。DXT 直接上传完整链，RGBA32 由 Unity 生成缩小层。热读和原位替换共用上传逻辑。
 - Steam 成员同时声明已确认外观及与会话、修订绑定的包摘要。两者独立到达时先按源指纹匹配本地安装项。收到有效包引用后才查询本地包和 online 缓存。资源校验、解码成功并落盘后才允许转发。
-- **隐私与禁止上传边界（`ShareAppearances` / `PRIVATE` / `PRIVATE_HAT=`）**：当全局 `[Network] ShareAppearances = false` 或某源指纹对应的本地厨师/帽子被标记为私有时，`SteamAppearance.CanShareSource` 返回 `false`；`PackageReference.Encode` 对该源写入 32 字节全 0（不声明包摘要），`RoomPackages` 不为其启动上传预打包、不响应中继转发，且 `RoomTransfer.Room(..., shareableHashes)` 会实时撤回已有缓存并向活跃上传发送 `Cancel`。源指纹仍随 `AppearanceSnapshot` 广播，因此已安装同款本地文件的玩家仍可直接匹配显示，未安装玩家不会收到任何文件包。
+- **隐私、首次许可弹窗与禁止上传边界（`ShareConsentDialog` / `ShareAppearances` / `PRIVATE` / `PRIVATE_HAT=`）**：`[Network] ShareAppearances` 默认 `false`，首次升级后进入主菜单且读档完成、无原版对话遮挡时自动弹出 12 语种原生卡通浮雕弹窗 `ShareConsentDialog`（`sortingOrder = 2100`，复用 `ChefGridFrontendGuard` 隔离主菜单输入），展示共享约定与私有操作指引，并提供默认关闭的滑动开关；确认前（`ShareConsentConfirmed == false`）绝不上传任何外观包。当全局关闭或某源指纹对应的本地厨师/帽子被标记为私有时，`SteamAppearance.CanShareSource` 返回 `false`；`PackageReference.Encode` 对该源写入 32 字节全 0（不声明包摘要），`RoomPackages` 不为其启动上传预打包、不响应中继转发，且 `RoomTransfer.Room(..., shareableHashes)` 会实时撤回已有缓存并向活跃上传发送 `Cancel`。源指纹仍随 `AppearanceSnapshot` 广播，因此已安装同款本地文件的玩家仍可直接匹配显示，未安装玩家不会收到任何文件包。
 - 频道 24176 用可靠包发送请求、供给、选定、数据、确认和取消。首选原使用者，等待约两秒后向其余兼容成员询问。每台机器一次接收一个包，最多三个发送对象共享上传预算。发送队列积压或帧间隔超过 80 ms 时暂停数据发送。超时保留官方替代。
 - 厨师和帽子分别按包去重。使用中的房间资源、正在加载和显示的资源包固定。online 限额 2 GiB，优先按最近最少使用顺序清理本机 DXT，其次清理闲置下载包。生成 DXT 不淘汰标准包。本地生成的标准包独立存储。写临时文件后原子替换。
 - 关卡中保留原生实体、骨架、动画器和挂点。LiveChefAppearance 等待空手、无背包且动画稳定，在原骨骼上绑定克隆的外观部件。已换人、离房、骨骼缺失时撤销或跳过挂载。关卡外观一致性仍需实机验证。

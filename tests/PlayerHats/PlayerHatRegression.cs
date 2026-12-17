@@ -206,6 +206,10 @@ static class PlayerHatRegression
         string hatHash = Convert.ToBase64String(new byte[32]);
         custom.Resources.Source = new AppearanceSource { Hash = hatHash };
         SteamAppearance.ShareAppearances = true;
+        SteamAppearance.ShareConsentConfirmed = false;
+        Check(!SteamAppearance.CanShareSource(hash, false) && !SteamAppearance.CanShareSource(hatHash, true),
+            "unconfirmed first-run consent blocks all uploads even when ShareAppearances is true");
+        SteamAppearance.ShareConsentConfirmed = true;
         DIYChefCustomisation.PrivateChefs.Clear();
         DIYChefCustomisation.PrivateHats.Clear();
         Check(SteamAppearance.CanShareSource(hash, false) && SteamAppearance.CanShareSource(hatHash, true),

@@ -187,6 +187,11 @@ namespace OC2DIYChef
             get { return defaultChefID != 127U; }
         }
 
+        internal static bool Registered
+        {
+            get { return registered; }
+        }
+
         public static void SetHideFlagsRecursive(GameObject gameObject, HideFlags hideFlags)
         {
             gameObject.hideFlags = hideFlags;
