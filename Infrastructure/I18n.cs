@@ -44,6 +44,7 @@ namespace OC2DIYChef
         GridHintHatPublic,
         GridHintHatPrivate,
         GridHintShareGlobalOff,
+        GridHintShareInfo,
 
         // Arcade lobby player name menu
         LobbyChangeChef,
@@ -230,6 +231,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "Hat public: uploads to lobby (click to make private)";
             t[(int)TextKey.GridHintHatPrivate] = "Hat private: never uploaded (click to share)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Global sharing is off: no packages will be uploaded";
+            t[(int)TextKey.GridHintShareInfo] = "View appearance sharing agreement & privacy guide";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGE CHEF";
 
@@ -248,12 +250,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Shared appearance upload limit in KiB/s (32-8192). Takes effect on the next room session.";
             t[(int)TextKey.ConsentTitle] = "Appearance Sharing Guide";
             t[(int)TextKey.ConsentTermsHeading] = "Sharing Agreement & Privacy";
-            t[(int)TextKey.ConsentTermsBody] = "When enabled, public DIY chefs and hats (not marked PRIVATE) are automatically packaged and sent to lobby members for display.\nDo not carry private or unauthorized creations while sharing is on. Peers who already have the exact same local files can still see them even with sharing off.";
-            t[(int)TextKey.ConsentGuideHeading] = "How to Control Privacy Anytime";
-            t[(int)TextKey.ConsentGuideBody] = "1. Global toggle: Use the top-right Share button in the chef grid or [Network] ShareAppearances in settings.\n2. Per-item privacy: Click the Custom badge on any DIY chef or the lock button beside a DIY hat in the chef grid.\n3. prefer.txt sync: Toggles write trailing PRIVATE on chef lines and PRIVATE_HAT=<hat> directives (also editable by hand).";
+            t[(int)TextKey.ConsentTermsBody] = "When sharing is on, your DIY chefs and hats not marked private are automatically packaged and sent to lobby members for display.\nPeers who already have the same local files will still see them even when sharing is off.";
+            t[(int)TextKey.ConsentGuideHeading] = "How to Toggle or Set Private Anytime";
+            t[(int)TextKey.ConsentGuideBody] = "1. Global toggle: Click Share at the top of the Chef Selection screen.\n2. Private chef: Select any DIY chef and click Custom · Public/Private.\n3. Private hat: Switch to a DIY hat and click the lock icon on the right.";
             t[(int)TextKey.ConsentToggleTitle] = "Share public DIY appearances in lobbies by default";
-            t[(int)TextKey.ConsentToggleDescOff] = "Currently OFF: never upload packages (local matches still display)";
-            t[(int)TextKey.ConsentToggleDescOn] = "Currently ON: share public DIY chefs & hats not marked PRIVATE";
+            t[(int)TextKey.ConsentToggleDescOff] = "Currently OFF: never upload packages (can be toggled anytime at the top of Chef Selection)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Currently ON: share public chefs & hats (can be toggled anytime at the top of Chef Selection)";
             t[(int)TextKey.ConsentConfirmOff] = "Confirm (Do Not Upload)";
             t[(int)TextKey.ConsentConfirmOn] = "Agree & Enable Sharing";
             return t;
@@ -297,6 +299,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "帽子公开：自动分享文件包（点击设为私有）";
             t[(int)TextKey.GridHintHatPrivate] = "帽子私有：不向他人上传文件包（点击恢复公开）";
             t[(int)TextKey.GridHintShareGlobalOff] = "全局分享已关闭：所有外观均不向他人上传";
+            t[(int)TextKey.GridHintShareInfo] = "查看联机外观共享协议与隐私指引";
 
             t[(int)TextKey.LobbyChangeChef] = "切换厨师";
 
@@ -315,12 +318,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "联机共享自定义外观时的总上传限速（32–8192 KiB/s），所有上传共用此上限。下次进入房间时生效。";
             t[(int)TextKey.ConsentTitle] = "联机外观共享协议与指引";
             t[(int)TextKey.ConsentTermsHeading] = "共享说明与隐私约定";
-            t[(int)TextKey.ConsentTermsBody] = "开启共享后，联机时会自动将你未标记为私有的 DIY 厨师与帽子打包发送给同房间玩家显示。\n请勿在开启共享时携带未获授权或需保密的私人作品联机；若对方本地原本就安装了同款文件，即使关闭共享也仍可匹配显示。";
+            t[(int)TextKey.ConsentTermsBody] = "开启共享后，联机时会自动将你未标记为私有的 DIY 厨师与帽子打包发送给同房间玩家显示。\n若对方本地原本就安装了同款文件，即使关闭共享也仍可匹配显示。";
             t[(int)TextKey.ConsentGuideHeading] = "如何随时开关或设为私有";
-            t[(int)TextKey.ConsentGuideBody] = "1. 全局开关：在「选择厨师」界面顶部点击「联机分享」，或在设置面板修改 [Network] ShareAppearances。\n2. 单项私有：选中任意 DIY 厨师点击「额外厨师 · 公开/私有」，或点击 DIY 帽子栏右侧的锁图标一键切换。\n3. 文件标记：切换会自动写入 prefer.txt（厨师行尾加 PRIVATE，帽子写 PRIVATE_HAT=<帽子名>），也支持手改热刷新。";
+            t[(int)TextKey.ConsentGuideBody] = "1. 全局开关：在「选择厨师」界面顶部点击「联机分享」。\n2. 厨师私有：选中任意 DIY 厨师点击「额外厨师 · 公开/私有」。\n3. 帽子私有：切换到 DIY 帽子，点击右侧的锁图标一键切换。";
             t[(int)TextKey.ConsentToggleTitle] = "我已知晓以上说明，默认向同房间玩家共享公开的 DIY 外观";
-            t[(int)TextKey.ConsentToggleDescOff] = "当前关闭：默认不向他人上传任何外观包（仅对方本地有同款时匹配显示）";
-            t[(int)TextKey.ConsentToggleDescOn] = "当前开启：自动共享未标记 PRIVATE 的公开 DIY 厨师与帽子";
+            t[(int)TextKey.ConsentToggleDescOff] = "当前关闭：默认不上传外观包（此开关后续可随时在「选择厨师」界面顶部切换）";
+            t[(int)TextKey.ConsentToggleDescOn] = "当前开启：自动共享公开厨师与帽子（此开关后续可随时在「选择厨师」界面顶部切换）";
             t[(int)TextKey.ConsentConfirmOff] = "确认（暂不默认上传）";
             t[(int)TextKey.ConsentConfirmOn] = "同意并开启默认共享";
             return t;
@@ -364,6 +367,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "帽子公開：自動分享檔案包（點擊設為私有）";
             t[(int)TextKey.GridHintHatPrivate] = "帽子私有：不向他人上傳檔案包（點擊恢復公開）";
             t[(int)TextKey.GridHintShareGlobalOff] = "全域分享已關閉：所有外觀皆不向他人上傳";
+            t[(int)TextKey.GridHintShareInfo] = "檢視連線外觀分享協議與隱私指引";
 
             t[(int)TextKey.LobbyChangeChef] = "切換廚師";
 
@@ -382,12 +386,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "連線分享自訂外觀時的總上傳限速（32–8192 KiB/s），所有上傳共用此上限。下次進入房間時生效。";
             t[(int)TextKey.ConsentTitle] = "連線外觀分享協議與指引";
             t[(int)TextKey.ConsentTermsHeading] = "分享說明與隱私約定";
-            t[(int)TextKey.ConsentTermsBody] = "開啟分享後，連線時會自動將你未標記為私有的自訂廚師與帽子打包傳送給同房間玩家顯示。\n請勿在開啟分享時攜帶未獲授權或需保密的私人作品連線；若對方本機原本就安裝了同款檔案，即使關閉分享也仍可配對顯示。";
+            t[(int)TextKey.ConsentTermsBody] = "開啟分享後，連線時會自動將你未標記為私有的自訂廚師與帽子打包傳送給同房間玩家顯示。\n若對方本機原本就安裝了同款檔案，即使關閉分享也仍可配對顯示。";
             t[(int)TextKey.ConsentGuideHeading] = "如何隨時開關或設為私有";
-            t[(int)TextKey.ConsentGuideBody] = "1. 全域開關：在「選擇廚師」介面頂部點擊「連線分享」，或在設定面板修改 [Network] ShareAppearances。\n2. 單項私有：選中任意自訂廚師點擊「自訂廚師 · 公開/私有」，或點擊自訂帽子欄右側鎖圖示一鍵切換。\n3. 檔案標記：切換會自動寫入 prefer.txt（廚師行尾加 PRIVATE，帽子寫 PRIVATE_HAT=<帽子名>），亦支援手改熱刷新。";
+            t[(int)TextKey.ConsentGuideBody] = "1. 全域開關：在「選擇廚師」介面頂部點擊「連線分享」。\n2. 廚師私有：選中任意自訂廚師點擊「自訂廚師 · 公開/私有」。\n3. 帽子私有：切換到自訂帽子，點擊右側的鎖圖示一鍵切換。";
             t[(int)TextKey.ConsentToggleTitle] = "我已知悉以上說明，預設向同房間玩家分享公開的自訂外觀";
-            t[(int)TextKey.ConsentToggleDescOff] = "目前關閉：預設不向他人上傳任何外觀包（僅對方本機有同款時配對顯示）";
-            t[(int)TextKey.ConsentToggleDescOn] = "目前開啟：自動分享未標記 PRIVATE 的公開自訂廚師與帽子";
+            t[(int)TextKey.ConsentToggleDescOff] = "目前關閉：預設不上傳外觀包（此開關後續可隨時在「選擇廚師」介面頂部切換）";
+            t[(int)TextKey.ConsentToggleDescOn] = "目前開啟：自動分享公開廚師與帽子（此開關後續可隨時在「選擇廚師」介面頂部切換）";
             t[(int)TextKey.ConsentConfirmOff] = "確認（暫不預設上傳）";
             t[(int)TextKey.ConsentConfirmOn] = "同意並開啟預設分享";
             return t;
@@ -431,6 +435,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "帽子公開：部屋へ共有（クリックで非公開）";
             t[(int)TextKey.GridHintHatPrivate] = "帽子非公開：他人へ送信しません（クリックで公開）";
             t[(int)TextKey.GridHintShareGlobalOff] = "全体共有がオフ：外見パックは送信されません";
+            t[(int)TextKey.GridHintShareInfo] = "外見共有の規約とガイドを表示";
 
             t[(int)TextKey.LobbyChangeChef] = "シェフ変更";
 
@@ -449,12 +454,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "マルチプレイで外見を共有する際の合計アップロード上限（32～8192 KiB/s）。次回の部屋参加時から反映されます。";
             t[(int)TextKey.ConsentTitle] = "外見共有の規約とガイド";
             t[(int)TextKey.ConsentTermsHeading] = "共有の仕組みとプライバシー";
-            t[(int)TextKey.ConsentTermsBody] = "共有をオンにすると、PRIVATE 指定のないカスタムシェフ・帽子パックが同室プレイヤーへ自動送信されます。\n未許可または非公開にしたい作品は共有オンのまま持ち込まないでください。相手が同じローカルファイルを所持している場合はオフでも表示されます。";
-            t[(int)TextKey.ConsentGuideHeading] = "いつでも設定・非公開化する方法";
-            t[(int)TextKey.ConsentGuideBody] = "1. 全体切替：シェフ選択画面の上部「共有」ボタン、または設定の [Network] ShareAppearances で切替できます。\n2. 個別非公開：カスタムシェフの「カスタム · 公開/非公開」や、カスタム帽子欄右端の鍵アイコンをクリック。\n3. prefer.txt 連携：行末の PRIVATE や PRIVATE_HAT=<帽子名> として自動保存され、手動編集にも対応します。";
+            t[(int)TextKey.ConsentTermsBody] = "共有をオンにすると、非公開にしていないカスタムシェフと帽子が同室プレイヤーへ自動送信されます。\n相手が同じローカルファイルを所持している場合は、共有オフでも表示されます。";
+            t[(int)TextKey.ConsentGuideHeading] = "いつでも切替・非公開にする方法";
+            t[(int)TextKey.ConsentGuideBody] = "1. 全体切替：「シェフ選択」画面の上部で「共有」をクリック。\n2. シェフ非公開：任意のカスタムシェフを選び「カスタム · 公開/非公開」をクリック。\n3. 帽子非公開：カスタム帽子に切り替え、右側の鍵アイコンをクリック。";
             t[(int)TextKey.ConsentToggleTitle] = "上記を理解し、公開カスタム外見の既定共有を有効にする";
-            t[(int)TextKey.ConsentToggleDescOff] = "現在オフ：外見パックは送信されません（相手が同一ファイル所持時は表示）";
-            t[(int)TextKey.ConsentToggleDescOn] = "現在オン：PRIVATE 指定のないカスタムシェフ・帽子を自動共有します";
+            t[(int)TextKey.ConsentToggleDescOff] = "現在オフ：外見パックは送信されません（「シェフ選択」画面上部でいつでも切替可能）";
+            t[(int)TextKey.ConsentToggleDescOn] = "現在オン：公開シェフと帽子を自動共有（「シェフ選択」画面上部でいつでも切替可能）";
             t[(int)TextKey.ConsentConfirmOff] = "確認（共有オフで続ける）";
             t[(int)TextKey.ConsentConfirmOn] = "同意して共有をオンにする";
             return t;
@@ -498,6 +503,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "모자 공개: 방에 공유됨 (클릭하여 비공개)";
             t[(int)TextKey.GridHintHatPrivate] = "모자 비공개: 업로드 안 함 (클릭하여 공개)";
             t[(int)TextKey.GridHintShareGlobalOff] = "전체 공유 꺼짐: 외모 팩을 업로드하지 않습니다";
+            t[(int)TextKey.GridHintShareInfo] = "외모 공유 약관 및 안내 보기";
 
             t[(int)TextKey.LobbyChangeChef] = "셰프 변경";
 
@@ -516,12 +522,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "멀티플레이 외모 공유 시 전체 업로드 속도 제한(32~8192 KiB/s)입니다. 다음 방 세션부터 적용됩니다.";
             t[(int)TextKey.ConsentTitle] = "외모 공유 약관 및 안내";
             t[(int)TextKey.ConsentTermsHeading] = "공유 방식 및 개인정보 보호";
-            t[(int)TextKey.ConsentTermsBody] = "공유를 켜면 PRIVATE로 지정되지 않은 커스텀 셰프와 모자 패키지가 같은 방 플레이어에게 자동 전송됩니다.\n비공개 또는 미허가 작품은 공유를 켠 상태로 사용하지 마세요. 상대방 로컬에 동일한 파일이 있으면 공유를 꺼도 표시됩니다.";
-            t[(int)TextKey.ConsentGuideHeading] = "언제든지 비공개 설정하는 방법";
-            t[(int)TextKey.ConsentGuideBody] = "1. 전체 토글: 셰프 선택 화면 상단의 「공유」 버튼 또는 설정의 [Network] ShareAppearances에서 변경할 수 있습니다.\n2. 개별 비공개: 커스텀 셰프의 「커스텀 · 공개/비공개」 버튼이나 커스텀 모자 오른쪽 자물쇠 아이콘을 클릭하세요.\n3. prefer.txt 연동: 셰프 줄 끝의 PRIVATE 및 PRIVATE_HAT=<모자명>으로 자동 저장되며 수동 편집도 지원합니다.";
+            t[(int)TextKey.ConsentTermsBody] = "공유를 켜면 비공개로 지정하지 않은 커스텀 셰프와 모자가 같은 방 플레이어에게 자동 전송됩니다.\n상대방 로컬에 동일한 파일이 이미 있으면 공유를 꺼도 그대로 표시됩니다.";
+            t[(int)TextKey.ConsentGuideHeading] = "언제든지 전환하거나 비공개로 설정하는 방법";
+            t[(int)TextKey.ConsentGuideBody] = "1. 전체 스위치: 「셰프 선택」 화면 상단에서 「공유」를 클릭합니다.\n2. 셰프 비공개: 커스텀 셰프를 선택하고 「커스텀 · 공개/비공개」를 클릭합니다.\n3. 모자 비공개: 커스텀 모자로 전환한 뒤 오른쪽 자물쇠 아이콘을 클릭합니다.";
             t[(int)TextKey.ConsentToggleTitle] = "위 안내를 확인했으며 공개 커스텀 외모를 기본 공유합니다";
-            t[(int)TextKey.ConsentToggleDescOff] = "현재 꺼짐: 패키지를 업로드하지 않음 (동일 로컬 파일만 일치 표시)";
-            t[(int)TextKey.ConsentToggleDescOn] = "현재 켜짐: PRIVATE가 아닌 커스텀 셰프와 모자를 자동 공유";
+            t[(int)TextKey.ConsentToggleDescOff] = "현재 꺼짐: 업로드 안 함 (「셰프 선택」 화면 상단에서 언제든 전환 가능)";
+            t[(int)TextKey.ConsentToggleDescOn] = "현재 켜짐: 공개 셰프·모자 자동 공유 (「셰프 선택」 화면 상단에서 언제든 전환 가능)";
             t[(int)TextKey.ConsentConfirmOff] = "확인 (업로드 안 함)";
             t[(int)TextKey.ConsentConfirmOn] = "동의 및 기본 공유 켜기";
             return t;
@@ -565,6 +571,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "Chapeau public : partagé en salon (cliquer pour privé)";
             t[(int)TextKey.GridHintHatPrivate] = "Chapeau privé : jamais envoyé (cliquer pour partager)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Partage global désactivé : aucun paquet envoyé";
+            t[(int)TextKey.GridHintShareInfo] = "Voir l'accord de partage et le guide de confidentialité";
 
             t[(int)TextKey.LobbyChangeChef] = "CHANGER CHEF";
 
@@ -583,12 +590,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite globale d'envoi pour le partage d'apparences en Kio/s (32–8192). Prend effet à la prochaine session de salon.";
             t[(int)TextKey.ConsentTitle] = "Accord de partage d'apparences";
             t[(int)TextKey.ConsentTermsHeading] = "Conditions de partage et confidentialité";
-            t[(int)TextKey.ConsentTermsBody] = "Lorsque le partage est activé, vos chefs et chapeaux personnalisés publics (sans PRIVATE) sont envoyés automatiquement aux joueurs du salon.\nN'utilisez pas de créations privées ou non autorisées avec le partage actif. Les joueurs possédant déjà les mêmes fichiers locaux continueront de les voir même si le partage est désactivé.";
+            t[(int)TextKey.ConsentTermsBody] = "Lorsque le partage est activé, vos chefs et chapeaux personnalisés non privés sont envoyés automatiquement aux joueurs du salon.\nLes joueurs possédant déjà les mêmes fichiers locaux continueront de les voir même si le partage est désactivé.";
             t[(int)TextKey.ConsentGuideHeading] = "Gérer la confidentialité à tout moment";
-            t[(int)TextKey.ConsentGuideBody] = "1. Bouton global : cliquez sur Partage en haut de la grille des chefs ou modifiez [Network] ShareAppearances.\n2. Par élément : cliquez sur le badge Perso d'un chef ou le cadenas à droite d'un chapeau personnalisé.\n3. Synchronisation prefer.txt : ajoute PRIVATE en fin de ligne de chef ou PRIVATE_HAT=<nom> (modifiable à la main).";
+            t[(int)TextKey.ConsentGuideBody] = "1. Bouton global : cliquez sur Partage en haut de l'écran Sélection du chef.\n2. Chef privé : sélectionnez un chef perso et cliquez sur Perso · Public/Privé.\n3. Chapeau privé : choisissez un chapeau perso puis cliquez sur le cadenas à droite.";
             t[(int)TextKey.ConsentToggleTitle] = "Partager mes apparences publiques par défaut en salon";
-            t[(int)TextKey.ConsentToggleDescOff] = "Désactivé : aucun paquet envoyé (correspondance locale uniquement)";
-            t[(int)TextKey.ConsentToggleDescOn] = "Activé : partage les chefs et chapeaux personnalisés sans PRIVATE";
+            t[(int)TextKey.ConsentToggleDescOff] = "Désactivé : aucun envoi (modifiable à tout moment en haut de la sélection des chefs)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Activé : partage les apparences publiques (modifiable à tout moment en haut de la sélection des chefs)";
             t[(int)TextKey.ConsentConfirmOff] = "Confirmer (ne pas envoyer)";
             t[(int)TextKey.ConsentConfirmOn] = "Accepter et activer le partage";
             return t;
@@ -632,6 +639,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "Cappello pubblico: condiviso (clicca per privato)";
             t[(int)TextKey.GridHintHatPrivate] = "Cappello privato: mai inviato (clicca per condividere)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Condivisione globale disattivata: nessun invio";
+            t[(int)TextKey.GridHintShareInfo] = "Visualizza l'accordo di condivisione e la guida privacy";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIA CHEF";
 
@@ -650,12 +658,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite complessivo di invio per la condivisione degli aspetti in KiB/s (32–8192). Ha effetto dalla prossima stanza.";
             t[(int)TextKey.ConsentTitle] = "Guida condivisione aspetti";
             t[(int)TextKey.ConsentTermsHeading] = "Accordo di condivisione e privacy";
-            t[(int)TextKey.ConsentTermsBody] = "Quando attiva, chef e cappelli personalizzati pubblici (senza PRIVATE) vengono inviati automaticamente agli altri giocatori nella stanza.\nNon usare creazioni private o non autorizzate con la condivisione attiva. Chi possiede già gli stessi file locali li vedrà comunque anche a condivisione spenta.";
-            t[(int)TextKey.ConsentGuideHeading] = "Come gestire la privacy in ogni momento";
-            t[(int)TextKey.ConsentGuideBody] = "1. Interruttore globale: usa il pulsante Condiv. in alto nella griglia chef o [Network] ShareAppearances nelle impostazioni.\n2. Singoli elementi: clicca sul badge Pers. di uno chef o sul lucchetto accanto a un cappello personalizzato.\n3. prefer.txt: salva automaticamente PRIVATE sulla riga dello chef e PRIVATE_HAT=<nome> (modificabile anche a mano).";
+            t[(int)TextKey.ConsentTermsBody] = "Quando attiva, gli chef e i cappelli personalizzati non privati vengono inviati automaticamente agli altri giocatori nella stanza.\nChi possiede già gli stessi file locali li vedrà comunque anche a condivisione disattivata.";
+            t[(int)TextKey.ConsentGuideHeading] = "Come attivare o rendere privato in ogni momento";
+            t[(int)TextKey.ConsentGuideBody] = "1. Interruttore globale: clicca su Condiv. in alto nella schermata Selezione chef.\n2. Chef privato: seleziona uno chef personalizzato e clicca su Pers. · Pubblico/Privato.\n3. Cappello privato: seleziona un cappello personalizzato e clicca sul lucchetto a destra.";
             t[(int)TextKey.ConsentToggleTitle] = "Condividi per impostazione predefinita gli aspetti pubblici";
-            t[(int)TextKey.ConsentToggleDescOff] = "Disattivata: nessun invio di pacchetti (solo corrispondenza locale)";
-            t[(int)TextKey.ConsentToggleDescOn] = "Attiva: condivide chef e cappelli personalizzati non PRIVATE";
+            t[(int)TextKey.ConsentToggleDescOff] = "Disattivata: nessun invio (modificabile in qualsiasi momento in alto nella selezione chef)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Attiva: condivide gli aspetti pubblici (modificabile in qualsiasi momento in alto nella selezione chef)";
             t[(int)TextKey.ConsentConfirmOff] = "Conferma (non inviare)";
             t[(int)TextKey.ConsentConfirmOn] = "Accetta e attiva condivisione";
             return t;
@@ -699,6 +707,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "Hut öffentlich: in Lobby geteilt (Klick für Privat)";
             t[(int)TextKey.GridHintHatPrivate] = "Hut privat: wird nie hochgeladen (Klick zum Teilen)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Globales Teilen aus: keine Pakete werden gesendet";
+            t[(int)TextKey.GridHintShareInfo] = "Hinweis zum Teilen und Datenschutz anzeigen";
 
             t[(int)TextKey.LobbyChangeChef] = "KOCH WECHSELN";
 
@@ -717,12 +726,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Gemeinsames Upload-Limit für geteilte Looks in KiB/s (32–8192). Wird ab der nächsten Raum-Sitzung wirksam.";
             t[(int)TextKey.ConsentTitle] = "Hinweis zum Teilen von Looks";
             t[(int)TextKey.ConsentTermsHeading] = "Vereinbarung & Datenschutz";
-            t[(int)TextKey.ConsentTermsBody] = "Bei aktiviertem Teilen werden öffentliche eigene Köche und Hüte (ohne PRIVATE) automatisch an Mitspieler in der Lobby gesendet.\nVerwende keine privaten oder nicht freigegebenen Werke bei aktivem Teilen. Mitspieler mit identischen lokalen Dateien sehen sie auch ohne Upload.";
-            t[(int)TextKey.ConsentGuideHeading] = "Datenschutz jederzeit anpassen";
-            t[(int)TextKey.ConsentGuideBody] = "1. Globaler Schalter: Oben im Koch-Raster auf „Teilen“ klicken oder [Network] ShareAppearances in den Einstellungen ändern.\n2. Einzeln privat setzen: Auf das Eigen-Abzeichen eines Kochs oder das Schloss-Symbol neben einem eigenen Hut klicken.\n3. prefer.txt: Schreibt automatisch PRIVATE ans Zeilenende bzw. PRIVATE_HAT=<Hut> (auch manuell bearbeitbar).";
+            t[(int)TextKey.ConsentTermsBody] = "Bei aktiviertem Teilen werden deine nicht als privat markierten eigenen Köche und Hüte automatisch an Mitspieler in der Lobby gesendet.\nMitspieler mit denselben lokalen Dateien sehen sie auch bei deaktiviertem Teilen.";
+            t[(int)TextKey.ConsentGuideHeading] = "Jederzeit umschalten oder privat setzen";
+            t[(int)TextKey.ConsentGuideBody] = "1. Globaler Schalter: Oben im Kochauswahl-Bildschirm auf „Teilen“ klicken.\n2. Koch privat: Eigenen Koch wählen und auf „Eigen · Öffentl./Privat“ klicken.\n3. Hut privat: Zu einem eigenen Hut wechseln und rechts auf das Schloss-Symbol klicken.";
             t[(int)TextKey.ConsentToggleTitle] = "Öffentliche eigene Looks standardmäßig in Lobbys teilen";
-            t[(int)TextKey.ConsentToggleDescOff] = "Derzeit AUS: keine Pakete werden hochgeladen (nur lokaler Abgleich)";
-            t[(int)TextKey.ConsentToggleDescOn] = "Derzeit AN: teilt eigene Köche & Hüte ohne PRIVATE-Markierung";
+            t[(int)TextKey.ConsentToggleDescOff] = "Derzeit AUS: keine Uploads (jederzeit oben in der Kochauswahl umschaltbar)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Derzeit AN: teilt öffentliche Looks (jederzeit oben in der Kochauswahl umschaltbar)";
             t[(int)TextKey.ConsentConfirmOff] = "Bestätigen (nicht hochladen)";
             t[(int)TextKey.ConsentConfirmOn] = "Zustimmen & Teilen aktivieren";
             return t;
@@ -766,6 +775,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "Sombrero público: compartido (clic para privado)";
             t[(int)TextKey.GridHintHatPrivate] = "Sombrero privado: no se sube (clic para compartir)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Compartir desactivado: no se enviarán paquetes";
+            t[(int)TextKey.GridHintShareInfo] = "Ver acuerdo de envío y guía de privacidad";
 
             t[(int)TextKey.LobbyChangeChef] = "CAMBIAR CHEF";
 
@@ -784,12 +794,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Límite compartido de subida de aspectos en KiB/s (32–8192). Se aplica en la siguiente sesión de sala.";
             t[(int)TextKey.ConsentTitle] = "Acuerdo de envío de aspectos";
             t[(int)TextKey.ConsentTermsHeading] = "Condiciones de uso y privacidad";
-            t[(int)TextKey.ConsentTermsBody] = "Al activar el envío, tus chefs y sombreros personalizados públicos (sin PRIVATE) se empaquetan y envían automáticamente a la sala.\nNo lleves creaciones privadas o sin permiso con el envío activo. Quienes ya tengan los mismos archivos locales podrán verlos incluso con el envío desactivado.";
-            t[(int)TextKey.ConsentGuideHeading] = "Cómo gestionar la privacidad";
-            t[(int)TextKey.ConsentGuideBody] = "1. Control global: usa el botón Compartir arriba en la cuadrícula de chefs o [Network] ShareAppearances en ajustes.\n2. Por elemento: pulsa la etiqueta Pers. de un chef o el candado junto a un sombrero personalizado.\n3. prefer.txt: escribe automáticamente PRIVATE al final de la línea del chef o PRIVATE_HAT=<nombre> (también editable a mano).";
+            t[(int)TextKey.ConsentTermsBody] = "Al activar el envío, tus chefs y sombreros personalizados no privados se empaquetan y envían automáticamente a los jugadores de la sala.\nQuienes ya tengan los mismos archivos locales seguirán viéndolos incluso con el envío desactivado.";
+            t[(int)TextKey.ConsentGuideHeading] = "Cómo cambiar o marcar como privado";
+            t[(int)TextKey.ConsentGuideBody] = "1. Control global: pulsa Compartir arriba en la pantalla de Selección de chef.\n2. Chef privado: selecciona un chef personalizado y pulsa Pers. · Público/Privado.\n3. Sombrero privado: cambia a un sombrero personalizado y pulsa el candado de la derecha.";
             t[(int)TextKey.ConsentToggleTitle] = "Compartir aspectos personalizados públicos por defecto";
-            t[(int)TextKey.ConsentToggleDescOff] = "Desactivado: no se sube ningún archivo (solo coincidencia local)";
-            t[(int)TextKey.ConsentToggleDescOn] = "Activado: comparte chefs y sombreros públicos sin PRIVATE";
+            t[(int)TextKey.ConsentToggleDescOff] = "Desactivado: no se suben paquetes (puedes cambiarlo arriba en Selección de chef)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Activado: comparte aspectos públicos (puedes cambiarlo arriba en Selección de chef)";
             t[(int)TextKey.ConsentConfirmOff] = "Confirmar (no subir)";
             t[(int)TextKey.ConsentConfirmOn] = "Aceptar y activar envío";
             return t;
@@ -833,6 +843,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "Шляпа общая: передаётся в комнате (нажмите для личной)";
             t[(int)TextKey.GridHintHatPrivate] = "Шляпа личная: не отправляется другим (нажмите для общей)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Глобальный обмен выкл.: файлы не отправляются";
+            t[(int)TextKey.GridHintShareInfo] = "Открыть соглашение об обмене и справку";
 
             t[(int)TextKey.LobbyChangeChef] = "СМЕНИТЬ ШЕФА";
 
@@ -851,12 +862,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Общий лимит отдачи при обмене обликами в КиБ/с (32–8192). Вступает в силу со следующей игровой комнаты.";
             t[(int)TextKey.ConsentTitle] = "Соглашение об обмене обликами";
             t[(int)TextKey.ConsentTermsHeading] = "Условия обмена и приватность";
-            t[(int)TextKey.ConsentTermsBody] = "При включённом обмене ваши общие пользовательские шефы и шляпы (без метки PRIVATE) автоматически отправляются участникам комнаты.\nНе используйте личные или неразрешённые работы при включённом обмене. Игроки с такими же локальными файлами увидят их даже при выключенной отправке.";
-            t[(int)TextKey.ConsentGuideHeading] = "Как управлять приватностью";
-            t[(int)TextKey.ConsentGuideBody] = "1. Общий переключатель: кнопка «Обмен» сверху в сетке шефов или параметр [Network] ShareAppearances в настройках.\n2. Отдельные элементы: нажмите на метку своего шефа или на замок рядом со своей шляпой.\n3. prefer.txt: автоматически добавляет PRIVATE в конец строки шефа и строки PRIVATE_HAT=<шляпа> (можно править вручную).";
+            t[(int)TextKey.ConsentTermsBody] = "При включённом обмене ваши пользовательские шефы и шляпы без отметки личного автоматически отправляются участникам комнаты.\nИгроки с такими же локальными файлами увидят их даже при выключенном обмене.";
+            t[(int)TextKey.ConsentGuideHeading] = "Как переключать обмен и приватность";
+            t[(int)TextKey.ConsentGuideBody] = "1. Общий переключатель: нажмите «Обмен» сверху на экране выбора шефа.\n2. Личный шеф: выберите своего шефа и нажмите «Свой · Общий/Личный».\n3. Личная шляпа: выберите свою шляпу и нажмите на значок замка справа.";
             t[(int)TextKey.ConsentToggleTitle] = "Разрешить отправку общих пользовательских обликов по умолчанию";
-            t[(int)TextKey.ConsentToggleDescOff] = "Сейчас ВЫКЛ: файлы не отправляются (только локальное совпадение)";
-            t[(int)TextKey.ConsentToggleDescOn] = "Сейчас ВКЛ: отправка шефов и шляп без метки PRIVATE";
+            t[(int)TextKey.ConsentToggleDescOff] = "Сейчас ВЫКЛ: файлы не отправляются (можно переключить сверху на экране выбора шефа)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Сейчас ВКЛ: отправка общих обликов (можно переключить сверху на экране выбора шефа)";
             t[(int)TextKey.ConsentConfirmOff] = "Подтвердить (не отправлять)";
             t[(int)TextKey.ConsentConfirmOn] = "Согласиться и включить обмен";
             return t;
@@ -900,6 +911,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "Czapka publiczna: wysyłana (kliknij, by ukryć)";
             t[(int)TextKey.GridHintHatPrivate] = "Czapka prywatna: nie wysyłana (kliknij, by udostępnić)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Udostępnianie wyłączone: pliki nie będą wysyłane";
+            t[(int)TextKey.GridHintShareInfo] = "Zobacz zasady udostępniania i poradnik prywatności";
 
             t[(int)TextKey.LobbyChangeChef] = "ZMIEŃ SZEFA";
 
@@ -918,12 +930,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Łączny limit wysyłania udostępnianych wyglądów w KiB/s (32–8192). Zaczyna działać od kolejnej sesji pokoju.";
             t[(int)TextKey.ConsentTitle] = "Zasady udostępniania wyglądów";
             t[(int)TextKey.ConsentTermsHeading] = "Umowa i prywatność";
-            t[(int)TextKey.ConsentTermsBody] = "Po włączeniu publiczne własne szefy i czapki (bez oznaczenia PRIVATE) są automatycznie wysyłane graczom w pokoju.\nNie używaj prywatnych lub nieautoryzowanych prac przy włączonym wysyłaniu. Gracze z identycznymi plikami lokalnymi i tak je zobaczą nawet po wyłączeniu.";
-            t[(int)TextKey.ConsentGuideHeading] = "Jak zarządzać prywatnością";
-            t[(int)TextKey.ConsentGuideBody] = "1. Przełącznik globalny: przycisk Udost. u góry siatki szefów lub [Network] ShareAppearances w ustawieniach.\n2. Pojedyncze elementy: kliknij etykietę Własny przy szefie lub kłódkę przy własnej czapce.\n3. prefer.txt: automatycznie zapisuje PRIVATE na końcu wiersza szefa oraz PRIVATE_HAT=<czapka> (można też edytować ręcznie).";
+            t[(int)TextKey.ConsentTermsBody] = "Po włączeniu Twoje własne szefy i czapki bez oznaczenia prywatnego są automatycznie wysyłane graczom w pokoju.\nGracze z identycznymi plikami lokalnymi i tak je zobaczą nawet przy wyłączonym udostępnianiu.";
+            t[(int)TextKey.ConsentGuideHeading] = "Jak przełączać lub ustawiać prywatność";
+            t[(int)TextKey.ConsentGuideBody] = "1. Przełącznik globalny: kliknij Udost. u góry ekranu wyboru szefa.\n2. Prywatny szef: wybierz własnego szefa i kliknij Własny · Public./Pryw.\n3. Prywatna czapka: wybierz własną czapkę i kliknij ikonę kłódki po prawej.";
             t[(int)TextKey.ConsentToggleTitle] = "Domyślnie udostępniaj publiczne własne wyglądy w pokoju";
-            t[(int)TextKey.ConsentToggleDescOff] = "Obecnie WYŁ.: żadne pakiety nie są wysyłane (tylko dopasowanie lokalne)";
-            t[(int)TextKey.ConsentToggleDescOn] = "Obecnie WŁ.: udostępniane są elementy bez oznaczenia PRIVATE";
+            t[(int)TextKey.ConsentToggleDescOff] = "Obecnie WYŁ.: nic nie jest wysyłane (można zmienić u góry ekranu wyboru szefa)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Obecnie WŁ.: udostępnia publiczne wyglądy (można zmienić u góry ekranu wyboru szefa)";
             t[(int)TextKey.ConsentConfirmOff] = "Potwierdź (nie wysyłaj)";
             t[(int)TextKey.ConsentConfirmOn] = "Akceptuj i włącz wysyłanie";
             return t;
@@ -967,6 +979,7 @@ namespace OC2DIYChef
             t[(int)TextKey.GridHintHatPublic] = "Chapéu público: compartilhado (clique p/ privado)";
             t[(int)TextKey.GridHintHatPrivate] = "Chapéu privado: nunca enviado (clique p/ compartilhar)";
             t[(int)TextKey.GridHintShareGlobalOff] = "Compartilhamento global desativado: sem envios";
+            t[(int)TextKey.GridHintShareInfo] = "Ver acordo de compartilhamento e guia de privacidade";
 
             t[(int)TextKey.LobbyChangeChef] = "TROCAR CHEF";
 
@@ -985,12 +998,12 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigMaxUploadKiBpsDesc] = "Limite compartilhado de envio de visuais em KiB/s (32–8192). Passa a valer na próxima sessão de sala.";
             t[(int)TextKey.ConsentTitle] = "Acordo de compartilhamento";
             t[(int)TextKey.ConsentTermsHeading] = "Termos de envio e privacidade";
-            t[(int)TextKey.ConsentTermsBody] = "Com o compartilhamento ativado, chefs e chapéus personalizados públicos (sem PRIVATE) são enviados automaticamente aos jogadores da sala.\nNão use criações privadas ou sem permissão com o envio ligado. Quem já possui os mesmos arquivos locais continuará vendo mesmo com o envio desligado.";
-            t[(int)TextKey.ConsentGuideHeading] = "Como controlar a privacidade";
-            t[(int)TextKey.ConsentGuideBody] = "1. Chave global: use o botão Compart. no topo da grade de chefs ou [Network] ShareAppearances nas configurações.\n2. Por item: clique na tag Pers. de um chef ou no cadeado ao lado de um chapéu personalizado.\n3. prefer.txt: grava PRIVATE ao final da linha do chef e PRIVATE_HAT=<chapéu> (também editável manualmente).";
+            t[(int)TextKey.ConsentTermsBody] = "Com o compartilhamento ativado, seus chefs e chapéus personalizados não privados são enviados automaticamente aos jogadores da sala.\nQuem já possui os mesmos arquivos locais continuará vendo mesmo com o compartilhamento desativado.";
+            t[(int)TextKey.ConsentGuideHeading] = "Como alternar ou definir como privado";
+            t[(int)TextKey.ConsentGuideBody] = "1. Chave global: clique em Compart. no topo da tela de Seleção de chef.\n2. Chef privado: selecione um chef personalizado e clique em Pers. · Público/Privado.\n3. Chapéu privado: mude para um chapéu personalizado e clique no cadeado à direita.";
             t[(int)TextKey.ConsentToggleTitle] = "Compartilhar visuais personalizados públicos por padrão";
-            t[(int)TextKey.ConsentToggleDescOff] = "Desligado: nenhum pacote será enviado (apenas correspondência local)";
-            t[(int)TextKey.ConsentToggleDescOn] = "Ligado: compartilha chefs e chapéus públicos sem PRIVATE";
+            t[(int)TextKey.ConsentToggleDescOff] = "Desligado: sem envios (pode ser alternado no topo da tela de Seleção de chef)";
+            t[(int)TextKey.ConsentToggleDescOn] = "Ligado: compartilha visuais públicos (pode ser alternado no topo da tela de Seleção de chef)";
             t[(int)TextKey.ConsentConfirmOff] = "Confirmar (não enviar)";
             t[(int)TextKey.ConsentConfirmOn] = "Concordar e ativar envio";
             return t;

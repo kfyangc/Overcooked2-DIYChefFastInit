@@ -179,11 +179,15 @@ static class ChefGridParallelRegression
                 "Back sits cleanly in the top-left header above the cards without overlapping P1 confirmation");
 
             var share = ChefGridPanelLayout.ShareToggle(panel.SinglePlayer ? 1 : 2);
-            Check(share.X > back.X + back.Width + 680f &&
+            var info = ChefGridPanelLayout.ShareInfo(panel.SinglePlayer ? 1 : 2);
+            Check(info.X > back.X + back.Width + 680f &&
+                info.X + info.Width < share.X &&
+                info.Y + info.Height < panel.Top &&
+                info.Contains(info.X + info.Width * 0.5f, info.Y + info.Height * 0.5f) &&
                 share.X + share.Width <= ChefGridPanelLayout.ContentRight &&
                 share.Y + share.Height < panel.Top &&
                 share.Contains(share.X + share.Width * 0.5f, share.Y + share.Height * 0.5f),
-                "Global share toggle sits in the top header clear of banner, readiness pill, and cards");
+                "Share info '?' button and global share toggle sit cleanly in the top header clear of banner, readiness pill, and cards");
         }
 
         var chefPriv = panel.ChefPrivacy;

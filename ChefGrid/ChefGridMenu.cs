@@ -82,16 +82,17 @@ namespace OC2DIYChef
         Font bodyFont, displayFont;
         ChefGridGraphic statusPillDepth, statusPillFace;
         ChefGridGraphic shareDepth, shareFace, shareIcon;
+        ChefGridGraphic shareInfoDepth, shareInfoFace;
         ChefGridGraphic backDepth, backFace, backKeyCap;
         Image backIcon;
-        Text heading, statusPillText, shareText, backLabel, backKey;
+        Text heading, statusPillText, shareText, shareInfoText, backLabel, backKey;
         readonly ChefGridButtonPrompts backPrompts = new ChefGridButtonPrompts();
         ChefGridControls backControls = new ChefGridControls();
         PlayerGameInput backInput;
         ILogicalButton backButton;
         long? backIdentity;
         Vector3 lastMouse;
-        bool hoverBack, hoverShare;
+        bool hoverBack, hoverShare, hoverShareInfo;
         string panelSignature;
         ChefGridPortraits portraits;
         Cursor focused;
@@ -294,7 +295,8 @@ namespace OC2DIYChef
             if (!open) return;
             SyncPlayers();
             if (focused == null) { CloseGrid(); return; }
-            bool enabled = Time.frameCount > openedFrame && Application.isFocused &&
+            bool modalBlocking = ShareConsentDialog.IsOpen || Time.frameCount <= ShareConsentDialog.ClosedFrame;
+            bool enabled = !modalBlocking && Time.frameCount > openedFrame && Application.isFocused &&
                 !T17DialogBoxManager.HasAnyOpenDialogs() && exitRequest == ExitRequest.None;
             bool goBack = PollControls(enabled);
             if (exitRequest != ExitRequest.None)
@@ -501,6 +503,7 @@ namespace OC2DIYChef
         {
             hoverBack = false;
             hoverShare = false;
+            hoverShareInfo = false;
             foreach (var cursor in cursors)
             {
                 cursor.HoverConfirm = false;
@@ -534,6 +537,17 @@ namespace OC2DIYChef
             {
                 hoverBack = true;
                 if (click) RequestExit(ExitRequest.Cancel);
+                return;
+            }
+
+            if (ChefGridPanelLayout.ShareInfo(cursors.Count).Contains(x, y))
+            {
+                hoverShareInfo = true;
+                if (click)
+                {
+                    GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
+                    ShareConsentDialog.OpenFromGrid();
+                }
                 return;
             }
 
@@ -711,6 +725,14 @@ namespace OC2DIYChef
             heading.resizeTextMinSize = 22;
             heading.resizeTextMaxSize = 40;
             AddShadow(heading);
+
+            // Top-right sharing guide/agreement '?' circle button sitting immediately left of ShareToggle.
+            var infoRect = ChefGridPanelLayout.ShareInfo(cursors.Count);
+            float infoRadius = infoRect.Height * 0.5f;
+            shareInfoDepth = Box(frame, "ShareInfoDepth", infoRect.X, infoRect.Y + 5f, infoRect.Width, infoRect.Height, infoRadius, ChefGridTheme.ButtonDepth);
+            shareInfoFace = Box(frame, "ShareInfoFace", infoRect.X, infoRect.Y, infoRect.Width, infoRect.Height, infoRadius, ChefGridTheme.ButtonTop, ChefGridTheme.ButtonBottom);
+            shareInfoText = Label(shareInfoFace.transform, "ShareInfoText", "?", 0f, 0f, infoRect.Width, infoRect.Height, 28, Color.white, true, TextAnchor.MiddleCenter);
+            AddShadow(shareInfoText);
 
             // Top-right global appearance-sharing toggle pill.
             var shareRect = ChefGridPanelLayout.ShareToggle(cursors.Count);
@@ -949,6 +971,13 @@ namespace OC2DIYChef
             heading.text = I18n.Format(TextKey.GridTitle, entries.Count);
             if (backLabel != null) backLabel.text = I18n.Get(TextKey.GridBack);
 
+            if (shareInfoFace != null && shareInfoDepth != null)
+            {
+                shareInfoFace.Fill(hoverShareInfo ? ChefGridTheme.HoverTop : ChefGridTheme.ButtonTop,
+                    hoverShareInfo ? ChefGridTheme.HoverBottom : ChefGridTheme.ButtonBottom);
+                shareInfoDepth.Fill(hoverShareInfo ? ChefGridTheme.HoverDepth : ChefGridTheme.ButtonDepth);
+            }
+
             // Top global appearance-sharing toggle pill
             bool sharingOn = SteamAppearance.ShareAppearances;
             if (shareFace != null && shareDepth != null && shareIcon != null && shareText != null)
@@ -1172,6 +1201,8 @@ namespace OC2DIYChef
                     ui.Hint.text = I18n.Get(chefPrivate ? TextKey.GridHintChefPrivate : TextKey.GridHintChefPublic);
                 else if (hoverLock)
                     ui.Hint.text = I18n.Get(hatPrivate ? TextKey.GridHintHatPrivate : TextKey.GridHintHatPublic);
+                else if (hoverShareInfo)
+                    ui.Hint.text = I18n.Get(TextKey.GridHintShareInfo);
                 else if (hoverShare && !sharingOn)
                     ui.Hint.text = I18n.Get(TextKey.GridHintShareGlobalOff);
                 else
@@ -1296,11 +1327,13 @@ namespace OC2DIYChef
             heading = null;
             statusPillText = null;
             shareText = null;
+            shareInfoText = null;
             backLabel = null;
             backKey = null;
             backIcon = null;
             statusPillDepth = statusPillFace = null;
             shareDepth = shareFace = shareIcon = null;
+            shareInfoDepth = shareInfoFace = null;
             backDepth = backFace = backKeyCap = null;
             if (ownsBodyFont && bodyFont != null) Object.Destroy(bodyFont);
             ownsBodyFont = false;

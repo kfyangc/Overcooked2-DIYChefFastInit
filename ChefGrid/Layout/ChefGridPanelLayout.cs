@@ -40,6 +40,12 @@ namespace OC2DIYChef
                 : new ChefGridActionRect(1148f, 66f, 312f, 54f);
         }
 
+        internal static ChefGridActionRect ShareInfo(int count)
+        {
+            var toggle = ShareToggle(count);
+            return new ChefGridActionRect(toggle.X - 12f - toggle.Height, toggle.Y, toggle.Height, toggle.Height);
+        }
+
         internal readonly bool SinglePlayer;
         internal readonly ChefGridDensity Density;
 

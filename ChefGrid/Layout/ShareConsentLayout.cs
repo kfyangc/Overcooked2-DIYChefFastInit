@@ -7,13 +7,13 @@ namespace OC2DIYChef
         internal const float CanvasWidth = 1920f;
         internal const float CanvasHeight = 1080f;
 
-        internal static readonly ChefGridActionRect Board = new ChefGridActionRect(380f, 114f, 1160f, 852f);
-        internal static readonly ChefGridActionRect Banner = new ChefGridActionRect(356f, 84f, 680f, 92f);
-        internal static readonly ChefGridActionRect TermsCard = new ChefGridActionRect(424f, 206f, 1072f, 224f);
-        internal static readonly ChefGridActionRect GuideCard = new ChefGridActionRect(424f, 448f, 1072f, 232f);
-        internal static readonly ChefGridActionRect ToggleRow = new ChefGridActionRect(424f, 700f, 1072f, 108f);
-        internal static readonly ChefGridActionRect SwitchTrack = new ChefGridActionRect(1356f, 727f, 112f, 54f);
-        internal static readonly ChefGridActionRect Confirm = new ChefGridActionRect(670f, 838f, 580f, 78f);
+        internal static readonly ChefGridActionRect Board = new ChefGridActionRect(380f, 124f, 1160f, 832f);
+        internal static readonly ChefGridActionRect Banner = new ChefGridActionRect(356f, 94f, 680f, 92f);
+        internal static readonly ChefGridActionRect TermsCard = new ChefGridActionRect(424f, 214f, 1072f, 198f);
+        internal static readonly ChefGridActionRect GuideCard = new ChefGridActionRect(424f, 430f, 1072f, 224f);
+        internal static readonly ChefGridActionRect ToggleRow = new ChefGridActionRect(424f, 676f, 1072f, 112f);
+        internal static readonly ChefGridActionRect SwitchTrack = new ChefGridActionRect(1356f, 705f, 112f, 54f);
+        internal static readonly ChefGridActionRect Confirm = new ChefGridActionRect(670f, 820f, 580f, 78f);
 
         // 0 = toggle row, 1 = confirm button, -1 = outside interactive controls.
         internal static int HitTest(float x, float y)

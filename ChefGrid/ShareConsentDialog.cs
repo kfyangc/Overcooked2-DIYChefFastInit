@@ -15,6 +15,7 @@ namespace OC2DIYChef
         static bool failed;
 
         internal static bool IsOpen { get { return active != null && active.open; } }
+        internal static int ClosedFrame { get; private set; }
 
         GameObject canvasObject;
         RectTransform frame;
@@ -35,6 +36,7 @@ namespace OC2DIYChef
         long? inputIdentity;
 
         bool open;
+        bool fromGrid;
         bool toggleOn;
         float knobT;
         int focusIndex = 1; // 0 = toggle row, 1 = confirm button
@@ -53,13 +55,28 @@ namespace OC2DIYChef
             try
             {
                 var dialog = new ShareConsentDialog();
-                dialog.Open();
+                dialog.Open(false);
                 active = dialog;
             }
             catch (Exception ex)
             {
                 failed = true;
                 DIYChefPlugin.Warn("Share consent dialog failed to open: " + ex);
+            }
+        }
+
+        internal static void OpenFromGrid()
+        {
+            if (active != null && active.open) return;
+            try
+            {
+                var dialog = new ShareConsentDialog();
+                dialog.Open(true);
+                active = dialog;
+            }
+            catch (Exception ex)
+            {
+                DIYChefPlugin.Warn("Share consent dialog failed to open from chef grid: " + ex);
             }
         }
 
@@ -85,9 +102,10 @@ namespace OC2DIYChef
             return users != null && users.Count > 0;
         }
 
-        void Open()
+        void Open(bool openedFromGrid)
         {
             open = true;
+            fromGrid = openedFromGrid;
             toggleOn = SteamAppearance.ShareAppearances; // Defaults to false on first upgrade.
             knobT = toggleOn ? 1f : 0f;
             focusIndex = 1;
@@ -97,8 +115,11 @@ namespace OC2DIYChef
 
             BuildUI();
             BindInput();
-            var flow = T17FrontendFlow.Instance;
-            ChefGridFrontendGuard.Begin(flow != null ? flow.m_Rootmenu : null);
+            if (!fromGrid)
+            {
+                var flow = T17FrontendFlow.Instance;
+                ChefGridFrontendGuard.Begin(flow != null ? flow.m_Rootmenu : null);
+            }
             RefreshVisuals(true);
         }
 
@@ -119,11 +140,22 @@ namespace OC2DIYChef
 
         void UpdateDialog()
         {
-            var flow = T17FrontendFlow.Instance;
-            if (flow == null || flow.m_Rootmenu == null || !flow.m_Rootmenu.gameObject.activeInHierarchy)
+            if (fromGrid)
             {
-                Close(false);
-                return;
+                if (ChefGridMenu.Active == null)
+                {
+                    Close(false);
+                    return;
+                }
+            }
+            else
+            {
+                var flow = T17FrontendFlow.Instance;
+                if (flow == null || flow.m_Rootmenu == null || !flow.m_Rootmenu.gameObject.activeInHierarchy)
+                {
+                    Close(false);
+                    return;
+                }
             }
 
             BindInput();
@@ -152,6 +184,13 @@ namespace OC2DIYChef
 
             if (enabled)
             {
+                if (fromGrid && events.Cancel)
+                {
+                    GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
+                    Close(false);
+                    return;
+                }
+
                 if (events.Direction == 2) focusIndex = 0;
                 else if (events.Direction == 3) focusIndex = 1;
                 else if (events.Direction == 0 || events.Direction == 1 || spaceToggle)
@@ -225,11 +264,15 @@ namespace OC2DIYChef
         {
             if (!open) return;
             open = false;
+            ClosedFrame = Time.frameCount;
             prompts.Reset();
-            var flow = T17FrontendFlow.Instance;
-            ChefGridFrontendGuard.End(Time.frameCount);
-            if (armFrontend && flow != null && flow.m_Rootmenu != null)
-                ChefGridFrontendUpdate.Arm(flow.m_Rootmenu);
+            if (!fromGrid)
+            {
+                var flow = T17FrontendFlow.Instance;
+                ChefGridFrontendGuard.End(Time.frameCount);
+                if (armFrontend && flow != null && flow.m_Rootmenu != null)
+                    ChefGridFrontendUpdate.Arm(flow.m_Rootmenu);
+            }
             DestroyUI();
             if (active == this) active = null;
         }
@@ -406,11 +449,11 @@ namespace OC2DIYChef
             Box(card.transform, name + "Divider", 22f, 60f, rect.Width - 44f, 2f, 1f, ChefGridTheme.Divider);
 
             body = Label(card.transform, name + "Body", "", 24f, 70f, rect.Width - 48f, rect.Height - 84f,
-                21, ChefGridTheme.Ink, false, TextAnchor.UpperLeft);
-            body.lineSpacing = 1.25f;
+                23, ChefGridTheme.Ink, false, TextAnchor.UpperLeft);
+            body.lineSpacing = 1.28f;
             body.resizeTextForBestFit = true;
-            body.resizeTextMinSize = 13;
-            body.resizeTextMaxSize = 21;
+            body.resizeTextMinSize = 14;
+            body.resizeTextMaxSize = 23;
         }
 
         void RefreshVisuals(bool instant)
