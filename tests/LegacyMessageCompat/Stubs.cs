@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 
 namespace UnityEngine { }
-namespace UnityEngine.SceneManagement { }
 
 namespace HarmonyLib
 {
@@ -118,11 +117,6 @@ namespace BitStream
             return num;
         }
 
-        public bool ReadBit()
-        {
-            return (ReadByte(1) & 1) == 1;
-        }
-
         public byte ReadByte(int countOfBits)
         {
             if (EndOfStream) return 0;
@@ -155,28 +149,12 @@ namespace BitStream
 
 namespace Team17.Online
 {
-    public enum EngagementSlot { One, Two, Three, Four }
-
-    public sealed class User
-    {
-        public enum MachineID { One = 1, Two, Three, Four }
-        public enum SplitStatus { Whole, SplitPadMain, SplitPadGuest }
-        public bool IsLocal;
-        public MachineID Machine;
-        public EngagementSlot Engagement;
-        public SplitStatus Split;
-    }
-
-    public static class ServerUserSystem
-    {
-        public static readonly List<User> m_Users = new List<User>();
-    }
+    public sealed class User { public bool IsLocal; }
 }
 
 namespace Team17.Online.Multiplayer
 {
     public sealed class Client { }
-    public sealed class Server { }
 }
 
 namespace Team17.Online.Multiplayer.Messaging
@@ -195,34 +173,9 @@ namespace Team17.Online.Multiplayer.Messaging
         bool Deserialise(BitStream.BitStreamReader reader);
     }
 
-    public sealed class ChefAvatarMessage : Serialisable
-    {
-        public byte Avatar;
-        public byte Machine;
-        public byte Engagement;
-        public byte Split;
-
-        public void Initialise(uint avatar, Team17.Online.User.MachineID machine, Team17.Online.EngagementSlot slot, Team17.Online.User.SplitStatus split)
-        {
-            Avatar = (byte)avatar; Machine = (byte)machine; Engagement = (byte)slot; Split = (byte)split;
-        }
-
-        public void Serialise(BitStream.BitStreamWriter writer)
-        {
-            writer.Write(Avatar, 8); writer.Write(Machine, 8); writer.Write(Engagement, 8); writer.Write(Split, 8);
-        }
-
-        public bool Deserialise(BitStream.BitStreamReader reader)
-        {
-            Avatar = reader.ReadByte(8); Machine = reader.ReadByte(8); Engagement = reader.ReadByte(8); Split = reader.ReadByte(8);
-            return true;
-        }
-    }
-
     public sealed class UsersChangedMessage : Serialisable
     {
         public byte Tag;
-        public void Initialise(List<Team17.Online.User> users) { Tag = (byte)users.Count; }
         public void Serialise(BitStream.BitStreamWriter writer) { writer.Write(Tag, 8); }
         public bool Deserialise(BitStream.BitStreamReader reader) { Tag = reader.ReadByte(8); return true; }
     }
@@ -281,6 +234,5 @@ namespace OC2DIYChef
         public const Team17.Online.Multiplayer.Messaging.MessageType diyChefMessageType =
             (Team17.Online.Multiplayer.Messaging.MessageType)67;
         public static Team17.Online.Multiplayer.Client localClient;
-        public static Team17.Online.Multiplayer.Server localServer;
     }
 }

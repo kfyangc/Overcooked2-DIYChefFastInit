@@ -293,6 +293,16 @@ static class ChefGridParallelRegression
                 int first = panel.Follow(0, index, count), row = index / panel.Columns;
                 Check(first >= 0 && first <= last && row >= first && row < first + panel.Rows,
                     "Directional following keeps the local selection visible without wrapping");
+                for (int step = -1; step <= 1; step += 2)
+                {
+                    int next = ChefGridNavigation.Move(index, count, panel.Columns, 0, step);
+                    int scroll = panel.Follow(first, next, count);
+                    Check(Math.Abs(scroll - first) <= 1 && (next - index) * step >= 0,
+                        "Vertical movement never wraps or scrolls by more than one row");
+                    var cell = panel.Cell(next - scroll * panel.Columns);
+                    Check(panel.HitTest(cell.X + cell.Size / 2, cell.Y + cell.Size / 2, scroll, count) == next,
+                        "Keyboard and mouse target the same chef after scrolling");
+                }
                 if (first > 0 && first < last)
                     Check(row >= first + 1 && row <= first + panel.Rows - 2,
                         "Away from list ends the cursor stays in the middle rows");

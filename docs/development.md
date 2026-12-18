@@ -55,7 +55,7 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 | `AssetPipeline/Models/` | 厨师与帽子资源对象、20 组骨骼绑定矩阵、双骨骼/单骨骼蒙皮权重与网格绑定、渲染与材质替换补丁 |
 | `ChefGrid/` | 厨师网格主控（`ChefGridMenu`）与花名册构建（`ChefGridRoster`，含未解锁厨师占位） |
 | `ChefGrid/Input/` | 独立输入沿与长按重复（`ChefGridControls`）、加入/退出屏蔽保护（`ChefGridEngagementGuard`）、并行确认集合（`ChefGridReadySet`）、多设备图标提示 |
-| `ChefGrid/Layout/` | 横排面板几何（`ChefGridPanelLayout`）、程序化矢量图形原语（`ChefGridGraphic`）、网格导航（`ChefGridNavigation`）与主题色板/字体（`ChefGridTheme`）；*注：`ChefGridLayout`、`ChefGridScrollBar` 与 `ChefGridDoubleClick` 为已退役的 10×5 布局遗留代码，生产路径不再调用* |
+| `ChefGrid/Layout/` | 横排面板几何（`ChefGridPanelLayout`）、程序化矢量图形原语（`ChefGridGraphic`）、网格导航（`ChefGridNavigation`）与主题色板/字体（`ChefGridTheme`） |
 | `ChefGrid/Lobby/` | 街机大厅本地玩家名字栏入口（`ChefGridPlayerMenu`）、大厅网格会话与焦点恢复、世界地图暂停菜单接管与暂停键保护、`FrontendRootMenu.Update` 恢复补丁 |
 | `ChefGrid/Portraits/` | 离屏影棚（`ChefGridPreviewScene`）、512×512 实时动画预览与 Alpha 通道修复、固定朝向修正、256×256 静态缩略图构图/姿势/透明还原与二进制缓存迁移 |
 | `Compatibility/` | 可选 `ModelTest` 粒子兼容桥接（无编译期程序集引用） |

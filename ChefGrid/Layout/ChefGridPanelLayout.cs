@@ -8,6 +8,11 @@ namespace OC2DIYChef
         Compact = 1
     }
 
+    internal struct ChefGridCellRect
+    {
+        internal float X, Y, Size;
+    }
+
     internal struct ChefGridActionRect
     {
         internal readonly float X, Y, Width, Height;

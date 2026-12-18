@@ -12,6 +12,7 @@ static class LegacyMessageCompatRegression
     {
         TestLegacyV24HatPacketDoesNotCorruptFollowupReliableMessages();
         TestLegacyType67PacketWithArbitraryFutureOrTruncatedPayloadDoesNotCorruptBatch();
+        TestLegacyTypesAreConsumedWithoutReadingThePayload();
         TestReadByteAheadDoesNotThrowAfterSkipPastLength();
         Console.WriteLine("PASS LegacyMessageCompatRegression");
         return 0;
@@ -134,6 +135,23 @@ static class LegacyMessageCompatRegression
             "UsersChanged following legacy Type 67 must decode intact");
         Assert(received[1].Type == MessageType.GameState && ((GameStateMessage)received[1].Payload).State == 9,
             "GameState following legacy Type 67 must decode intact");
+    }
+
+    static void TestLegacyTypesAreConsumedWithoutReadingThePayload()
+    {
+        foreach (byte type in new byte[] { 67, 68 })
+        {
+            var reader = new BitStreamReader(new byte[] { type, 0xAB, 0xCD });
+            var message = new Message { Payload = new GameStateMessage() };
+            bool runOriginal = true, result = true;
+            Assert(!OnlinePatch.MessageDeserialisePatch(reader, message, ref result, ref runOriginal) &&
+                !result && (byte)message.Type == type && message.Payload == null && reader.ReadByte(8) == 0xAB,
+                "legacy packets must consume only their type byte");
+            Assert(!OnlinePatch.MailboxOnMessageReceivedPrefix((MessageType)type, null),
+                "legacy messages must not enter the game mailbox");
+        }
+        Assert(OnlinePatch.MailboxOnMessageReceivedPrefix(MessageType.GameState, null),
+            "ordinary messages must reach the game mailbox");
     }
 
     static void TestReadByteAheadDoesNotThrowAfterSkipPastLength()

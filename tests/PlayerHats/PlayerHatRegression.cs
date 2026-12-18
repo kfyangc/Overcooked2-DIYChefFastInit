@@ -1,22 +1,13 @@
 ﻿using System;
 using BepInEx.Configuration;
-using BitStream;
 using OC2DIYChef;
 using Team17.Online;
-using Team17.Online.Multiplayer.Messaging;
 using UnityEngine;
 
 static class PlayerHatRegression
 {
     static int checks;
     static void Check(bool condition, string message) { if (!condition) throw new Exception(message); checks++; }
-    static PlayerHatMessage Roundtrip(PlayerHatMessage packet)
-    {
-        var writer = new BitStreamWriter(); packet.Serialise(writer);
-        var copy = new PlayerHatMessage();
-        Check(copy.Deserialise(new BitStreamReader(writer)), "packet deserialises");
-        return copy;
-    }
     static User Local(EngagementSlot slot, User.SplitStatus split = User.SplitStatus.Whole)
     { return new User { IsLocal = true, Machine = User.MachineID.One, Engagement = slot, Split = split }; }
     static GameObject Actor(User user)
@@ -76,15 +67,6 @@ static class PlayerHatRegression
         PlayerHats.Receive(remote, "PeerOnlyHat", "", "");
         Check(PlayerHats.Get(remote) == "PeerOnlyHat" && PlayerHats.Resolve(remoteActor, "Chef_Fox") == "",
             "an unavailable slot override is preserved for forwarding and renders the game default state");
-        DIYChefCustomisation.localClient = new Client();
-        DIYChefCustomisation.localServer = new Server();
-        var identity = new ChefAvatarMessage();
-        identity.Initialise(127, User.MachineID.Two, EngagementSlot.One, User.SplitStatus.Whole);
-        var legacy = Roundtrip(new PlayerHatMessage { Users = new[] { identity }, Hats = new[] { "Baseballcap" } });
-        Check(legacy.Hats[0] == "Baseballcap" && PlayerHats.Get(remote) == "PeerOnlyHat",
-            "decoding a legacy packet does not change remote state");
-        var invalid = new BitStreamWriter(); invalid.Write(false); invalid.Write(7, 3);
-        Check(!new PlayerHatMessage().Deserialise(new BitStreamReader(invalid)), "invalid roster size is rejected");
         PlayerHats.Remove(remote); Check(PlayerHats.Get(remote) == PlayerHats.Inherit, "departing remote identity releases its old hat");
         // --- default-chef fallback and peer hat resolutions ---
         ClientUserSystem.m_Users._items = new[] { p1, remote };
@@ -198,8 +180,6 @@ static class PlayerHatRegression
         PlayerHats.Set(p1, "巫师帽");
         PlayerHats.Cycle(p1, 1);
         Check(PlayerHats.Get(p1) == PlayerHats.Inherit, "downloaded hats stay out of personal choices");
-        Check(DIYChefCustomisation.localClient.Last == null && DIYChefCustomisation.localServer.Last == null,
-            "no legacy hat reports or snapshots sent");
 
         installed.DirectoryKey = "MyPrivateChef";
         custom.sourceName = "巫师帽";

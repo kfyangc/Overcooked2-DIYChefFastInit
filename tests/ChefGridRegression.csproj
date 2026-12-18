@@ -14,10 +14,8 @@
     <Compile Include="ChefGrid/ChefGridCacheWarmupRegression.cs;../ChefGrid/Portraits/ChefGridCacheWarmup.cs" />
     <Compile Include="ChefGrid/ChefGridInteractionRegression.cs;../ChefGrid/Input/ChefGridControls.cs" />
     <Compile Include="ChefGrid/ChefGridEngagementRegression.cs;../ChefGrid/Input/ChefGridEngagementGuard.cs" />
-    <Compile Include="ChefGrid/ChefGridScrollBarRegression.cs;../ChefGrid/Layout/ChefGridScrollBar.cs" />
-    <Compile Include="ChefGrid/ChefGridMouseRegression.cs;../ChefGrid/Input/ChefGridDoubleClick.cs" />
     <Compile Include="ChefGrid/ChefGridPromptRegression.cs;../ChefGrid/Input/ChefGridButtonPrompts.cs;../ChefGrid/Input/ChefGridPromptRules.cs" />
     <Compile Include="ChefGrid/ChefGridPortraitColourRegression.cs;../ChefGrid/Portraits/ChefGridPortraitColour.cs" />
-    <Compile Include="ChefGrid/ChefGridRegression.cs;ChefGrid/ChefGridFramingRegression.cs;ChefGrid/ChefGridTransparencyRegression.cs;ChefGrid/ChefGridLayoutRegression.cs;../ChefGrid/Layout/ChefGridNavigation.cs;../ChefGrid/ChefGridRoster.cs;../ChefGrid/Portraits/ChefGridFraming.cs;../ChefGrid/Portraits/ChefGridTransparency.cs;../ChefGrid/Layout/ChefGridLayout.cs" />
+    <Compile Include="ChefGrid/ChefGridRegression.cs;ChefGrid/ChefGridFramingRegression.cs;ChefGrid/ChefGridTransparencyRegression.cs;../ChefGrid/Layout/ChefGridNavigation.cs;../ChefGrid/ChefGridRoster.cs;../ChefGrid/Portraits/ChefGridFraming.cs;../ChefGrid/Portraits/ChefGridTransparency.cs" />
   </ItemGroup>
 </Project>

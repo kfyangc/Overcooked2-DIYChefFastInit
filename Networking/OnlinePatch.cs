@@ -1,17 +1,8 @@
 using BitStream;
 using HarmonyLib;
 using OC2DIYChef.Extension;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Reflection.Emit;
-using Team17.Online;
 using Team17.Online.Multiplayer;
 using Team17.Online.Multiplayer.Messaging;
-using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace OC2DIYChef
 {
@@ -22,8 +13,6 @@ namespace OC2DIYChef
             harmony.PatchAll(typeof(OnlinePatch));
             harmony.Patch(AccessTools.Method("Mailbox:OnMessageReceived"), new HarmonyMethod(typeof(OnlinePatch).GetMethod("MailboxOnMessageReceivedPrefix")), null);
             harmony.Patch(AccessTools.Method("ClientMessenger:OnClientStarted"), null, new HarmonyMethod(typeof(OnlinePatch).GetMethod("ClientMessengerOnClientStartedPostfix")));
-            harmony.Patch(AccessTools.Method("ServerMessenger:OnServerStarted"), null, new HarmonyMethod(typeof(OnlinePatch).GetMethod("ServerMessengerOnServerStartedPostfix")));
-            harmony.Patch(AccessTools.Method("ServerMessenger:OnServerStopped"), null, new HarmonyMethod(typeof(OnlinePatch).GetMethod("ServerMessengerOnServerStoppedPostfix")));
         }
 
         public static bool MailboxOnMessageReceivedPrefix(MessageType type, Serialisable message)
@@ -35,16 +24,6 @@ namespace OC2DIYChef
         public static void ClientMessengerOnClientStartedPostfix(Client client)
         {
             DIYChefCustomisation.localClient = client;
-        }
-
-        public static void ServerMessengerOnServerStartedPostfix(Server server)
-        {
-            DIYChefCustomisation.localServer = server;
-        }
-
-        public static void ServerMessengerOnServerStoppedPostfix()
-        {
-            DIYChefCustomisation.localServer = null;
         }
 
         [HarmonyPrefix]
