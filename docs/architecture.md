@@ -15,7 +15,7 @@
 
 ### 轻量登记、默认厨师与联机替代（`DIYChefCustomisation` / `ChefDefaults`）
 
-- 读档成功后仅登记 `INFO`（`ID`、`BODY`）、选择顺序、帽子清单与资源文件路径，**不在启动阶段解析 OBJ 或解码 PNG**；重复读档不得重复登记或重复订阅事件。
+- 读档成功后仅登记 `INFO`（`ID`、`BODY`）、选择顺序、帽子清单与资源文件路径，登记完成后再按选择预热模型；重复读档不得重复登记或重复订阅事件。
 - 必须严格区分两个概念（`ChefDefaults`）：
   - **默认厨师（`initialChefID` / `initialDIYChefID`）与随机厨师（`RandomChef` / `RandomChefPicker`）**：`prefer.txt` 中第一个有效且可用的厨师（可以是已登记的 DIY 厨师或已解锁官方厨师）。进入游戏或添加尚未选人的本地玩家时（`NetworkUtils.SelectRandomAvatar` 前缀）自动应用，不重置已选好的本地玩家或远端玩家。开启 `[ChefSelection] RandomChefMode` 时：
     - `OnStartup`：每次启动游戏首次为本地玩家分配厨师时从当前可用池（`prefer.txt` 中已解锁官方 + 已启用 DIY，无 `prefer.txt` 时全部已解锁官方）随机抽选，多人尽量不重样；
@@ -112,7 +112,7 @@
 
 ## 6. 每玩家帽子、联机同步与 ModelTest 兼容
 
-### 每玩家帽子与联机协议（`PlayerHats` / `DIYChefNetwork` / `PlayerHatNetwork` / `OnlinePatch`）
+### 每玩家帽子与联机协议（`PlayerHats` / `SteamAppearance` / `PlayerHatNetwork` / `OnlinePatch`）
 
 - 本地玩家按输入槽位 `Player<engagement>Split<split>` 在 `[PlayerHats]` 持久化帽子（默认 `@default` 遵循 `prefer.txt`），与共享 `ChefAvatarData` 解耦，允许同厨师戴不同帽子；`PlayerHatOwner` 挂在渲染实例上供主菜单、大厅与关卡内统一解析。
 - SteamAppearance 随 Steam 房间 Open / Close 开始与结束。每 250 毫秒读取成员声明。外观编辑期间保留上次发布值，退出后等待连续输入稳定再发布包含所有本地槽位的快照。
@@ -126,11 +126,11 @@
 ### 标准包与房间共享
 
 - 目录元数据留在主线程，后台 SourceIndex 处理源指纹。导入工作线程按需生成或复用 packages 下的包，并沿用现有 Unity 资源所有权和 Mipmap 上传链。缺少原生编解码器时保留旧的本地加载路径，停用资源下载。
-- 资源格式包含类型、源指纹、解析后的身体模板、按名称排序的部件、材质参数和最长边 2048 的 WebP Q95 数据。每个部件单独压缩，逐面检查量化还原后的退化和朝向。单包上限 8 MiB，几何上限 32 MiB，几何和基础层 RGBA 合计上限 64 MiB。房间校验逐张释放像素。包内名称不能指定缓存路径。
+- 资源格式包含类型、源指纹、解析后的身体模板、按名称排序的部件、材质参数和最长边 2048 的 WebP Q95 数据。每个部件单独压缩，逐面检查量化还原后的退化和朝向。单包上限 8 MiB，几何上限 32 MiB，几何和基础层 RGBA 合计上限 64 MiB。缩小层、编码临时区和 Unity 上传副本另计。房间校验逐张释放像素。包内名称不能指定缓存路径。
 - `AppearanceTexture` 在工作线程读取或生成 DXT。基础层全不透明用 DXT1，其余用 DXT5。设备不支持对应格式或任一边长无法按 4 对齐时，保留同尺寸 RGBA32。DXT 按 WebP 摘要索引，采用 DHCF Kind 3，校验宽高、块大小、整链长度和摘要。损坏时从 WebP 重建。DXT 直接上传完整链，RGBA32 由 Unity 生成缩小层。热读和原位替换共用上传逻辑。
 - Steam 成员同时声明已确认外观及与会话、修订绑定的包摘要。两者独立到达时先按源指纹匹配本地安装项。收到有效包引用后才查询本地包和 online 缓存。资源校验、解码成功并落盘后才允许转发。
 - **隐私、首次许可弹窗与禁止上传边界（`ShareConsentDialog` / `ShareAppearances` / `PRIVATE` / `PRIVATE_HAT=`）**：`[Network] ShareAppearances` 默认 `false`，首次升级后进入主菜单且读档完成、无原版对话遮挡时自动弹出 12 语种原生卡通浮雕弹窗 `ShareConsentDialog`（`sortingOrder = 2100`，复用 `ChefGridFrontendGuard` 隔离主菜单输入），展示共享约定与私有操作指引，并提供默认关闭的滑动开关；确认前（`ShareConsentConfirmed == false`）绝不上传任何外观包。当全局关闭或某源指纹对应的本地厨师/帽子被标记为私有时，`SteamAppearance.CanShareSource` 返回 `false`；`PackageReference.Encode` 对该源写入 32 字节全 0（不声明包摘要），`RoomPackages` 不为其启动上传预打包、不响应中继转发，且 `RoomTransfer.Room(..., shareableHashes)` 会撤销对应包的转发资格并向活跃上传发送 `Cancel`。本机显示不受影响。重新允许分享后，调度器会重新登记房间仍需的已验证包。源指纹仍随 `AppearanceSnapshot` 广播，因此已安装同款本地文件的玩家仍可直接匹配显示，未安装玩家不会收到任何文件包。
-- 频道 24176 用可靠包发送请求、供给、选定、数据、确认和取消。首选原使用者，等待约两秒后向其余兼容成员询问。每台机器一次接收一个包，最多三个发送对象共享上传预算。发送队列积压或帧间隔超过 80 ms 时暂停数据发送。超时保留官方替代。
+- 频道 24176 用可靠包发送请求、供给、选定、数据、确认和取消。首选原使用者，等待约两秒后向其余兼容成员询问。每台机器一次接收一个包，最多三个发送对象共享上传预算。`RoomTransfer` 每块发送 8 KiB，初始速率取 512 KiB/s 与配置上限中的较小值。`[Network] MaxUploadKiBps` 默认 1024，范围为 32–8192，下次进房生效。发送队列积压或帧间隔超过 80 ms 时暂停数据发送。握手等待上限为 35 秒，接收停滞 12 秒或上传等待回执 15 秒后超时。未取得可用外观时保留官方替代。
 - 旧协议兼容隔离（`OnlinePatch`）：`Message.Deserialise` 遇到旧版 `MessageType 67` / `68` 时仅读取 8-bit 类型字节并返回 `false`（与原版未知消息行为一致），不再解析旧载荷，避免跨旧版线格式差异越界耗尽 `BitStreamReader._bufferLengthInBits` 导致 `PeerBase.HandleReceivedBatchMessage` 死循环或丢失同批次可靠消息。
 - 厨师和帽子分别按包去重。使用中的房间资源、正在加载和显示的资源包固定。online 限额 2 GiB，优先按最近最少使用顺序清理本机 DXT，其次清理闲置下载包。生成 DXT 不淘汰标准包。本地生成的标准包独立存储。写临时文件后原子替换。
 - 进厨房关卡（`ClientKitchenLoader.ReplaceMesh`）时，若远程玩家的 DIY 厨师已在本地安装或房间包校验就绪，直接原生替换 `selectedChef` 建立完整骨架、动画与挂点（避免跨模板缺骨）；尚未就绪或进图后晚到达的外观由 `LiveChefAppearance` 在 `GameState.StartEntities` 初始化 `PlayerAttachmentCarrier` 挂点、且空手无背包动画稳定后，将克隆的外观部件绑定到原骨架（忽略零权重模板骨，已换人、离房或带权重骨骼缺失时撤销/跳过挂载）。关卡联机外观一致性仍需实机验证。

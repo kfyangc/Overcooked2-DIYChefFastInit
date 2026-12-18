@@ -24,7 +24,7 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 ```
 
 - **构建产物**：`bin/Release/DIYChefFastInit.dll`（不复制游戏与 BepInEx 程序集）
-- **前置校验**：`CheckGameDirectory` 目标在编译前校验 `lib/lz4-win-x86.dll` 与 `$(GameDir)/Overcooked2_Data/Managed/Assembly-CSharp.dll` 是否存在
+- **前置校验**：`CheckGameDirectory` 目标在编译前校验 `lib/lz4-win-x86.dll` 与 `lib/ChefCodec-x86.dll` 及 `$(GameDir)/Overcooked2_Data/Managed/Assembly-CSharp.dll` 是否存在
 - **内嵌资源**：[OC2DIYChef.csproj](../OC2DIYChef.csproj) 将以下资源直接嵌入插件 DLL，安装时只需单个 `DIYChefFastInit.dll`：
   1. `lib/lz4-win-x86.dll` → `OC2DIYChef.Native.LZ4.x86`（首次运行时释放至 `BepInEx/cache/DIYChefFastInit/native/`）
   2. `third_party/lz4/LICENSE` → `OC2DIYChef.Native.LZ4.LICENSE`（随原生库写出 `LZ4-LICENSE.txt`）
@@ -49,9 +49,9 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 | `Customisation/` | `prefer.txt` 解析与 5 秒热刷新、厨师/帽子元数据登记、默认厨师与联机替代解析、每玩家帽子配置与事务、选人取消快照、原版选择与表情轮盘补丁 |
 | `Networking/` | Steam 房间外观快照、外观包传输、旧消息 `67` 和 `68` 的隔离处理、联机同步入口、`BitStreamReader` 预读扩展、用户列表变更与断线压缩补丁 |
 | `Loading/` | 按需加载调度（`ChefLoading`，约 3 ms 主线程预算与关卡内同步入口）、`ResourceCache` 生命周期与 LRU 回收、`ResourceUse` 渲染器实例引用计数与材质隔离 |
-| `AssetPipeline/Import/` | 后台工作线程资源导入（`ImportWorker`）、Wavefront OBJ 纯托管解析（`ObjImporter`） |
+| `AssetPipeline/Import/` | 后台工作线程资源导入（`ImportWorker`）、Wavefront OBJ 纯托管解析（`ObjImporter`）、外观包编码、校验和本地贴图转换 |
 | `AssetPipeline/Cache/` | `DHCF` 统一磁盘缓存容器（`AssetDiskCache`）、`.mesh` 读写与批量解码、`.texture` Schema 1/2 读写、后台低优先级 LZ4HC 压缩与独立头像写队列 |
-| `AssetPipeline/Native/` | Windows CryptoAPI SHA-256 批处理与托管回退（`AssetHash`）、原生 x86 LZ4 绑定（`Lz4Codec`）、原生堆分块像素缓冲（`NativePixelBuffer`） |
+| `AssetPipeline/Native/` | Windows CryptoAPI SHA-256 批处理与托管回退（`AssetHash`）、原生 x86 LZ4 绑定（`Lz4Codec`）、WebP、Zstd 与 DXT 编解码接口（`AppearanceCodec`）、原生堆分块像素缓冲（`NativePixelBuffer`） |
 | `AssetPipeline/Models/` | 厨师与帽子资源对象、20 组骨骼绑定矩阵、双骨骼/单骨骼蒙皮权重与网格绑定、渲染与材质替换补丁 |
 | `ChefGrid/` | 厨师网格主控（`ChefGridMenu`）与花名册构建（`ChefGridRoster`，含未解锁厨师占位） |
 | `ChefGrid/Input/` | 独立输入沿与长按重复（`ChefGridControls`）、加入/退出屏蔽保护（`ChefGridEngagementGuard`）、并行确认集合（`ChefGridReadySet`）、多设备图标提示 |
@@ -60,10 +60,10 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 | `ChefGrid/Portraits/` | 离屏影棚（`ChefGridPreviewScene`）、512×512 实时动画预览与 Alpha 通道修复、固定朝向修正、256×256 静态缩略图构图/姿势/透明还原与二进制缓存迁移 |
 | `Compatibility/` | 可选 `ModelTest` 粒子兼容桥接（无编译期程序集引用） |
 | `Diagnostics/` | Windows `GetProcessMemoryInfo` 进程内存采样（`ProcessMemory`）、前端取消链只读观测器（`FrontendCancelTrace`） |
-| `assets/` | README 文档截图资源 |
+| `assets/` | 手动安装示意图和官方厨师名称对照表 |
 | `tests/` | 独立托管/Mono 回归测试项目与运行脚本（见 [tests/README.md](../tests/README.md)） |
 | `tools/` | LZ4 拉取脚本、离线纹理缓存压缩工具及 `tools/research/` 下的 x86 Mono 性能探针 |
-| `docs/` | 开发者文档、双语自制厨师指南、多语种 `releases/` 归档与 2.5.0 审查基线（[CODE_REVIEW.md](CODE_REVIEW.md)） |
+| `docs/` | [文档导航与手动安装](README.md)、双语制作指南、开发文档与[发布说明](releases/) |
 
 > `Customisation/SelectionPatches.cs`、`AssetPipeline/Models/RenderingPatches.cs`、`Networking/UserSyncPatches.cs` 等文件通过 `partial class Patch` 拆分，保留原始命名空间（`OC2DIYChef`）、公开类型名与 Harmony 补丁目标身份。
 
@@ -79,8 +79,8 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
   - 网格格式探针：[tools/research/cache-formats/README.md](../tools/research/cache-formats/README.md)
   - 头像缓存探针：[tools/research/portrait-cache-formats/README.md](../tools/research/portrait-cache-formats/README.md)
   - 缓存与纹理压缩探针：`tools/research/chef-cache-probe/Run-Probe.ps1`、`tools/research/texture-compression/Run-Probe.ps1`
-
-注意：离线测试与探针均不启动 UnityPlayer、不运行 GPU 上传与真实联机；涉及原生界面、渲染或联机协议的改动须按 [diagnostics.md](diagnostics.md) 进行实机回归。
+- [外观压缩与画质实验](../tools/research/appearance-quality/README.md)收录原始离线对照数据，另有 [DXT 编码器比较](../tools/research/appearance-quality/dxt/README.md)和[缩小层与 Unity 渲染验证](../tools/research/appearance-quality/dxt/mip-validation.md)。
+- [Steam 通信探针](../tools/research/steam-probe/README.md)为独立测试插件。实机验证范围见[日志与回归清单](diagnostics.md)。
 
 ## 外部插件互操作契约
 

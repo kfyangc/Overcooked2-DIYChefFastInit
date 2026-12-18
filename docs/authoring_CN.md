@@ -1,12 +1,12 @@
 # 自制厨师与帽子指南
 
-[English Guide](authoring.md) · [返回 README](../README_CN.md)
+[English Guide](authoring.md) · [安装与配置](README.md) · [玩家介绍](../README.md#简体中文)
 
 每个自制厨师或自制帽子均由 Wavefront `.obj` 模型、`.png` 贴图与 `.txt` 材质参数文件组成。
 
 ## 制作自制厨师
 
-将厨师文件夹放到 `BepInEx/plugins/OC2DIYChef/Resources/<目录名>/`，并把 `<目录名>` 写入 `prefer.txt` 即可加载。若 `<目录名>` 不以 `Chef_` 开头，内部会自动加上 `Chef_` 前缀。
+在 `DIYChefFastInit.dll` 所在目录下，将厨师文件夹放到 `Resources/<目录名>/`，并把 `<目录名>` 写入 `prefer.txt` 即可选用。若 `<目录名>` 不以 `Chef_` 开头，内部会自动加上 `Chef_` 前缀。
 
 ### 必需文件
 
@@ -54,7 +54,7 @@
 
 ## 制作自制帽子
 
-将帽子文件夹放到 `BepInEx/plugins/OC2DIYChef/Resources/HATS/<帽子名>/`，启动与 `prefer.txt` 热刷新时会自动发现。
+将帽子文件夹放到插件目录下的 `Resources/HATS/<帽子名>/`，启动与 `prefer.txt` 热刷新时会自动发现。
 
 ### 必需文件
 

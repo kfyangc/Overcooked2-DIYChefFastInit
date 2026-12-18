@@ -7,11 +7,11 @@
 先判断当前任务涉及的分支，再读取对应文档，避免凭记忆猜测不变量：
 
 - **构建、源码目录、离线工具或外部插件兼容契约** → [docs/development.md](docs/development.md)
-- **修改任意子系统行为**（配置登记与 `prefer.txt` 热刷新、默认厨师与联机替代、按需加载与材质隔离、`DHCF` 磁盘缓存与 LZ4HC 压缩、厨师网格与实时预览/静态小图、输入保护与街机/地图入口、每玩家帽子与 `67`/`68` 联机协议、`ModelTest` 兼容） → [docs/architecture.md](docs/architecture.md)
+- **修改任意子系统行为**（配置登记与 `prefer.txt` 热刷新、默认厨师与联机替代、按需加载与材质隔离、`DHCF` 磁盘缓存与 LZ4HC 压缩、厨师网格与实时预览/静态小图、输入保护与街机/地图入口、每玩家帽子与 Steam 房间外观同步、`ModelTest` 兼容） → [docs/architecture.md](docs/architecture.md)
 - **排查加载耗时/卡顿/32 位内存/取消链日志，或整理实机回归项** → [docs/diagnostics.md](docs/diagnostics.md)
 - **回归测试项目与 x86 Mono 测试脚本入口及覆盖边界** → [tests/README.md](tests/README.md)
 - **DIY 厨师与帽子资源格式规范（模型/贴图/材质/`INFO`）** → [docs/authoring_CN.md](docs/authoring_CN.md)
-- **历史 2.5.0 全仓代码审查基线与已知待改进项** → [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md)
+- **手动安装、偏好配置和文档索引** → [docs/README.md](docs/README.md)
 
 ## 快速命令
 

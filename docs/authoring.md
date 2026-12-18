@@ -1,12 +1,12 @@
 # DIY Chef & Hat Authoring Guide
 
-[中文指南](authoring_CN.md) · [Back to README](../README.md)
+[中文指南](authoring_CN.md) · [Back to README](../README.md#english)
 
 Each DIY chef or DIY hat consists of Wavefront `.obj` meshes, `.png` textures, and `.txt` material parameter files.
 
 ## Creating a DIY Chef
 
-Place your chef folder under `BepInEx/plugins/OC2DIYChef/Resources/<FolderName>/` and add `<FolderName>` to `prefer.txt` to load it. Internally, the chef name is prefixed with `Chef_` unless `<FolderName>` already starts with `Chef_`.
+In the directory containing `DIYChefFastInit.dll`, put your chef in `Resources/<FolderName>/` and add `<FolderName>` to `prefer.txt` to make it selectable. Internally, the chef name is prefixed with `Chef_` unless `<FolderName>` already starts with `Chef_`.
 
 ### Required files
 
@@ -54,7 +54,7 @@ Material files use `Key=Float` lines (invariant decimal format), applied via `Ma
 
 ## Creating a DIY Hat
 
-Place your hat folder under `BepInEx/plugins/OC2DIYChef/Resources/HATS/<HatName>/`. All installed hat folders are discovered automatically on startup and `prefer.txt` refresh.
+Place your hat in `Resources/HATS/<HatName>/` under the plugin directory. The game discovers installed hats on startup and whenever it reloads `prefer.txt`.
 
 ### Required files
 
