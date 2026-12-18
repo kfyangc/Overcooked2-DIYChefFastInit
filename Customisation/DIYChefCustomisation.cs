@@ -44,7 +44,9 @@ namespace OC2DIYChef
             while (hats.MoveNext()) { }
             LoadAllDIYChef(metaGameProgress);
             ConfigureChefDefaults(metaGameProgress, hasPreferences);
-            ChefLoading.WarmDefault(diyChefs.Find(chef => chef.LocalID == initialDIYChefID));
+            // OnStartup warms the actual roll in RandomChef.ApplyChoice.
+            if (RandomChef.Mode != RandomChefMode.OnStartup)
+                ChefLoading.WarmDefault(diyChefs.Find(chef => chef.LocalID == initialDIYChefID));
             registered = true;
             IndexInstalled();
             DIYChefPlugin.Log("Register chefs=" + diyChefs.Count + " hats=" + diyHats.Count +

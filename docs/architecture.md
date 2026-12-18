@@ -39,8 +39,9 @@
 
 - 网格预览和已有模型的普通前端切换通过 `FrontendChef.SetChefData` 前缀拦截未就绪的 DIY 厨师/帽子，保留旧模型继续渲染，仅对每个 `ChefMeshReplacer.GetInstanceID()` 保留最新请求。
 - `Update()` 每次只推进一个活跃 `ResourceCache.Prepare()` 协程（玩家预览请求优先于独立 `requestedHats`），主线程每帧工作预算约 **3 ms**（后台 `ImportWorker` 尚未结束时立即 `yield`）。单次原生 Unity 调用（如 `Texture2D.Apply`）无法被预算抢占。
-- 注册后预热默认 DIY 厨师的 `FrontEnd` 模型，关卡内绑定后预热该厨师的 `UI` 模型。预热在玩家请求和独立帽子之后调度，共用原有预算。关卡厨师引用归零后取消未完成的 UI 预热。
-- **同步路径（`EnsureImmediate`）** 覆盖关卡、非网格首次显示、UI 模型和 `UIPlayerMenuBehaviour` 菜单。：由 `ChefMeshReplacer.SetChefData` 前缀触发，复用同资源同型号的进行中任务，取消冲突任务，通过 `Thread.Sleep(1)` 同步等待所需厨师与帽子就绪，单独记录 `<modelType> synchronous compatibility waitMs=...`。加载失败时回退至 `chef.template`。
+- 注册后预热默认 DIY 厨师的 `FrontEnd` 模型。启动随机模式跳过固定首选，在抽选后预热实际选中的 DIY 厨师。关卡内绑定后预热该厨师的 `UI` 模型，引用归零后取消未完成的 UI 预热。预热在玩家请求和独立帽子之后调度，共用原有预算。
+- **本地大厅首次显示**时，`PlayerHats.Bind` 已绑定本地用户。若首次请求是 DIY 厨师，`Submit` 直接放行且不登记异步请求，`ChefMeshReplacer.SetChefData` 前缀中的 `EnsureImmediate` 会继续同一型号的预热，同步等到厨师和帽子就绪。等待时间记录为 `FrontEnd synchronous compatibility waitMs=...`。厨师加载失败时回退至 `chef.template`。
+- **其他首次显示**中，启用外观包时，远端大厅、UI 模型和 `UIPlayerMenuBehaviour` 可先使用官方模板，资源就绪后再应用等待中的外观。网格预览仍异步加载。
 - **LRU 预算回收（`Trim`）**：当估算缓存字节超过内置内存预算（x86 `64 MiB` / x64 `128 MiB`）或常驻厨师数超过内置上限（x86 `3` / x64 `6`）时，按 `LastUsed` 回收闲置条目；`Bytes == 0`、`References != 0`、`resource == active` 或仍在等待队列（`Wants`）中的资源绝不回收。
 - **会话级失败锁存**：单次导入失败（`ImportFailed` / `FailedModels`）在当前游戏会话内保持锁存，不自动重试。
 

@@ -1,10 +1,10 @@
 # DIYChefFastInit 回归测试
 
-本目录包含 22 个独立可执行的回归测试项目与 5 个运行脚本，均**直接编译当前生产源码**并配合隔离替身，不启动 *Overcooked! 2*，也不改写游戏目录。各项目中间产物输出在被忽略的 `tests/obj/` 下。
+本目录包含 23 个独立可执行的回归测试项目与 5 个运行脚本，均**直接编译当前生产源码**并配合隔离替身，不启动 *Overcooked! 2*，也不改写游戏目录。各项目中间产物输出在被忽略的 `tests/obj/` 下。
 
 ## 环境要求
 
-- **纯托管测试**：18 个 `.NET` 测试项目分别面向 `net10.0`（10 个）或 `net11.0`（8 个），需安装对应 .NET SDK（若本机仅安装 `.NET 11`，运行 `net10.0` 项目可附加 `-p:RollForward=Major`）。
+- **纯托管测试**：19 个 `.NET` 测试项目分别面向 `net10.0`（11 个）或 `net11.0`（8 个），需安装对应 .NET SDK（若本机仅安装 `.NET 11`，运行 `net10.0` 项目可附加 `-p:RollForward=Major`）。
 - **需要游戏程序集的项目**：`DiskCacheRegression`、`ObjImportRegression` 及 4 个 `net35` Mono 项目需本地存在 *Overcooked! 2*（可通过 `-p:GameDir="..."` 或 `OC2_GAME_DIR` 指定）。
 - **x86 Mono 脚本**：`Run-DiskCacheMonoRegression.ps1`、`Run-PlayerHatRegression.ps1`、`Run-PortraitCacheMonoRegression.ps1` 会调用 `%WINDIR%/Microsoft.NET/Framework/v4.0.30319/csc.exe` 编译 `tools/research/chef-cache-probe/MonoCacheHost.cs`，并在游戏自带 `Overcooked2_Data/Mono/EmbedRuntime/mono.dll` 中运行，且缓存相关项目需先执行 `./tools/Fetch-Lz4.ps1`。
 
@@ -16,6 +16,7 @@
 dotnet run --project tests/I18nRegression.csproj -c Release
 dotnet run --project tests/ChefGridRegression.csproj -c Release
 dotnet run --project tests/ChefDefaultsRegression.csproj -c Release
+dotnet run --project tests/ChefLoadingRegression.csproj -c Release
 dotnet run --project tests/PlayerHatRegression.csproj -c Release
 ```
 
@@ -52,6 +53,7 @@ dotnet run --project tests/DiskCacheRegression.csproj -c Release -- --warm "<插
 | AppearanceMonoRegression.csproj | net35 | 游戏 Mono、LZ4、ChefCodec | WIC 缩放、WebP、Zstd、DHCF 热读、DXT1/5 缩小层、RGBA32 降级、损坏重建、取消释放、量化回退、整包及模拟第三人转发 |
 | AppearanceRegression.csproj | net10.0 | 无 | 指纹、索引损坏、四人快照、预览取消与断线重连 |
 | `ChefDefaultsRegression.csproj` | `net10.0` | 无 | `ChefDefaults`：官方/DIY 首位默认、联机替代顺序、`Chef_Snowman` 回退、纯 DIY 列表、未解锁过滤与初始同步派发 |
+| `ChefLoadingRegression.csproj` | `net10.0` | 无 | 用原生方法替身调用 `ChefLoading.Submit`、`EnsureImmediate` 与 `Update`，验证本地首次模型分配、复用预热、换人、失败回退、远端占位和预览取消。实际渲染需实机验证。 |
 | `ChefGridLoadingRegression.csproj` | `net11.0` | 无 | `ChefGridLoadingIndicator`：借用旋转图标与程序化回退环网格及旋转 |
 | `ChefGridLobbyRegression.csproj` | `net10.0` | 无 | `ChefGridLobby*`、`ChefGridPlayerContext`、`ChefGridPauseGuard`、`ChefGridWorldMap`（使用 `NativeStubs` 替身） |
 | `ChefGridPlayerMenuRegression.csproj` | `net10.0` | 无 | `ChefGridPlayerMenu`、`ChefGridFrontendUpdate`：街机名字栏独立按钮注入、布局导航、焦点恢复与根菜单更新恢复 |

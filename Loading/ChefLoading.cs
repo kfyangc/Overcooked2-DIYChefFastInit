@@ -139,13 +139,19 @@ namespace OC2DIYChef
                 request.Timer = previous.Timer;
             pending.Remove(id); // Includes switching back to a stock chef.
             if (Needed(request) == null && Resolve(data, request.Type) == data) return true;
-            // Let the native setter reach EnsureImmediate before it caches renderers.
-            // A new view has no previous outfit to keep on screen. Grid actors can wait.
-            if ((request.Type == ChefMeshReplacer.ChefModelType.UI ||
-                replacer.ChefModel == null || replacer.GetChefData() == null ||
-                replacer.GetComponent<UIPlayerMenuBehaviour>() != null) &&
+            bool first = replacer.ChefModel == null || replacer.GetChefData() == null;
+            bool playerMenu = replacer.GetComponent<UIPlayerMenuBehaviour>() != null;
+            if ((request.Type == ChefMeshReplacer.ChefModelType.UI || first || playerMenu) &&
                 replacer.GetComponent<ChefGridPortraitActor>() == null)
             {
+                // A pending request tells EnsureImmediate to show the template. For the
+                // local lobby's first DIY model, finish the warmup before the first draw.
+                if (first && !playerMenu && request.Type == ChefMeshReplacer.ChefModelType.FrontEnd &&
+                    data.Character is DIYChefAvatarData)
+                {
+                    var owner = replacer.GetComponent<PlayerHatOwner>();
+                    if (owner != null && owner.User != null && owner.User.IsLocal) return true;
+                }
                 if (PackageStore.Enabled)
                 {
                     request.Force = true;
