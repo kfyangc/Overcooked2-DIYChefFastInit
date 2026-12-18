@@ -53,25 +53,18 @@ namespace OC2DIYChef
         {
             if (!__runOriginal) return false;
             var messageType = (MessageType)reader.ReadByteAhead(8);
-            if (messageType == PlayerHatNetwork.Type)
+            if (messageType == PlayerHatNetwork.Type || messageType == DIYChefCustomisation.diyChefMessageType)
             {
+                // Ignore legacy DIYChef/hat wire payloads without parsing them: older plugin
+                // versions use different Type 68 layouts, and over-reading BitStreamReader
+                // exhausts _bufferLengthInBits (breaking PeerBase.HandleReceivedBatchMessage).
+                // Returning false matches vanilla Message.Deserialise so PeerBase skips by length.
                 __instance.Type = (MessageType)reader.ReadByte(8);
-                __instance.Payload = new PlayerHatMessage();
-                __result = __instance.Payload.Deserialise(reader);
+                __instance.Payload = null;
+                __result = false;
                 return false;
             }
-            if (messageType == DIYChefCustomisation.diyChefMessageType)
-            {
-                __instance.Type = (MessageType)reader.ReadByte(8);
-                __instance.Payload = new DIYChefMessage();
-                __instance.Payload.Deserialise(reader);
-                __result = true;
-                return false;
-            }
-            else
-            {
-                return true;
-            }
+            return true;
         }
 
         [HarmonyPrefix]
