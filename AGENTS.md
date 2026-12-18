@@ -9,7 +9,7 @@
 - **构建、源码目录、离线工具或外部插件兼容契约** → [docs/development.md](docs/development.md)
 - **修改任意子系统行为**（配置登记与 `prefer.txt` 热刷新、默认厨师与联机替代、按需加载与材质隔离、`DHCF` 磁盘缓存与 LZ4HC 压缩、厨师网格与实时预览/静态小图、输入保护与街机/地图入口、每玩家帽子与 `67`/`68` 联机协议、`ModelTest` 兼容） → [docs/architecture.md](docs/architecture.md)
 - **排查加载耗时/卡顿/32 位内存/取消链日志，或整理实机回归项** → [docs/diagnostics.md](docs/diagnostics.md)
-- **18 个回归测试项目与 x86 Mono 测试脚本入口及覆盖边界** → [tests/README.md](tests/README.md)
+- **回归测试项目与 x86 Mono 测试脚本入口及覆盖边界** → [tests/README.md](tests/README.md)
 - **DIY 厨师与帽子资源格式规范（模型/贴图/材质/`INFO`）** → [docs/authoring_CN.md](docs/authoring_CN.md)
 - **历史 2.5.0 全仓代码审查基线与已知待改进项** → [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md)
 
@@ -18,6 +18,8 @@
 ```powershell
 # 首次构建前拉取并校验固定版本 x86 LZ4 库（缓存于被忽略的 lib/）
 ./tools/Fetch-Lz4.ps1
+# 使用 Visual Studio 2022 C++ 和 CMake 构建 x86 外观编解码器
+./tools/Build-ChefCodec.ps1
 
 # 构建插件（输出 bin/Release/DIYChefFastInit.dll）
 dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
@@ -30,7 +32,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/Run-PlayerHatRegressio
 ## 全局硬约束
 
 1. **版本号唯一来源**：只在 [Plugin/Version.cs](Plugin/Version.cs) 修改 `PluginVersion.Value`（`[BepInPlugin]`、`Properties/AssemblyInfo.cs` 与 `OC2DIYChef.csproj` 自动同步）；文档中不硬编码版本号。
-2. **插件与联机身份兼容**：保持 GUID `dev.gua.overcooked.diychef`、命名空间 `OC2DIYChef` 与 `partial class Patch` 类型身份不变。消息类型 `67` 保持与上游兼容；消息类型 `68` 不含协议版本头，改动其线格式时必须同步核对版本兼容说明与双端测试。
+2. **插件与联机身份兼容**：保持 GUID `dev.gua.overcooked.diychef`、命名空间 `OC2DIYChef` 与 `partial class Patch` 类型身份不变。旧消息 `67` 和 `68` 只读类型并交由原版按长度跳过。更改联机协议时同步核对版本兼容说明与双端测试。
 3. **材质与网格所有权**：运行期实例材质必须通过 `Renderer.materials` 获取并排除 `ResourceCache.OwnsMaterial()`（不使用 `sharedMaterials` 或 `"(Instance)"` 名称猜测）；预制体绑定网格保持 `mesh.isReadable == true`（不在克隆前调用 `UploadMeshData(true)`）；`bindposes` 与 `boneWeights`（降序）须在 `mesh.triangles` 之前设置。
 4. **外部插件零耦合**：街机大厅入口（`ChefGridPlayerMenu`）保持零 `HostUtilities` 依赖且不修改原版 `m_menuOptions`；`ModelTestCompatibility` 保持零程序集引用并在反射/调用异常时静默降级。
 5. **内嵌资源与第三方署名**：更新 LZ4 版本时同步修改 `tools/Fetch-Lz4.ps1`、`AssetPipeline/Native/Lz4Codec.cs` 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；升级原生编解码器 `ChefCodec-x86.dll` 后须同步重跑 `tools/Build-ChefCodec.ps1` 并保留对应第三方许可证嵌入项。
