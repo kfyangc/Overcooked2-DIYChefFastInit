@@ -31,7 +31,9 @@ namespace OC2DIYChef.Extension
             else
             {
                 byte[] byteArray = (byte[])fieldInfo_byteArray.GetValue(instance);
-                byte b2 = byteArray[(int)fieldInfo_byteArrayIndex.GetValue(instance)];
+                int byteArrayIndex = (int)fieldInfo_byteArrayIndex.GetValue(instance);
+                if (byteArray == null || byteArrayIndex < 0 || byteArrayIndex >= byteArray.Length) return 0;
+                byte b2 = byteArray[byteArrayIndex];
                 int num2 = 8 - countOfBits;
                 b = (byte)(partialByte >> num2);
                 int num3 = num2 + cbitsInPartialByte;

@@ -240,17 +240,27 @@ namespace OC2DIYChef
             var entity = EntitySerialisationRegistry.GetEntry(uEntityID);
             var user = users._items[player];
             if (entity != null && entity.m_GameObject != null)
-            {
                 PlayerHats.Bind(entity.m_GameObject, user);
-                if (!user.IsLocal)
-                {
-                    // Native creation establishes all gameplay references before a late visual swap.
-                    LiveChefAppearance.Bind(entity.m_GameObject, user, uEntityID);
-                    return true;
-                }
-            }
             selectedChef = Appearance(player, user, selectedChef);
             return true;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ClientKitchenLoader), "ReplaceMesh")]
+        public static void ClientKitchenLoaderReplaceMeshPostfix(uint uEntityID)
+        {
+            FastList<User> users = ClientUserSystem.m_Users;
+            int player = users.FindIndex(x => x.EntityID == uEntityID || x.Entity2ID == uEntityID);
+            if (player < 0 || player >= DIYChefCustomisation.userDIYChefID.Length) return;
+            var user = users._items[player];
+            if (user == null || user.IsLocal) return;
+            var entity = EntitySerialisationRegistry.GetEntry(uEntityID);
+            if (entity == null || entity.m_GameObject == null) return;
+            var replacer = entity.m_GameObject.GetComponent<ChefMeshReplacer>();
+            var appliedData = replacer != null ? replacer.GetChefData() : null;
+            var appliedChef = appliedData != null ? appliedData.Character as DIYChefAvatarData : null;
+            int appliedId = appliedChef != null ? appliedChef.LocalID : ChefIdentity.Official;
+            LiveChefAppearance.Bind(entity.m_GameObject, user, uEntityID, appliedId);
         }
 
     }

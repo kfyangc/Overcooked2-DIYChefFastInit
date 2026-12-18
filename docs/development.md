@@ -47,7 +47,7 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 | `Plugin/` | BepInEx 入口（`DIYChefPlugin`）、`PluginVersion` 唯一版本常量与补丁注册顺序 |
 | `Infrastructure/` | 统一 12 语种多语言词条表与系统字体候选（`I18n`、`TextKey`，保留 UTF-8 BOM） |
 | `Customisation/` | `prefer.txt` 解析与 5 秒热刷新、厨师/帽子元数据登记、默认厨师与联机替代解析、每玩家帽子配置与事务、选人取消快照、原版选择与表情轮盘补丁 |
-| `Networking/` | DIY 厨师消息（类型 `67`）与玩家帽子消息（类型 `68`）编解码、联机同步入口、`BitStreamReader` 预读扩展、用户列表变更与断线压缩补丁 |
+| `Networking/` | Steam 房间外观快照、外观包传输、旧消息 `67` 和 `68` 的隔离处理、联机同步入口、`BitStreamReader` 预读扩展、用户列表变更与断线压缩补丁 |
 | `Loading/` | 按需加载调度（`ChefLoading`，约 3 ms 主线程预算与关卡内同步入口）、`ResourceCache` 生命周期与 LRU 回收、`ResourceUse` 渲染器实例引用计数与材质隔离 |
 | `AssetPipeline/Import/` | 后台工作线程资源导入（`ImportWorker`）、Wavefront OBJ 纯托管解析（`ObjImporter`） |
 | `AssetPipeline/Cache/` | `DHCF` 统一磁盘缓存容器（`AssetDiskCache`）、`.mesh` 读写与批量解码、`.texture` Schema 1/2 读写、后台低优先级 LZ4HC 压缩与独立头像写队列 |
@@ -61,7 +61,7 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 | `Compatibility/` | 可选 `ModelTest` 粒子兼容桥接（无编译期程序集引用） |
 | `Diagnostics/` | Windows `GetProcessMemoryInfo` 进程内存采样（`ProcessMemory`）、前端取消链只读观测器（`FrontendCancelTrace`） |
 | `assets/` | README 文档截图资源 |
-| `tests/` | 18 个独立托管/Mono 回归测试项目与 4 个运行脚本（见 [tests/README.md](../tests/README.md)） |
+| `tests/` | 独立托管/Mono 回归测试项目与运行脚本（见 [tests/README.md](../tests/README.md)） |
 | `tools/` | LZ4 拉取脚本、离线纹理缓存压缩工具及 `tools/research/` 下的 x86 Mono 性能探针 |
 | `docs/` | 开发者文档、双语自制厨师指南、多语种 `releases/` 归档与 2.5.0 审查基线（[CODE_REVIEW.md](CODE_REVIEW.md)） |
 

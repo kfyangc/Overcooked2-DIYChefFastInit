@@ -181,7 +181,7 @@ namespace OC2DIYChef
                 data = Resolve(data, request.Type);
                 return;
             }
-            if (request.Type == ChefMeshReplacer.ChefModelType.InGame && replacer.GetComponent<LiveChefAppearance>() != null)
+            if (request.Type == ChefMeshReplacer.ChefModelType.InGame && resource.IsHat && replacer.GetComponent<LiveChefAppearance>() != null)
             {
                 if (resource.Hat != null) RequestHat(resource.Hat);
                 return;

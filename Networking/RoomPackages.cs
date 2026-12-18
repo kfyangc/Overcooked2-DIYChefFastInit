@@ -112,8 +112,6 @@ namespace OC2DIYChef
                 DIYChefPlugin.Warn("Room package: " + job.Error);
                 return;
             }
-            if (job.Ready != null && Shareable(job.Reference.Source, job.Reference.Hat))
-                channel.Transfer.Provide(job.Reference.Hash, job.Ready);
         }
 
         void Include(Dictionary<string, PackageReference> required, Dictionary<string, PackageReference> refs)
@@ -179,7 +177,15 @@ namespace OC2DIYChef
                 Start(new Job { Local = prepare });
             long resident = 0;
             foreach (var entry in jobs.Values)
-                if (entry.Ready != null) resident += entry.Ready.Length;
+            {
+                if (entry.Ready == null) continue;
+                resident += entry.Ready.Length;
+                // Room revokes providers when sharing stops. A completed job
+                // survives that change and will never pass through Finish again.
+                // Provide checks this poll's allowlist before registering bytes.
+                if (entry.Checked && entry.Done && !entry.Cancelled && entry.Error == null)
+                    channel.Transfer.Provide(entry.Reference.Hash, entry.Ready);
+            }
             foreach (var pair in jobs)
             {
                 var job = pair.Value;
