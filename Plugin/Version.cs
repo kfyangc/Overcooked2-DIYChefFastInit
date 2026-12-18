@@ -2,6 +2,6 @@ namespace OC2DIYChef
 {
     internal static class PluginVersion
     {
-        public const string Value = "2.6.0.1";
+        public const string Value = "3.0.0";
     }
 }
