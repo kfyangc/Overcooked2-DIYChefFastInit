@@ -19,7 +19,8 @@ namespace OC2DIYChef.Research
                 AssetDiskCache.Root = root;
                 var first = new RoomTransfer(101, 512, (id,b,n) => SteamNetworking.Enqueue(1,b,n), Console.WriteLine);
                 var last = new RoomTransfer(103, 512, (id,b,n) => SteamNetworking.Enqueue(3,b,n), Console.WriteLine);
-                var middle = new RoomPackages(102, 512);
+                bool sharing = true;
+                var middle = new RoomPackages(102, 512, (key, hat) => sharing);
                 var author = new AppearanceSnapshot { Session = 101, Revision = 1 };
                 author.Slots.Add(new AppearanceSlot { Chef = source, ChefHat = "", SlotHat = "None", DefaultHat = "" });
                 var members = new Dictionary<ulong, PeerAppearance> { {1, new PeerAppearance()}, {3, new PeerAppearance()} };
@@ -47,6 +48,29 @@ namespace OC2DIYChef.Research
                 }
                 if (!received || middle.Chef(1, source) != 77 || first.SentBytes == 0)
                     throw new Exception("room forward failed");
+                // The same author keeps advertising this package throughout.
+                sharing = false;
+                middle.Poll(lobby, null, members, now);
+                received = false;
+                last.Request(hash, 2, now);
+                for (int i = 0; i < 200; i++)
+                {
+                    now += 0.01;
+                    last.Tick(now, false);
+                    middle.Pump(now);
+                }
+                if (received || middle.Chef(1, source) != 77)
+                    throw new Exception("revocation must stop sharing without losing local display");
+                sharing = true;
+                middle.Poll(lobby, null, members, now);
+                for (int i = 0; i < 2000 && !received; i++)
+                {
+                    now += 0.01;
+                    last.Tick(now, false);
+                    middle.Pump(now);
+                }
+                if (!received) throw new Exception("verified package not relayed after sharing resumes");
+                Console.WriteLine("PASS same-room relay after sharing resumes");
                 var cache = new OnlineCache(root);
                 if (cache.Read(hash) == null) throw new Exception("no reusable package");
                 author.Revision++;
