@@ -25,8 +25,8 @@
 dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 
 # 运行纯托管回归示例（不启动游戏、不改写游戏目录；完整清单见 tests/README.md）
-dotnet run --project tests/ChefGridRegression.csproj -c Release
-dotnet run --project tests/PlayerHatRegression.csproj -c Release
+./tests/Run-Tests.ps1 -Group ChefGrid,Selection
+dotnet run --project tests/Networking/LegacyMessageCompatRegression.csproj -c Release
 ```
 
 ## 全局硬约束

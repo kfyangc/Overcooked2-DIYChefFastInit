@@ -7,7 +7,7 @@
 - **游戏与插件运行环境**：Windows Steam x86 版 *Overcooked! 2*（含 BepInEx 5 x86），用于提供编译期引用的游戏 `Managed/` 与 `BepInEx/core/` 程序集
 - **.NET SDK**：
   - 编译主插件需 .NET SDK（[OC2DIYChef.csproj](../OC2DIYChef.csproj) 通过 `FrameworkPathOverride=$(GameDir)/Overcooked2_Data/Managed` 面向 `.NET Framework 3.5` / `C# 7.3`，开启 `AllowUnsafeBlocks`）
-  - 运行全部独立回归测试需 `.NET 10 SDK` 与 `.NET 11 SDK`（详见 [tests/README.md](../tests/README.md)）
+  - 离线回归使用 `.NET 10 SDK`，原生相关项目另需游戏自带 x86 Mono（详见 [tests/README.md](../tests/README.md)）
   - 运行 x86 Mono 回归脚本与离线探针需 Windows 自带 `.NET Framework 4.0` `csc.exe` 与游戏内嵌 `Overcooked2_Data/Mono/EmbedRuntime/mono.dll`
 
 ## 构建命令
@@ -61,7 +61,7 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 | `Compatibility/` | 可选 `ModelTest` 粒子兼容桥接（无编译期程序集引用） |
 | `Diagnostics/` | Windows `GetProcessMemoryInfo` 进程内存采样（`ProcessMemory`）、前端取消链只读观测器（`FrontendCancelTrace`） |
 | `assets/` | 手动安装示意图和官方厨师名称对照表 |
-| `tests/` | 独立托管/Mono 回归测试项目与运行脚本（见 [tests/README.md](../tests/README.md)） |
+| `tests/` | 按功能分组的托管与 Mono 回归，以及统一入口 `Run-Tests.ps1`（见 [tests/README.md](../tests/README.md)） |
 | `tools/` | LZ4 拉取脚本、离线纹理缓存压缩工具及 `tools/research/` 下的 x86 Mono 性能探针 |
 | `docs/` | [文档导航与手动安装](README.md)、双语制作指南、开发文档与[发布说明](releases/) |
 
@@ -69,7 +69,7 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 
 ## 回归测试与离线工具
 
-- **独立回归测试**：完整项目清单、SDK 要求与运行命令见 [tests/README.md](../tests/README.md)（头像缓存迁移细节另见 [tests/PortraitCache/README.md](../tests/PortraitCache/README.md)）。
+- **独立回归测试**：完整项目清单、SDK 要求与运行命令见 [tests/README.md](../tests/README.md)（头像缓存迁移细节另见 [头像缓存迁移回归](../tests/Assets/PortraitCache/README.md)）。
 - **离线纹理缓存批量压缩**：
   ```powershell
   ./tools/Compress-TextureCache.ps1

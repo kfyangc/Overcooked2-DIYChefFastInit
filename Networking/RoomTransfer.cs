@@ -34,8 +34,6 @@ namespace OC2DIYChef
 
         internal string Pending { get; private set; }
         internal int Uploads { get { return uploads.Count; } }
-        internal int Received { get { return offset; } }
-        internal ulong Provider { get { return provider; } }
         internal long SentBytes;
         internal Action<string, byte[]> Completed { get; set; }
         ulong origin, provider;

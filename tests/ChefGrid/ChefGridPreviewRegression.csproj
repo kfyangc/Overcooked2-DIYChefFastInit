@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <NoWarn>$(NoWarn);CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Preview/*.cs" />
+    <Compile Include="../../ChefGrid/Portraits/ChefGridPreviewScene.cs" />
+    <Compile Include="../../ChefGrid/Portraits/ChefGridAlphaMask.cs" />
+    <Compile Include="../../ChefGrid/Portraits/ChefGridHeading.cs" />
+  </ItemGroup>
+</Project>
