@@ -77,7 +77,12 @@ namespace OC2DIYChef
 
         internal ImportWorker(string path, bool hat, Predicate<string> allowsPart)
         { this.path = path; this.hat = hat; this.allowsPart = allowsPart; }
-        internal void Start() { new Thread(Read) { IsBackground = true, Name = "DIYChef import" }.Start(); }
+        internal void Start(bool backgroundCache = false)
+        {
+            var thread = new Thread(Read) { IsBackground = true, Name = "DIYChef import" };
+            if (backgroundCache) thread.Priority = ThreadPriority.BelowNormal;
+            thread.Start();
+        }
         internal void Cancel()
         {
             Cancelled = true;

@@ -53,6 +53,7 @@ namespace OC2DIYChef
         static readonly List<float> frames = new List<float>();
         static float nextReport;
         internal static bool Applying;
+        internal static bool Idle { get { return work == null && pending.Count == 0 && warmups.Count == 0 && requestedHats.Count == 0; } }
         internal static bool Diagnostics { get { return diagnostics != null && diagnostics.Value; } }
 
         internal static void Configure(ConfigFile config)

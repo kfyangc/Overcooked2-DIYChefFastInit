@@ -60,6 +60,31 @@ static class ChefLoadingRegression
 
     static void Main()
     {
+        var a = new DIYChefAvatarData();
+        var b = new DIYChefAvatarData();
+        b.Resources.Source.Hash = "b";
+        LobbyChefCache.Schedule(new[] { a, b });
+        LobbyChefCache.Tick(true);
+        Check(ImportWorker.Last == null, "wait for source hash");
+        a.Resources.Source.Hash = "a";
+        LobbyChefCache.Tick(false);
+        Check(ImportWorker.Last == null, "foreground work takes priority");
+        LobbyChefCache.Tick(true);
+        var first = ImportWorker.Last;
+        LobbyChefCache.Schedule(new[] { b });
+        LobbyChefCache.Tick(true);
+        Check(first.Cancelled && first == ImportWorker.Last, "refresh cancels and drains old worker");
+        first.Finish();
+        LobbyChefCache.Tick(true);
+        ImportWorker.Last.Finish();
+        LobbyChefCache.Tick(true);
+        Check(a.Resources.Source.PackageHash == null && b.Resources.Source.PackageHash == "prepared",
+            "prepare only the new selection without instantiating a model");
+        a.Resources.Source.Error = "invalid";
+        LobbyChefCache.Schedule(new[] { a });
+        LobbyChefCache.Tick(true);
+        Check(ImportWorker.Last.Completed, "skip invalid entry");
+        LobbyChefCache.Reset();
         // Original startup order: a different preference was queued before the roll.
         var lobby = View(true);
         var rolled = new DIYChefAvatarData { HeadName = "ArcticFox" };

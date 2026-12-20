@@ -7,5 +7,6 @@
   <ItemGroup>
     <Compile Include="ChefLoading/*.cs" />
     <Compile Include="../../Loading/ChefLoading.cs" />
+    <Compile Include="../../Loading/LobbyChefCache.cs" />
   </ItemGroup>
 </Project>

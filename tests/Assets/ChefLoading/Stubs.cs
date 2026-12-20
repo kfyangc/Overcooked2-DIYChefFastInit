@@ -98,6 +98,7 @@ namespace OC2DIYChef
     }
     class DIYChefAvatarData : ChefAvatarData
     {
+        public static bool AllowsPart(string name) { return true; }
         public ChefAvatarData template = new ChefAvatarData();
         public ResourceCache Resources = new ResourceCache();
         public GameObject GetPrefab(ChefMeshReplacer.ChefModelType type) { return Resources.Model; }
@@ -107,6 +108,7 @@ namespace OC2DIYChef
     static class DIYChefCustomisation { public static List<HatData> diyHats = new List<HatData>(); public static void Shutdown() { } }
     class ResourceCache
     {
+        public AppearanceSource Source = new AppearanceSource();
         public static List<ResourceCache> All = new List<ResourceCache>();
         public static ResourceCache Worker = null;
         public ResourceCache Data = null;
@@ -136,7 +138,33 @@ namespace OC2DIYChef
         }
         public void Evict() { Model = null; }
     }
-    static class PackageStore { public static bool Enabled = true; }
+    class AppearanceSource { public string Hash, PackageHash, Error; }
+    class ImportWorker
+    {
+        public static ImportWorker Last;
+        public bool Completed, Cancelled;
+        public Exception Error;
+        public Func<Func<bool>, object> ReadPackage;
+        public ImportWorker(string path, bool hat, Predicate<string> parts) { }
+        public void Start(bool backgroundCache) { if (!backgroundCache) throw new Exception(); Last = this; }
+        public void Cancel() { Cancelled = true; }
+        public void Finish()
+        {
+            try { if (!Cancelled) ReadPackage(() => Cancelled); }
+            catch (Exception e) { Error = e; }
+            Completed = true;
+        }
+    }
+    static class PackageStore
+    {
+        public static bool Enabled = true;
+        public static object Load(AppearanceSource source, Func<bool> cancel, bool validateOnly)
+        {
+            if (!validateOnly || cancel()) throw new Exception();
+            source.PackageHash = "prepared";
+            return null;
+        }
+    }
     static class DIYChefPlugin { public static void Log(string message) { } public static void Warn(string message) { } }
     static class ConfigSettings { public const object HiddenTag = null; }
     static class AppearanceTexture { public static bool Dxt1, Dxt5; }
