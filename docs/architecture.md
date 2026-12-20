@@ -37,18 +37,23 @@
 
 ### 前端异步调度、预热与同步显示（`ChefLoading`）
 
+- 本地外观包未就绪且贴图缓存未命中时，导入线程用 WIC 解码边长不超过 2048 的 PNG，翻转为 Unity 行序。按 RGBA 各级 mip 的实际字节数申请缓冲。若加上已分配的原生像素缓冲超过 64 MiB，导入线程等待释放，取消时退出。主线程可在导入结束前逐张接收、上传并释放缓冲，用 `Apply(true, true)` 生成缩小层，日志标记 `source=worker-png`。超尺寸或 WIC 不支持的 PNG 仍可回退到 `LoadImage`。
+
 - 网格预览和已有模型的普通前端切换通过 `FrontendChef.SetChefData` 前缀拦截未就绪的 DIY 厨师/帽子，保留旧模型继续渲染，仅对每个 `ChefMeshReplacer.GetInstanceID()` 保留最新请求。
 - `Update()` 每次只推进一个活跃 `ResourceCache.Prepare()` 协程（玩家预览请求优先于独立 `requestedHats`），主线程每帧工作预算约 **3 ms**（后台 `ImportWorker` 尚未结束时立即 `yield`）。单次原生 Unity 调用（如 `Texture2D.Apply`）无法被预算抢占。
 - 注册后预热默认 DIY 厨师的 `FrontEnd` 模型。启动随机模式跳过固定首选，在抽选后预热实际选中的 DIY 厨师。关卡内绑定后预热该厨师的 `UI` 模型，引用归零后取消未完成的 UI 预热。预热在玩家请求和独立帽子之后调度，共用原有预算。
 - **本地大厅首次显示**时，`PlayerHats.Bind` 已绑定本地用户。若首次请求是 DIY 厨师，`Submit` 直接放行且不登记异步请求，`ChefMeshReplacer.SetChefData` 前缀中的 `EnsureImmediate` 会继续同一型号的预热，同步等到厨师和帽子就绪。等待时间记录为 `FrontEnd synchronous compatibility waitMs=...`。厨师加载失败时回退至 `chef.template`。
 - **其他首次显示**中，启用外观包时，远端大厅、UI 模型和 `UIPlayerMenuBehaviour` 可先使用官方模板，资源就绪后再应用等待中的外观。网格预览仍异步加载。
-- **LRU 预算回收（`Trim`）**：当估算缓存字节超过内置内存预算（x86 `64 MiB` / x64 `128 MiB`）或常驻厨师数超过内置上限（x86 `3` / x64 `6`）时，按 `LastUsed` 回收闲置条目；`Bytes == 0`、`References != 0`、`resource == active` 或仍在等待队列（`Wants`）中的资源绝不回收。
+- 注册或热刷新后，`ChefUiCache` 在全局空闲时逐个准备偏好列表里的本地 DIY 厨师，无需进入街机或启用手柄切换。后台优先复用本地包和 DXT 缓存，缺失时生成，逐张释放校验像素。主线程分帧构建 UI 预制体，预热时间片约 1 ms。玩家选择、帽子和进关加载优先。预热失败仍可按需导入，未完成预热时仍可能走原始 PNG 路径。
+- 启用全局预热时，本地可选厨师的 UI、FrontEnd 和 InGame 型号共用同一资源条目，即使尚未创建 UI 型号也可保留。全部资源合计目标 512 MiB，包含网格和纹理的估算值。其余资源仍受普通缓存限制（x86 64 MiB / 3 个厨师，x64 128 MiB / 6 个厨师）。`Trim` 优先回收从未使用的预热条目，再按实际使用时间回收最久未使用的条目。正在使用、构建或等待的资源不会被回收。此目标与单个外观包的解码预算独立。
+- 可用虚拟地址空间、物理内存和提交余量取最小值。低于 512 MiB 暂停构建 UI，低于 448 MiB 暂停新包任务并将目标减至 256 MiB，低于 384 MiB 取消后台包任务并恢复普通缓存策略。余量连续 3 秒达到 512 MiB 后恢复预热，跳过仍然就绪的模型。
 - **会话级失败锁存**：单次导入失败（`ImportFailed` / `FailedModels`）在当前游戏会话内保持锁存，不自动重试。
 
 ### 资源所有权、蒙皮绑定与材质隔离（`ResourceCache` / `MeshBinding` / `ResourceUse`）
 
 - `ResourceCache.Own<T>` 追踪所有插件创建的 Unity 对象，准备单型号变体时记录回滚检查点，确保取消或异常不会销毁已发布的其他型号变体。
-- **每渲染器独立蒙皮网格**：保留原始不可变几何数组，为每个渲染器新建完整绑定网格并保持 `mesh.isReadable == true`（**绝不在克隆预制体前调用 `UploadMeshData(true)`**）。刚性部件用 `SkinQuality.Bone1`，`Body_Body` 用 `SkinQuality.Bone2` 按顶点高度计算权重并降序排列；`bindposes` 与 `boneWeights` 必须在 `mesh.triangles` 之前赋值；超过 65,535 顶点自动启用 `IndexFormat.UInt32`。
+- `MeshCompaction` 在导入线程中合并位置、法线、UV 逐位相同且 UV 朝向一致的顶点，保留三角形顺序与镜像接缝。只修改交给 Unity 的私有几何数组，磁盘缓存、联机包和解码预算仍按原数据处理。导入日志的 `sourceVertices` 与 `runtimeVertices` 分别记录合并前后的顶点数。
+- 同一资源内，几何数据、权重规则和有序骨骼名称一致时共用只读方式使用的 Mesh，绑定矩阵由骨骼名确定。每个渲染器仍使用自己的骨骼 Transform 和材质。刚性部件用 `SkinQuality.Bone1`，`Body_Body` 用 `SkinQuality.Bone2` 按顶点高度计算权重并降序排列。`bindposes` 与 `boneWeights` 必须在 `mesh.triangles` 之前赋值。超过 65,535 顶点使用 `IndexFormat.UInt32`。保持 `mesh.isReadable == true`，克隆前禁止调用 `UploadMeshData(true)`。
 - **完整身体替换补丁**：`ChefMeshReplacer.ReplaceModel` transpiler 按方法签名与前置 `Ldstr "Body"` 定位并回退至 `"Body_Body"`，不依赖易碎的固定 IL 下标。
 - **渲染器实例材质隔离（`ResourceUse`）**：仅挂在运行期实例（绝不挂在预制体），维护 `ResourceCache.References` 引用计数。`CaptureMaterials()` 必须遍历 `renderer.materials`（强制取得每渲染器独立副本，不读取 `sharedMaterials`，也不凭名称中的 `"(Instance)"` 猜测所有权），并排除 `ResourceCache.OwnsMaterial()` 管理的共享材质，防止销毁餐车厨师时误毁 `ModelTest` 等外部插件的共享粒子预制体材质。
 

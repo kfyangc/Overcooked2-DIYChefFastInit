@@ -19,6 +19,7 @@
     <Compile Include="../../AssetPipeline/Native/NativePixelBuffer.cs" />
     <Compile Include="../../AssetPipeline/Import/ObjImporter.cs" />
     <Compile Include="../../AssetPipeline/Import/ImportWorker.cs" />
+    <Compile Include="../../AssetPipeline/Import/MeshCompaction.cs" />
     <Compile Include="../../AssetPipeline/Cache/*.cs" />
     <EmbeddedResource Include="../../lib/ChefCodec-x86.dll" LogicalName="OC2DIYChef.Native.ChefCodec.x86" />
     <EmbeddedResource Include="../../lib/libwebp-1.6.0/COPYING" LogicalName="OC2DIYChef.WebP.LICENSE" />

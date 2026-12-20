@@ -40,6 +40,7 @@ namespace OC2DIYChef
         internal string Source;
         internal byte[] Fingerprint, PNG;
         internal bool FromPackage = false;
+        internal bool DecodedPng;
         internal CachedTexture Cached;
     }
 
@@ -73,18 +74,60 @@ namespace OC2DIYChef
         }
 
         internal Func<Func<bool>, RawResources> ReadPackage = null;
+        internal Action<ObjImporter.MeshData, Func<bool>> PrepareMesh = null;
+        internal int SourceVertices, RuntimeVertices;
+        internal Func<string, Func<bool>, CachedTexture> DecodePng = null;
+        readonly Queue<KeyValuePair<string, RawTexture>> uploads = new Queue<KeyValuePair<string, RawTexture>>();
         internal bool OriginalFirst;
 
         internal ImportWorker(string path, bool hat, Predicate<string> allowsPart)
         { this.path = path; this.hat = hat; this.allowsPart = allowsPart; }
-        internal void Start() { new Thread(Read) { IsBackground = true, Name = "DIYChef import" }.Start(); }
+        internal void Start(bool backgroundCache = false)
+        {
+            var thread = new Thread(Read) { IsBackground = true, Name = "DIYChef import" };
+            if (backgroundCache) thread.Priority = ThreadPriority.BelowNormal;
+            thread.Start();
+        }
         internal void Cancel()
         {
             Cancelled = true;
+            lock (uploads)
+                while (uploads.Count != 0) uploads.Dequeue().Value.Cached.Dispose();
             var data = Interlocked.Exchange(ref Data, null);
             if (data != null) data.Dispose();
         }
+
+        // Ownership passes from the worker to the queue and then to the uploader.
+        internal bool TryTakeUpload(out KeyValuePair<string, RawTexture> item)
+        {
+            lock (uploads)
+            {
+                if (uploads.Count > 0)
+                {
+                    item = uploads.Dequeue();
+                    return true;
+                }
+            }
+            item = default(KeyValuePair<string, RawTexture>);
+            return false;
+        }
         void CheckCancelled() { if (Cancelled) throw new OperationCanceledException(); }
+        void Publish(RawResources result)
+        {
+            CheckCancelled();
+            if (PrepareMesh != null)
+            {
+                Stage = "prepare runtime meshes";
+                foreach (var part in result.Meshes.Values)
+                {
+                    SourceVertices += part.Vertices.Length;
+                    PrepareMesh(part, () => Cancelled);
+                    RuntimeVertices += part.Vertices.Length;
+                }
+                CheckCancelled();
+            }
+            Interlocked.Exchange(ref Data, result);
+        }
         void Read()
         {
             var timer = Stopwatch.StartNew();
@@ -105,8 +148,7 @@ namespace OC2DIYChef
                         {
                             result.Dispose();
                             result = prepared;
-                            CheckCancelled();
-                            Interlocked.Exchange(ref Data, result);
+                            Publish(result);
                             return;
                         }
                         OriginalFirst = true;
@@ -143,6 +185,12 @@ namespace OC2DIYChef
                             // Cache hits need a source digest, not a full PNG byte array.
                             cached = input.Cached = AssetDiskCache.ReadTexture(file, fingerprint, true, delegate { return Cancelled; });
                         }
+                        if (cached == null && OriginalFirst && DecodePng != null)
+                        {
+                            CheckCancelled();
+                            cached = input.Cached = DecodePng(file, () => Cancelled);
+                            input.DecodedPng = cached != null;
+                        }
                         if (cached == null)
                         {
                             CheckCancelled();
@@ -151,10 +199,20 @@ namespace OC2DIYChef
                             // changed between the initial lookup and this cache miss.
                             if (AssetDiskCache.Enabled) fingerprint = AssetDiskCache.Fingerprint(png);
                         }
-                        if (cached != null) TextureCacheHits++;
+                        if (cached != null && !input.DecodedPng) TextureCacheHits++;
                         if (fingerprint != null) textureKeys[Convert.ToBase64String(fingerprint)] = key;
                         input.Fingerprint = fingerprint;
                         input.PNG = cached == null ? png : null;
+                        if (cached != null && OriginalFirst && DecodePng != null)
+                        {
+                            // A later PNG can be waiting on these bytes, including disk hits.
+                            lock (uploads)
+                            {
+                                CheckCancelled();
+                                uploads.Enqueue(new KeyValuePair<string, RawTexture>(key, input));
+                                result.Textures.Remove(key);
+                            }
+                        }
                     }
                     TextureReadMs = timer.Elapsed.TotalMilliseconds;
                     foreach (string file in files)
@@ -188,9 +246,8 @@ namespace OC2DIYChef
                         }
                         result.Materials.Add(System.IO.Path.GetFileNameWithoutExtension(file), values);
                     }
-                    CheckCancelled();
-                    Interlocked.Exchange(ref Data, result);
                     MaterialReadMs = timer.Elapsed.TotalMilliseconds - TextureReadMs - MeshReadMs;
+                    Publish(result);
                 }
             }
             catch (Exception ex) { Error = ex; }

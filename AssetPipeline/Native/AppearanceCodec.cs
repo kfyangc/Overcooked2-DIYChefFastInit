@@ -118,7 +118,7 @@ namespace OC2DIYChef
             finally { release(data); }
         }
 
-        internal static unsafe NativePixelBuffer Pixels(byte[] webp, int width, int height, bool mips = false)
+        internal static NativePixelBuffer AllocatePixels(int width, int height, bool mips, Func<bool> pngCancelled = null)
         {
             if (width < 1 || height < 1 || width > MaxEdge || height > MaxEdge) throw new FormatException("WebP dimensions");
             int length = width * height * 4;
@@ -132,7 +132,7 @@ namespace OC2DIYChef
                     size += w*h*4;
                 }
             }
-            var pixels = new NativePixelBuffer(size);
+            var pixels = new NativePixelBuffer(size, pngCancelled);
             try
             {
                 // Unity's raw upload requires a full chain even when Apply regenerates it.
@@ -142,6 +142,16 @@ namespace OC2DIYChef
                     for (int offset = length; offset < size; offset += zeros.Length)
                         Marshal.Copy(zeros, 0, NativePixelBuffer.Offset(pixels.Pointer, offset), Math.Min(size-offset, zeros.Length));
                 }
+                return pixels;
+            }
+            catch { pixels.Dispose(); throw; }
+        }
+
+        internal static unsafe NativePixelBuffer Pixels(byte[] webp, int width, int height, bool mips = false)
+        {
+            var pixels = AllocatePixels(width, height, mips);
+            try
+            {
                 fixed (byte* address = webp)
                     if (decode((IntPtr)address, webp.Length, pixels.Pointer, width, height) != 1)
                         throw new FormatException("WebP decode");

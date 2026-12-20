@@ -10,6 +10,47 @@ namespace OC2DIYChef
         internal static bool Dxt1, Dxt5;
         static readonly object conversion = new object();
 
+        // For a local cache miss, avoid Unity LoadImage on the render thread.
+        // Hold the file open while WIC reads it so dimensions cannot change mid-read.
+        internal static CachedTexture ReadOriginal(string path, Func<bool> cancelled)
+        {
+            using (var file = File.OpenRead(path))
+            {
+                var header = new byte[24];
+                if (file.Read(header, 0, header.Length) != header.Length ||
+                    header[0] != 137 || header[1] != 80 || header[2] != 78 || header[3] != 71 ||
+                    header[16] != 0 || header[17] != 0 || header[20] != 0 || header[21] != 0) return null;
+                int w = header[18] * 256 + header[19], h = header[22] * 256 + header[23];
+                if (w < 1 || h < 1 || w > AppearanceCodec.MaxEdge || h > AppearanceCodec.MaxEdge) return null;
+                var pixels = AppearanceCodec.AllocatePixels(w, h, true, cancelled);
+                try
+                {
+                    int actualWidth, actualHeight;
+                    AppearanceCodec.ReadPng(path, pixels, out actualWidth, out actualHeight);
+                    if (actualWidth != w || actualHeight != h) return null;
+                    // WIC rows start at the top. Unity raw textures start at the bottom.
+                    int stride = w * 4;
+                    var top = new byte[stride];
+                    var bottom = new byte[stride];
+                    for (int y = 0; y < h / 2; y++)
+                    {
+                        var a = NativePixelBuffer.Offset(pixels.Pointer, y * stride);
+                        var b = NativePixelBuffer.Offset(pixels.Pointer, (h - y - 1) * stride);
+                        System.Runtime.InteropServices.Marshal.Copy(a, top, 0, stride);
+                        System.Runtime.InteropServices.Marshal.Copy(b, bottom, 0, stride);
+                        System.Runtime.InteropServices.Marshal.Copy(top, 0, b, stride);
+                        System.Runtime.InteropServices.Marshal.Copy(bottom, 0, a, stride);
+                    }
+                    var result = new CachedTexture { Width = w, Height = h, MipCount = 1,
+                        Format = (int)TextureFormat.RGBA32, NativePixels = pixels };
+                    pixels = null;
+                    return result;
+                }
+                catch (FormatException) { return null; }
+                finally { if (pixels != null) pixels.Dispose(); }
+            }
+        }
+
         internal static int Layout(int w, int h, int block, out int mips)
         {
             int length = 0;

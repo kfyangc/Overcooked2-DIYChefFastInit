@@ -41,7 +41,7 @@
 
 ### 加载与资源 · Assets
 
-- [ChefLoadingRegression](Assets/ChefLoadingRegression.csproj) 检查本地首次显示、预热复用、换人、失败回退和远端异步加载。
+- [ChefLoadingRegression](Assets/ChefLoadingRegression.csproj) 检查本地首次显示、预热复用、跨型号缓存回收、兼容骨骼的网格共享、换人、失败回退和远端异步加载。网格绑定测试使用模拟渲染器。
 - [ResourceUseRegression](Assets/ResourceUseRegression.csproj) 检查材质所有权、引用计数及销毁清理。
 - [ObjImportRegression](Assets/ObjImportRegression.csproj) † 从 Git 提交 `a7245bbf` 提取原始解析器，逐项比较 OBJ 几何数据，并检查蒙皮权重。
 - [DiskCacheRegression](Assets/DiskCacheRegression.csproj) † 和 [DiskCacheMonoRegression](Assets/DiskCacheMonoRegression.csproj) † 分别用 .NET 与 x86 Mono 检查网格和贴图读写、压缩、校验、队列与取消。

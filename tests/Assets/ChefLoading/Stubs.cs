@@ -40,7 +40,7 @@ namespace UnityEngine
     }
     public class Renderer : MonoBehaviour { }
     public class Camera { public static Camera current; public static Action<Camera> onPostRender; }
-    static class Time { public const int frameCount = 0; public const float unscaledDeltaTime = 0, realtimeSinceStartup = 0; }
+    static class Time { public const int frameCount = 0; public const float unscaledDeltaTime = 0; public static float realtimeSinceStartup; }
     enum TextureFormat { DXT1, DXT5 }
     static class SystemInfo { public static bool SupportsTextureFormat(TextureFormat format) { return true; } }
 }
@@ -98,6 +98,7 @@ namespace OC2DIYChef
     }
     class DIYChefAvatarData : ChefAvatarData
     {
+        public static bool AllowsPart(string name) { return true; }
         public ChefAvatarData template = new ChefAvatarData();
         public ResourceCache Resources = new ResourceCache();
         public GameObject GetPrefab(ChefMeshReplacer.ChefModelType type) { return Resources.Model; }
@@ -107,6 +108,9 @@ namespace OC2DIYChef
     static class DIYChefCustomisation { public static List<HatData> diyHats = new List<HatData>(); public static void Shutdown() { } }
     class ResourceCache
     {
+        internal readonly List<MeshBinding> Bindings = new List<MeshBinding>();
+        internal Mesh Own(Mesh mesh, long bytes) { Bytes += (int)bytes; return mesh; }
+        public AppearanceSource Source = new AppearanceSource();
         public static List<ResourceCache> All = new List<ResourceCache>();
         public static ResourceCache Worker = null;
         public ResourceCache Data = null;
@@ -120,7 +124,7 @@ namespace OC2DIYChef
         public bool Fail, Pause;
         public bool Ready(ChefMeshReplacer.ChefModelType type) { return Model != null; }
         public bool Failed(ChefMeshReplacer.ChefModelType type) { return ImportFailed || FailedModels.Contains(type); }
-        public IEnumerator Prepare(ChefMeshReplacer.ChefModelType type)
+        public IEnumerator Prepare(ChefMeshReplacer.ChefModelType type, bool preparedOnly = false)
         {
             Starts++;
             if (Pause)
@@ -134,9 +138,35 @@ namespace OC2DIYChef
             if (Fail) throw new FormatException("fixture");
             Model = new GameObject();
         }
-        public void Evict() { Model = null; }
+        public void Evict() { Model = null; Bytes = 0; }
     }
-    static class PackageStore { public static bool Enabled = true; }
+    class AppearanceSource { public string Hash, PackageHash, Error; }
+    class ImportWorker
+    {
+        public static ImportWorker Last;
+        public bool Completed, Cancelled;
+        public Exception Error;
+        public Func<Func<bool>, object> ReadPackage;
+        public ImportWorker(string path, bool hat, Predicate<string> parts) { }
+        public void Start(bool backgroundCache) { if (!backgroundCache) throw new Exception(); Last = this; }
+        public void Cancel() { Cancelled = true; }
+        public void Finish()
+        {
+            try { if (!Cancelled) ReadPackage(() => Cancelled); }
+            catch (Exception e) { Error = e; }
+            Completed = true;
+        }
+    }
+    static class PackageStore
+    {
+        public static bool Enabled = true;
+        public static object Load(AppearanceSource source, Func<bool> cancel, bool validateOnly)
+        {
+            if (!validateOnly || cancel()) throw new Exception();
+            source.PackageHash = "prepared";
+            return null;
+        }
+    }
     static class DIYChefPlugin { public static void Log(string message) { } public static void Warn(string message) { } }
     static class ConfigSettings { public const object HiddenTag = null; }
     static class AppearanceTexture { public static bool Dxt1, Dxt5; }
@@ -158,9 +188,14 @@ namespace OC2DIYChef
         public void Dispose() { }
     }
     static class Lz4Codec { public static bool Initialise(string path, Action<string> log) { return true; } }
-    static class TextureUpgrade { public static void Update(ResourceCache active) { } public static void Shutdown() { } }
+    static class TextureUpgrade { public static void Update(ResourceCache active, bool allowStart = true) { } public static void Shutdown() { } }
     static class ChefSelectionMenu { public static void Clear() { } }
-    static class ProcessMemory { public static string Read() { return ""; } }
+    static class ProcessMemory
+    {
+        public static int Available = 800;
+        public static int AvailableMiB(out string limiting) { limiting = "address"; return Available; }
+        public static string Read() { return ""; }
+    }
     static class ChefGridPortraitCache { public const int PendingWriteBytes = 0; }
     static class NativePixelBuffer { public const int AllocatedBytes = 0; }
 }

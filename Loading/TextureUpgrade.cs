@@ -50,13 +50,13 @@ namespace OC2DIYChef
             worker.Start();
         }
 
-        internal static void Update(ResourceCache active)
+        internal static void Update(ResourceCache active, bool allowStart = true)
         {
             if (worker != null && !worker.Completed) return;
             if (target == null)
             {
                 worker = null;
-                Start();
+                if (allowStart) Start();
                 return;
             }
             if (target == active) return;

@@ -48,11 +48,13 @@ namespace OC2DIYChef
         static ConfigEntry<bool> diagnostics;
         static IEnumerator work;
         static ResourceCache active;
+        static bool preparingUI;
         static ChefMeshReplacer.ChefModelType activeType;
         static long workTicks;
         static readonly List<float> frames = new List<float>();
         static float nextReport;
         internal static bool Applying;
+        internal static bool Idle { get { return work == null && pending.Count == 0 && warmups.Count == 0 && requestedHats.Count == 0; } }
         internal static bool Diagnostics { get { return diagnostics != null && diagnostics.Value; } }
 
         internal static void Configure(ConfigFile config)
@@ -169,7 +171,7 @@ namespace OC2DIYChef
         {
             if (replacer == null) return;
             pending.Remove(replacer.GetInstanceID());
-            if (active != null && !Wants(active)) CancelWork();
+            if (!preparingUI && active != null && !Wants(active)) CancelWork();
         }
 
         internal static bool HasPendingExcept(ChefMeshReplacer replacer)
@@ -211,18 +213,23 @@ namespace OC2DIYChef
                 {
                     Advance();
                     if (work != null && ResourceCache.Worker != null && !ResourceCache.Worker.Completed)
+                    {
+                        // A synchronous load also has to release completed upgrades holding pixel buffers.
+                        TextureUpgrade.Update(active, false);
                         Thread.Sleep(1);
+                    }
                 }
             }
             data = Resolve(data, request.Type);
             DIYChefPlugin.Log(request.Type + " synchronous compatibility waitMs=" + timer.Elapsed.TotalMilliseconds.ToString("F2"));
         }
 
-        static void StartWork(ResourceCache resource, ChefMeshReplacer.ChefModelType type)
+        static void StartWork(ResourceCache resource, ChefMeshReplacer.ChefModelType type, bool preload = false)
         {
             active = resource; activeType = type;
             workTicks = 0;
-            work = resource.Prepare(type);
+            preparingUI = preload;
+            work = resource.Prepare(type, preload);
         }
 
         static void Advance()
@@ -234,10 +241,16 @@ namespace OC2DIYChef
                 DIYChefPlugin.Log("PrepareCost " + active.Name + "/" + activeType + " mainThreadMs=" +
                     ((workTicks + Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency).ToString("F2"));
                 (work as IDisposable)?.Dispose();
-                work = null; active = null;
+                work = null; active = null; preparingUI = false;
             }
             catch (Exception ex)
             {
+                if (preparingUI)
+                {
+                    DIYChefPlugin.Log("Deferred UI " + active.Name + ": " + ex.Message);
+                    CancelWork();
+                    return;
+                }
                 if (!active.Imported) active.ImportFailed = true;
                 else active.FailedModels.Add(activeType);
                 DIYChefPlugin.Log("Loading failed chef=" + active.Name + " resource=" + active.Path +
@@ -250,7 +263,7 @@ namespace OC2DIYChef
         static void CancelWork()
         {
             if (work != null) (work as IDisposable)?.Dispose();
-            work = null; active = null;
+            work = null; active = null; preparingUI = false;
         }
 
         internal static void Update()
@@ -266,7 +279,14 @@ namespace OC2DIYChef
                     !item.Value.View.isActiveAndEnabled)
                     pending.Remove(item.Key);
 
-            if (active != null && !Wants(active)) CancelWork();
+            if (preparingUI)
+            {
+                bool same = pending.Count == 1 && pending.Values.Any(r =>
+                    r.Type == activeType && Needed(r) == active);
+                if (!ChefUiCache.CanPrepare || (pending.Count != 0 && !same) || requestedHats.Count != 0 || warmups.Count != 0)
+                    CancelWork();
+            }
+            else if (active != null && !Wants(active)) CancelWork();
             if (work == null)
             {
                 foreach (var request in pending.Values)
@@ -288,10 +308,15 @@ namespace OC2DIYChef
                         StartWork(item.Key, item.Value);
                         break;
                     }
+                if (work == null && pending.Count == 0)
+                {
+                    var next = ChefUiCache.Take();
+                    if (next != null) StartWork(next, ChefMeshReplacer.ChefModelType.UI, true);
+                }
             }
             var slice = Stopwatch.StartNew();
             // No fixed "one operation per frame" latency; consume up to 3 ms of ready work.
-            while (work != null && slice.Elapsed.TotalMilliseconds < 3)
+            while (work != null && slice.Elapsed.TotalMilliseconds < (preparingUI ? 1 : 3))
             {
                 Advance();
                 if (ResourceCache.Worker != null && !ResourceCache.Worker.Completed) break;
@@ -345,19 +370,38 @@ namespace OC2DIYChef
 
         static void Trim()
         {
-            long total = ResourceCache.All.Sum(x => x.Bytes);
-            int chefs = ResourceCache.All.Count(x => !x.IsHat && x.Bytes != 0);
+            long total = 0, ordinary = 0;
+            int chefs = 0;
             long target = Math.Max(1, CacheBudgetMiB) * 1024L * 1024L;
             int limit = Math.Max(1, MaxCachedChefs);
-            if (total <= target && chefs <= limit) return;
+            long combined = ChefUiCache.Enabled ? ChefUiCache.Budget : target;
+            foreach (var resource in ResourceCache.All)
+            {
+                if (resource.Bytes == 0) continue;
+                total += resource.Bytes;
+                if (ChefUiCache.Retain(resource)) continue;
+                ordinary += resource.Bytes;
+                if (!resource.IsHat) chefs++;
+            }
+            if (total <= combined && ordinary <= target && chefs <= limit) return;
             foreach (var resource in ResourceCache.All.Where(x => x.Bytes != 0).OrderBy(x => x.LastUsed))
             {
-                if (total <= target && chefs <= limit) break;
+                if (total <= combined && ordinary <= target && chefs <= limit) break;
                 if (resource.Bytes == 0 || resource.References != 0 || resource == active || Wants(resource)) continue;
+                if (ChefUiCache.Retain(resource))
+                {
+                    if (total <= combined) continue;
+                }
+                else
+                {
+                    ordinary -= resource.Bytes;
+                    if (!resource.IsHat) chefs--;
+                }
                 DIYChefPlugin.Log("Evict " + resource.Name + " bytes=" + resource.Bytes + " reason=cache-budget");
                 total -= resource.Bytes;
-                if (!resource.IsHat) chefs--;
                 resource.Evict();
+                // Spread a large batch of Unity destruction over several frames.
+                if (chefs > limit + 2L) break;
             }
         }
 
@@ -379,7 +423,8 @@ namespace OC2DIYChef
                             AssetDiskCache.PendingWriteBytes + ChefGridPortraitCache.PendingWriteBytes) +
                         " nativePixelBytes=" + NativePixelBuffer.AllocatedBytes +
                         " pinned=" + ResourceCache.All.Count(x => x.References > 0) +
-                        " budgetBlockedByPins=" + (ResourceCache.All.Sum(x => x.Bytes) > Math.Max(1, CacheBudgetMiB) * 1024L * 1024L) +
+                        " budgetBlockedByPins=" + (ResourceCache.All.Sum(x => x.Bytes) >
+                            (ChefUiCache.Enabled ? ChefUiCache.Budget : Math.Max(1, CacheBudgetMiB) * 1024L * 1024L)) +
                         " pending=" + pending.Count + " active=" + (active == null ? "-" : active.Name));
             }
             catch (Exception ex) { DIYChefPlugin.Log("Memory sample unavailable: " + ex.Message); }

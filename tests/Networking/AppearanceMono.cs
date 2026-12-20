@@ -51,27 +51,102 @@ namespace OC2DIYChef.Research
             }
         }
 
+        static unsafe void CheckOriginal(RawTexture input)
+        {
+            if (!input.DecodedPng || input.Cached == null || input.PNG != null)
+                throw new Exception("local PNG was not decoded on the worker");
+            var cached = input.Cached;
+            int w, h;
+            using (var source = new NativePixelBuffer(cached.Width * cached.Height * 4))
+            {
+                AppearanceCodec.ReadPng(input.Source, source, out w, out h);
+                if (w != cached.Width || h != cached.Height) throw new Exception("PNG dimensions");
+                var src = (uint*)source.Pointer;
+                var dst = (uint*)cached.NativePixels.Pointer;
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        if (src[y*w+x] != dst[(h-y-1)*w+x]) throw new Exception("PNG pixel or row mismatch");
+            }
+        }
+
         static void Foreground(AppearanceSource source, bool original)
         {
             var worker = new ImportWorker(source.DirectoryPath, source.Hat != null, source.Allows);
             worker.ReadPackage = cancel => PackageStore.TryPrepared(source, cancel);
+            worker.DecodePng = AppearanceTexture.ReadOriginal;
+            worker.PrepareMesh = MeshCompaction.Compact;
             worker.Start();
             try
             {
                 var timer = Stopwatch.StartNew();
-                while (!worker.Completed)
+                int uploads = 0;
+                while (true)
                 {
                     if (timer.ElapsedMilliseconds > 10000) throw new Exception("foreground blocked behind encoder");
-                    System.Threading.Thread.Sleep(1);
+                    bool done = worker.Completed;
+                    KeyValuePair<string, RawTexture> item;
+                    if (worker.TryTakeUpload(out item))
+                    {
+                        using (item.Value.Cached) CheckOriginal(item.Value);
+                        uploads++;
+                    }
+                    else if (done) break;
+                    else System.Threading.Thread.Sleep(1);
                 }
                 if (worker.Error != null) throw worker.Error;
-                if (worker.OriginalFirst != original || worker.Data.Textures.Count == 0)
+                if (worker.OriginalFirst != original || uploads + worker.Data.Textures.Count == 0)
                     throw new Exception("wrong foreground path");
                 foreach (var input in worker.Data.Textures.Values)
+                {
                     if (input.FromPackage == original || !original && input.Cached.NativePixels == null)
                         throw new Exception("wrong foreground texture");
+                    if (original && input.PNG != null)
+                        using (var supported = AppearanceTexture.ReadOriginal(input.Source, () => false))
+                            if (supported != null) throw new Exception("supported PNG fell back to Unity");
+                }
+                if (original) Console.WriteLine("Foreground worker uploads=" + uploads + " remaining=" + worker.Data.Textures.Count);
             }
             finally { worker.Cancel(); }
+        }
+
+        static void CheckPngBudget()
+        {
+            const int mib = 1024 * 1024;
+            using (var other = new NativePixelBuffer(16 * mib))
+            using (var first = AppearanceCodec.AllocatePixels(2048, 2048, true, () => false))
+            using (var second = AppearanceCodec.AllocatePixels(2048, 2048, true, () => false))
+            {
+                if (first.Length != 22369620 || NativePixelBuffer.AllocatedBytes != 16 * mib + first.Length * 2)
+                    throw new Exception("unexpected PNG mip allocation");
+                using (var waiting = new System.Threading.ManualResetEvent(false))
+                {
+                    Exception error = null;
+                    var thread = new System.Threading.Thread(() =>
+                    {
+                        try
+                        {
+                            using (AppearanceCodec.AllocatePixels(2048, 2048, true, () => { waiting.Set(); return false; })) { }
+                        }
+                        catch (Exception ex) { error = ex; }
+                    }) { IsBackground = true };
+                    thread.Start();
+                    if (!waiting.WaitOne(2000, false) || thread.Join(50)) throw new Exception("third PNG did not wait");
+                    first.Dispose();
+                    if (!thread.Join(2000) || error != null) throw new Exception("PNG did not resume on release", error);
+                }
+                using (var blocked = new NativePixelBuffer(16 * mib))
+                {
+                    int checks = 0;
+                    try
+                    {
+                        using (AppearanceCodec.AllocatePixels(2048, 2048, true, () => ++checks > 1)) { }
+                        throw new Exception("blocked PNG ignored cancellation");
+                    }
+                    catch (OperationCanceledException) { }
+                }
+            }
+            if (NativePixelBuffer.AllocatedBytes != 0) throw new Exception("PNG buffer leak");
+            Console.WriteLine("PASS exact mip allocation, wait, release and cancellation");
         }
 
         static void CheckUpgrade(AppearanceSource source)
@@ -106,7 +181,8 @@ namespace OC2DIYChef.Research
             try
             {
                 AssetDiskCache.Root = root;
-                Foreground(source, true);
+                using (var concurrent = new NativePixelBuffer(32 * 1024 * 1024))
+                    Foreground(source, true);
                 if (source.PackageHash != null) throw new Exception("foreground performed encoding");
                 lock (source) Foreground(source, true);
                 CheckUpgrade(source);
@@ -260,6 +336,41 @@ namespace OC2DIYChef.Research
             Console.WriteLine("PASS geometry over 32 MiB, v1 exclusion, shared texture and invalid reference");
         }
 
+        static void CheckGeometry(RawResources raw, string name)
+        {
+            long before = 0, after = 0, vertices = 0, compact = 0, indices = 0;
+            var timer = new Stopwatch();
+            foreach (var part in raw.Meshes)
+            {
+                var data = part.Value;
+                var p = (Vector3[])data.Vertices.Clone();
+                var n = (Vector3[])data.Normals.Clone();
+                var uv = (Vector2[])data.UV.Clone();
+                var triangles = (int[])data.Triangles.Clone();
+                timer.Start();
+                MeshCompaction.Compact(data, null);
+                timer.Stop();
+                if (triangles.Length != data.Triangles.Length) throw new Exception("triangle count");
+                for (int i = 0; i < triangles.Length; i++)
+                {
+                    int a = triangles[i], b = data.Triangles[i];
+                    if (!p[a].Equals(data.Vertices[b]) || !n[a].Equals(data.Normals[b]) ||
+                        !uv[a].Equals(data.UV[b])) throw new Exception("changed corner in " + name + "/" + part.Key);
+                }
+                vertices += p.Length;
+                compact += data.Vertices.Length;
+                indices += triangles.Length;
+                before += p.LongLength * 32 + triangles.LongLength * 4;
+                after += data.EstimatedBytes;
+                if (part.Key == "Knife") continue;
+                before += 2 * (p.LongLength * 80 + triangles.LongLength * 4);
+                after += 2 * (data.Vertices.LongLength * 80 + triangles.LongLength * 4);
+            }
+            Console.WriteLine("Runtime mesh " + name + " vertices=" + vertices + " unique=" + compact +
+                " triangles=" + indices/3 + " uiGeometryBefore=" + before + " after=" + after +
+                " workerMs=" + timer.Elapsed.TotalMilliseconds.ToString("F2"));
+        }
+
         static void Packages(string root, string output)
         {
             int budget = AppearanceLimitException.DecodedLimit;
@@ -272,6 +383,7 @@ namespace OC2DIYChef.Research
             try { AppearanceLimitException.CheckTransfer(8 * 1024 * 1024 + 1); throw new Exception("oversize accepted"); }
             catch (AppearanceLimitException e) { if (!e.Transfer) throw; }
             CheckFallback();
+            CheckPngBudget();
             CheckDxt(output);
             CheckSharedBudget();
             PackageStore.Enabled = true;
@@ -308,6 +420,7 @@ namespace OC2DIYChef.Research
                 {
                     decodes.Add(watch.Elapsed.TotalMilliseconds);
                     if (body != (source.Body ?? "") || data.Meshes.Count == 0) throw new Exception("package mismatch");
+                    CheckGeometry(data, Path.GetFileName(path));
                     foreach (var input in data.Textures.Values)
                     {
                         resident += input.Cached.PixelLength;

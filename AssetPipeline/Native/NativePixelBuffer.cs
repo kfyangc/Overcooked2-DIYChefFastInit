@@ -10,6 +10,8 @@ namespace OC2DIYChef
     internal sealed class NativePixelBuffer : IDisposable
     {
         const int ChunkSize = 65536;
+        const int PngBudget = 64 * 1024 * 1024;
+        static readonly object capacity = new object();
         static long allocatedBytes;
         IntPtr memory;
         internal readonly int Length;
@@ -23,12 +25,25 @@ namespace OC2DIYChef
             }
         }
 
-        internal NativePixelBuffer(int length)
+        internal NativePixelBuffer(int length, Func<bool> pngCancelled = null)
         {
             if (length < 1) throw new ArgumentOutOfRangeException("length");
             Length = length;
-            memory = Marshal.AllocHGlobal(length);
-            Interlocked.Add(ref allocatedBytes, length);
+            lock (capacity)
+            {
+                if (pngCancelled != null)
+                {
+                    if (length > PngBudget) throw new ArgumentOutOfRangeException("length");
+                    while (allocatedBytes + length > PngBudget)
+                    {
+                        if (pngCancelled()) throw new OperationCanceledException();
+                        Monitor.Wait(capacity, 20);
+                    }
+                    if (pngCancelled()) throw new OperationCanceledException();
+                }
+                memory = Marshal.AllocHGlobal(length);
+                Interlocked.Add(ref allocatedBytes, length);
+            }
         }
 
         internal static IntPtr Offset(IntPtr pointer, int offset)
@@ -77,7 +92,11 @@ namespace OC2DIYChef
             IntPtr pointer = Interlocked.Exchange(ref memory, IntPtr.Zero);
             if (pointer == IntPtr.Zero) return;
             Marshal.FreeHGlobal(pointer);
-            Interlocked.Add(ref allocatedBytes, -Length);
+            lock (capacity)
+            {
+                Interlocked.Add(ref allocatedBytes, -Length);
+                Monitor.PulseAll(capacity);
+            }
         }
     }
 }

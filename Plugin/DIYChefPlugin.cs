@@ -98,6 +98,7 @@ namespace OC2DIYChef
             DIYChefCustomisation.UpdatePreferences();
             ShareConsentDialog.Tick();
             SteamAppearance.Tick();
+            ChefUiCache.Tick(ChefLoading.Idle);
             ChefLoading.Update();
             PlayerHats.Update();
             AppearanceNoticeView.Tick();
