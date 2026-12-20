@@ -40,7 +40,7 @@ namespace UnityEngine
     }
     public class Renderer : MonoBehaviour { }
     public class Camera { public static Camera current; public static Action<Camera> onPostRender; }
-    static class Time { public const int frameCount = 0; public const float unscaledDeltaTime = 0, realtimeSinceStartup = 0; }
+    static class Time { public const int frameCount = 0; public const float unscaledDeltaTime = 0; public static float realtimeSinceStartup; }
     enum TextureFormat { DXT1, DXT5 }
     static class SystemInfo { public static bool SupportsTextureFormat(TextureFormat format) { return true; } }
 }
@@ -190,8 +190,8 @@ namespace OC2DIYChef
     static class ChefSelectionMenu { public static void Clear() { } }
     static class ProcessMemory
     {
-        public static bool Space = true;
-        public static bool HasCacheSpace() { return Space; }
+        public static int Available = 800;
+        public static int AvailableMiB(out string limiting) { limiting = "address"; return Available; }
         public static string Read() { return ""; }
     }
     static class ChefGridPortraitCache { public const int PendingWriteBytes = 0; }

@@ -279,7 +279,7 @@ namespace OC2DIYChef
             {
                 bool same = pending.Count == 1 && pending.Values.Any(r =>
                     r.Type == activeType && Needed(r) == active);
-                if (!ChefUiCache.Enabled || (pending.Count != 0 && !same) || requestedHats.Count != 0 || warmups.Count != 0)
+                if (!ChefUiCache.CanPrepare || (pending.Count != 0 && !same) || requestedHats.Count != 0 || warmups.Count != 0)
                     CancelWork();
             }
             else if (active != null && !Wants(active)) CancelWork();

@@ -91,14 +91,23 @@ static class ChefLoadingRegression
                 chefs[i].Resources.Starts == 1, "warm switch applies immediately without another import");
         }
         chefs[1].Resources.References = 1;
-        ProcessMemory.Space = false;
+        ProcessMemory.Available = 490;
+        ChefUiCache.Tick(true);
+        Drain();
+        Check(!ChefUiCache.CanPrepare && chefs[2].Resources.Model != null, "short dip preserves prepared models");
+        ProcessMemory.Available = 300;
         ChefUiCache.Tick(true);
         Drain();
         Check(!ChefUiCache.Enabled && chefs[1].Resources.Model != null && chefs[2].Resources.Model == null,
             "memory pressure restores normal cache and preserves pinned model");
-        ProcessMemory.Space = true;
+        ProcessMemory.Available = 800;
         ChefUiCache.Tick(true);
         Check(!ChefUiCache.Enabled, "no eviction and rebuild loop");
+        Time.realtimeSinceStartup += 5;
+        ChefUiCache.Tick(true);
+        Drain();
+        Check(ChefUiCache.Enabled && chefs[2].Resources.Model != null && chefs[1].Resources.Starts == 1,
+            "recover UI preloads after transient pressure without rebuilding retained models");
         ChefUiCache.Reset();
         ResourceCache.All.Clear();
     }

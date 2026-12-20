@@ -9,8 +9,12 @@ namespace OC2DIYChef
         static readonly HashSet<ResourceCache> selected = new HashSet<ResourceCache>();
         static readonly List<ResourceCache> prepared = new List<ResourceCache>();
         static int cursor;
+        static bool paused;
+        static float resumeAt;
         internal static bool Enabled { get; private set; }
-        internal const long Budget = 512L * 1024 * 1024;
+        internal static bool CanPrepare { get { return Enabled && !paused; } }
+        const long MaxBudget = 512L * 1024 * 1024;
+        internal static long Budget { get; private set; }
         static ImportWorker worker;
         static ResourceCache current;
 
@@ -20,6 +24,8 @@ namespace OC2DIYChef
             selected.Clear();
             prepared.Clear();
             Enabled = false;
+            paused = false;
+            Budget = MaxBudget;
             cursor = 0;
             if (worker != null) worker.Cancel();
             current = null;
@@ -40,16 +46,46 @@ namespace OC2DIYChef
                 resource.Ready(ChefMeshReplacer.ChefModelType.UI);
         }
 
+        static bool CheckMemory()
+        {
+            string limiting;
+            int available = ProcessMemory.AvailableMiB(out limiting);
+            if (available < 512)
+            {
+                if (!paused)
+                    DIYChefPlugin.Log("UI preloading paused: " + limiting + " availableMiB=" + available);
+                paused = true;
+                resumeAt = UnityEngine.Time.realtimeSinceStartup + 3;
+                // Release a fraction of the working set before falling back to the small cache.
+                if (available < 384 && Enabled)
+                {
+                    Enabled = false;
+                    DIYChefPlugin.Log("UI cache reduced: " + limiting + " availableMiB=" + available);
+                    if (current != null)
+                    {
+                        queued.Enqueue(current);
+                        current = null;
+                        worker.Cancel();
+                    }
+                }
+                else if (available < 448) Budget = MaxBudget / 2;
+            }
+            else if (paused && UnityEngine.Time.realtimeSinceStartup >= resumeAt)
+            {
+                paused = false;
+                Enabled = true;
+                cursor = 0;
+                Budget = MaxBudget;
+                DIYChefPlugin.Log("UI preloading resumed: " + limiting + " availableMiB=" + available);
+            }
+            return available >= 448 && Enabled;
+        }
+
         // Disk-only pass. Validation builds the DXT mip chain and releases each
         // texture immediately, even when the UI has no room for another prefab.
         internal static void Tick(bool idle)
         {
-            // Stay on the small working set until the next registration or preference reload.
-            if (Enabled && !ProcessMemory.HasCacheSpace())
-            {
-                DIYChefPlugin.Log("UI preloading stopped: low memory");
-                Reset();
-            }
+            bool disk = selected.Count != 0 && CheckMemory();
             if (worker != null)
             {
                 if (!worker.Completed) return;
@@ -60,7 +96,7 @@ namespace OC2DIYChef
                 current = null;
                 worker = null;
             }
-            if (!idle || queued.Count == 0) return;
+            if (!disk || !idle || queued.Count == 0) return;
             var next = queued.Peek();
             var source = next.Source;
             if (source.Hash == null && source.Error == null) return;
@@ -76,7 +112,7 @@ namespace OC2DIYChef
         // One pass per registration. Do not repeatedly rebuild evicted models.
         internal static ResourceCache Take()
         {
-            if (!Enabled || cursor >= prepared.Count) return null;
+            if (!CanPrepare || cursor >= prepared.Count) return null;
             long used = 0;
             foreach (var resource in ResourceCache.All) used += resource.Bytes;
             if (used >= Budget) return null;
