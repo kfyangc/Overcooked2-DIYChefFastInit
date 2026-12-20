@@ -13,6 +13,9 @@ namespace OC2DIYChef
         DialogMissingTexture,
         DialogNameConflict,
         DialogHatInvalid,
+        ShareDecodedLimit,
+        ShareTransferLimit,
+        ShareProtocolV1Limit,
 
         // Chef grid overlay
         GridTitle,
@@ -213,6 +216,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "Missing main texture: {0}";
             t[(int)TextKey.DialogNameConflict] = "Name conflict: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Invalid hat: {0}";
+            t[(int)TextKey.ShareDecodedLimit] = "Cannot share {0}. Models and textures exceed {1} MiB.";
+            t[(int)TextKey.ShareTransferLimit] = "Cannot share {0}. The package exceeds {1} MiB.";
+            t[(int)TextKey.ShareProtocolV1Limit] = "{0} exceeds the limits for older clients. Teammates can update or install it locally.";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";
             t[(int)TextKey.GridBack] = "BACK P1";
@@ -293,6 +299,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "缺失主贴图：{0}";
             t[(int)TextKey.DialogNameConflict] = "名称冲突：{0}、{1}";
             t[(int)TextKey.DialogHatInvalid] = "帽子不可用：{0}";
+            t[(int)TextKey.ShareDecodedLimit] = "无法分享「{0}」。模型与贴图合计超过 {1} MiB。";
+            t[(int)TextKey.ShareTransferLimit] = "无法分享「{0}」。联机包超过 {1} MiB。";
+            t[(int)TextKey.ShareProtocolV1Limit] = "「{0}」超出旧版接收限制。旧版队友可更新插件或在本地安装同款。";
 
             t[(int)TextKey.GridTitle] = "选择厨师 · {0} 位厨师";
             t[(int)TextKey.GridBack] = "返回 P1";
@@ -373,6 +382,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "缺少主貼圖：{0}";
             t[(int)TextKey.DialogNameConflict] = "名稱衝突：{0}、{1}";
             t[(int)TextKey.DialogHatInvalid] = "帽子不可用：{0}";
+            t[(int)TextKey.ShareDecodedLimit] = "無法分享「{0}」。模型與貼圖合計超過 {1} MiB。";
+            t[(int)TextKey.ShareTransferLimit] = "無法分享「{0}」。連線套件超過 {1} MiB。";
+            t[(int)TextKey.ShareProtocolV1Limit] = "「{0}」超出舊版接收限制。舊版隊友可更新外掛或在本機安裝同款。";
 
             t[(int)TextKey.GridTitle] = "選擇廚師 · {0} 位廚師";
             t[(int)TextKey.GridBack] = "返回 P1";
@@ -453,6 +465,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "メインテクスチャがありません：{0}";
             t[(int)TextKey.DialogNameConflict] = "名前が重複しています：{0}、{1}";
             t[(int)TextKey.DialogHatInvalid] = "無効な帽子：{0}";
+            t[(int)TextKey.ShareDecodedLimit] = "「{0}」はモデルとテクスチャの合計が {1} MiB を超えるため共有できません。";
+            t[(int)TextKey.ShareTransferLimit] = "「{0}」はパッケージが {1} MiB を超えるため共有できません。";
+            t[(int)TextKey.ShareProtocolV1Limit] = "「{0}」は旧版の上限を超えています。旧版の仲間は更新するか、同じ外見を個別に導入してください。";
 
             t[(int)TextKey.GridTitle] = "シェフ選択 · {0} 人";
             t[(int)TextKey.GridBack] = "戻る P1";
@@ -533,6 +548,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "기본 텍스처 누락: {0}";
             t[(int)TextKey.DialogNameConflict] = "이름 충돌: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "사용할 수 없는 모자: {0}";
+            t[(int)TextKey.ShareDecodedLimit] = "{0} 공유 불가. 모델과 텍스처의 합계가 {1} MiB를 초과합니다.";
+            t[(int)TextKey.ShareTransferLimit] = "{0} 공유 불가. 패키지가 {1} MiB를 초과합니다.";
+            t[(int)TextKey.ShareProtocolV1Limit] = "{0}은 구버전의 제한을 초과합니다. 구버전 팀원은 플러그인을 업데이트하거나 같은 외형을 직접 설치하세요.";
 
             t[(int)TextKey.GridTitle] = "셰프 선택 · {0}명";
             t[(int)TextKey.GridBack] = "뒤로 P1";
@@ -613,6 +631,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "Texture principale manquante : {0}";
             t[(int)TextKey.DialogNameConflict] = "Conflit de noms : {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Chapeau invalide : {0}";
+            t[(int)TextKey.ShareDecodedLimit] = "Partage de {0} impossible. Les modèles et textures dépassent {1} MiB.";
+            t[(int)TextKey.ShareTransferLimit] = "Partage de {0} impossible. Le paquet dépasse {1} MiB.";
+            t[(int)TextKey.ShareProtocolV1Limit] = "{0} dépasse les limites des anciennes versions. Vos coéquipiers peuvent mettre à jour le mod ou installer cette apparence.";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";
             t[(int)TextKey.GridBack] = "RETOUR P1";
@@ -693,6 +714,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "Texture principale mancante: {0}";
             t[(int)TextKey.DialogNameConflict] = "Conflitto di nomi: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Cappello non valido: {0}";
+            t[(int)TextKey.ShareDecodedLimit] = "Impossibile condividere {0}. Modelli e texture superano {1} MiB.";
+            t[(int)TextKey.ShareTransferLimit] = "Impossibile condividere {0}. Il pacchetto supera {1} MiB.";
+            t[(int)TextKey.ShareProtocolV1Limit] = "{0} supera i limiti delle versioni precedenti. I compagni possono aggiornare la mod o installare l’aspetto in locale.";
 
             t[(int)TextKey.GridTitle] = "CHEF · {0}";
             t[(int)TextKey.GridBack] = "INDIETRO P1";
@@ -773,6 +797,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "Haupttextur fehlt: {0}";
             t[(int)TextKey.DialogNameConflict] = "Namenskonflikt: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Ungültiger Hut: {0}";
+            t[(int)TextKey.ShareDecodedLimit] = "{0} kann nicht geteilt werden. Modelle und Texturen überschreiten {1} MiB.";
+            t[(int)TextKey.ShareTransferLimit] = "{0} kann nicht geteilt werden. Das Paket überschreitet {1} MiB.";
+            t[(int)TextKey.ShareProtocolV1Limit] = "{0} ist für ältere Versionen zu groß. Teammitglieder können die Mod aktualisieren oder das Aussehen lokal installieren.";
 
             t[(int)TextKey.GridTitle] = "KÖCHE · {0}";
             t[(int)TextKey.GridBack] = "ZURÜCK P1";
@@ -853,6 +880,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "Falta la textura principal: {0}";
             t[(int)TextKey.DialogNameConflict] = "Conflicto de nombres: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Sombrero no válido: {0}";
+            t[(int)TextKey.ShareDecodedLimit] = "No se puede compartir {0}. Los modelos y las texturas superan {1} MiB.";
+            t[(int)TextKey.ShareTransferLimit] = "No se puede compartir {0}. El paquete supera {1} MiB.";
+            t[(int)TextKey.ShareProtocolV1Limit] = "{0} supera el límite de las versiones anteriores. Tus compañeros pueden actualizar el mod o instalar la apariencia localmente.";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";
             t[(int)TextKey.GridBack] = "ATRÁS P1";
@@ -933,6 +963,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "Отсутствует основная текстура: {0}";
             t[(int)TextKey.DialogNameConflict] = "Конфликт имён: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Недопустимая шляпа: {0}";
+            t[(int)TextKey.ShareDecodedLimit] = "Не удалось отправить {0}. Модели и текстуры занимают более {1} МиБ.";
+            t[(int)TextKey.ShareTransferLimit] = "Не удалось отправить {0}. Размер пакета превышает {1} МиБ.";
+            t[(int)TextKey.ShareProtocolV1Limit] = "{0} превышает лимит старых версий. Другие игроки могут обновить мод или установить этот облик локально.";
 
             t[(int)TextKey.GridTitle] = "ШЕФЫ · {0}";
             t[(int)TextKey.GridBack] = "НАЗАД P1";
@@ -1013,6 +1046,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "Brak głównej tekstury: {0}";
             t[(int)TextKey.DialogNameConflict] = "Konflikt nazw: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Nieprawidłowe nakrycie głowy: {0}";
+            t[(int)TextKey.ShareDecodedLimit] = "Nie można udostępnić {0}. Modele i tekstury przekraczają łącznie {1} MiB.";
+            t[(int)TextKey.ShareTransferLimit] = "Nie można udostępnić {0}. Pakiet przekracza {1} MiB.";
+            t[(int)TextKey.ShareProtocolV1Limit] = "{0} przekracza limity starszych wersji. Inni gracze mogą zaktualizować mod lub zainstalować ten wygląd lokalnie.";
 
             t[(int)TextKey.GridTitle] = "SZEFOWIE · {0}";
             t[(int)TextKey.GridBack] = "WRÓĆ P1";
@@ -1093,6 +1129,9 @@ namespace OC2DIYChef
             t[(int)TextKey.DialogMissingTexture] = "Textura principal ausente: {0}";
             t[(int)TextKey.DialogNameConflict] = "Conflito de nomes: {0}, {1}";
             t[(int)TextKey.DialogHatInvalid] = "Chapéu inválido: {0}";
+            t[(int)TextKey.ShareDecodedLimit] = "Não é possível compartilhar {0}. Os modelos e texturas excedem {1} MiB.";
+            t[(int)TextKey.ShareTransferLimit] = "Não é possível compartilhar {0}. O pacote excede {1} MiB.";
+            t[(int)TextKey.ShareProtocolV1Limit] = "{0} excede o limite das versões antigas. Os colegas podem atualizar o mod ou instalar a aparência localmente.";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";
             t[(int)TextKey.GridBack] = "VOLTAR P1";

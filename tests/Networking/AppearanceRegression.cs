@@ -169,10 +169,27 @@ static class AppearanceRegression
         Console.WriteLine("PASS online cache restart, quota, pins and package declarations");
     }
 
+    static void Notices(string root)
+    {
+        AssetDiskCache.Root = root;
+        foreach (string body in new[] { "Chef_Transfer", "Chef_Decoded" })
+        {
+            var source = Sample(Path.Combine(root, body), body);
+            for (int i = 0; i < 2; i++)
+                try { PackageStore.Load(source, null, i == 0); throw new Exception("invalid package published"); }
+                catch (AppearanceLimitException) { }
+            var notice = AppearanceNotice.Take();
+            Check(notice != null && notice.Name == body && notice.Cause == (body == "Chef_Transfer" ?
+                AppearanceNotice.Reason.Transfer : AppearanceNotice.Reason.Decoded), "limit warning with resource name");
+            Check(source.PackageHash == null && AppearanceNotice.Take() == null, "warn only once across preparation paths");
+        }
+        Console.WriteLine("PASS transfer and decode limit notices");
+    }
+
     static void Main()
     {
         string root = Path.Combine(Path.GetTempPath(), "appearance-" + Guid.NewGuid().ToString("N"));
-        try { Sources(root); Snapshots(); TransferRegression.Run(); Cache(root); }
+        try { Sources(root); Snapshots(); TransferRegression.Run(); Cache(root); Notices(root); }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 }

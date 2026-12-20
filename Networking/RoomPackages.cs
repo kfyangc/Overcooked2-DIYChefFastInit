@@ -66,6 +66,8 @@ namespace OC2DIYChef
                 if (!Shareable(source, hat)) return null;
                 var found = Installed(source);
                 if (found == null) return null;
+                if (v1 && required != null && found.PackageHash != null && found.ProtocolV1PackageHash == null)
+                    AppearanceNotice.Report(found, AppearanceNotice.Reason.ProtocolV1);
                 return v1 ? found.ProtocolV1PackageHash : found.PackageHash;
             });
             if (last != value)

@@ -4,6 +4,12 @@
 
 Each DIY chef or DIY hat consists of Wavefront `.obj` meshes, `.png` textures, and `.txt` material parameter files.
 
+## Sharing limits
+
+Each chef or hat has an 8 MiB package limit and a shared 128 MiB decode budget for geometry and unique textures. A triangle typically costs 108 bytes. Each texture counts as its packaged width × height × 4 bytes, so a 2048 × 2048 texture costs 16 MiB. Keep the part names you need. The plugin reuses identical PNG files automatically.
+
+If a limit is exceeded, an in-game notice names the resource and the reason. Reduce polygon counts or texture dimensions for the decode budget. Simplify meshes or texture detail for the package limit. If only older clients are affected, teammates can update the plugin or install the same appearance locally. Those clients require at most 32 MiB of geometry, 64 MiB total after expanding texture references, and an 8 MiB compatibility package.
+
 ## Creating a DIY Chef
 
 In the directory containing `DIYChefFastInit.dll`, put your chef in `Resources/<FolderName>/` and add `<FolderName>` to `prefer.txt` to make it selectable. Internally, the chef name is prefixed with `Chef_` unless `<FolderName>` already starts with `Chef_`.

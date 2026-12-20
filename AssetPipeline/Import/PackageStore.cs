@@ -47,6 +47,11 @@ namespace OC2DIYChef
         {
             if (!System.Threading.Monitor.TryEnter(source)) return null;
             try { return LoadCore(source, cancelled, false); }
+            catch (AppearanceLimitException error)
+            {
+                ReportLimit(source, error);
+                return null;
+            }
             finally { System.Threading.Monitor.Exit(source); }
         }
 
@@ -54,7 +59,17 @@ namespace OC2DIYChef
         // may be advertised to other members.
         internal static RawResources Load(AppearanceSource source, Func<bool> cancelled, bool validateOnly = false)
         {
-            lock (source) return LoadCore(source, cancelled, true, validateOnly);
+            try { lock (source) return LoadCore(source, cancelled, true, validateOnly); }
+            catch (AppearanceLimitException error)
+            {
+                ReportLimit(source, error);
+                throw;
+            }
+        }
+
+        static void ReportLimit(AppearanceSource source, AppearanceLimitException error)
+        {
+            AppearanceNotice.Report(source, error.Transfer ? AppearanceNotice.Reason.Transfer : AppearanceNotice.Reason.Decoded);
         }
 
         static RawResources LoadCore(AppearanceSource source, Func<bool> cancelled, bool create, bool validateOnly = false)

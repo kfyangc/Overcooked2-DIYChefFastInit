@@ -100,6 +100,7 @@ namespace OC2DIYChef
             SteamAppearance.Tick();
             ChefLoading.Update();
             PlayerHats.Update();
+            AppearanceNoticeView.Tick();
         }
 
         void LateUpdate()
@@ -115,6 +116,7 @@ namespace OC2DIYChef
 
         void OnDestroy()
         {
+            AppearanceNoticeView.Close();
             ShareConsentDialog.Shutdown();
             ChefGridLobby.ShutdownActive();
             if (ChefGridMenu.Active != null) ChefGridMenu.Active.CloseGrid();
