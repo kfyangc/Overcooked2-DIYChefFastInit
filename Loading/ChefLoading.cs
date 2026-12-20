@@ -379,7 +379,7 @@ namespace OC2DIYChef
             {
                 if (resource.Bytes == 0) continue;
                 total += resource.Bytes;
-                if (ChefUiCache.Retain(resource) || (preparingUI && resource == active)) continue;
+                if (ChefUiCache.Retain(resource)) continue;
                 ordinary += resource.Bytes;
                 if (!resource.IsHat) chefs++;
             }

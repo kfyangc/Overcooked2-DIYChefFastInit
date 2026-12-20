@@ -23,7 +23,8 @@ namespace OC2DIYChef
         internal DIYChefAvatarData Chef;
         internal HatData Hat;
         internal int References;
-        internal float LastUsed;
+        // ResourceUse records real use. Speculative builds stay first in eviction order.
+        internal float LastUsed = -1;
         internal long Bytes;
         internal bool Imported;
         internal bool OriginalFirst;
@@ -231,7 +232,6 @@ namespace OC2DIYChef
                     try { while (build.MoveNext()) yield return null; }
                     finally { var disposable = build as IDisposable; if (disposable != null) disposable.Dispose(); }
                 }
-                LastUsed = Time.realtimeSinceStartup;
                 completed = true;
                 if (OriginalFirst) TextureUpgrade.Enqueue(this);
                 DIYChefPlugin.Log("Ready " + Name + "/" + type + " prepareMs=" +
@@ -286,6 +286,7 @@ namespace OC2DIYChef
 
         internal void Evict()
         {
+            LastUsed = -1;
             OriginalFirst = false;
             TextureUpgrade.Forget(this);
             if (Chef != null) Chef.ClearPrefabs();

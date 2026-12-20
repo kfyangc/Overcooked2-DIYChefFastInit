@@ -114,6 +114,28 @@ static class ChefLoadingRegression
 
     static void Main()
     {
+        const int mib = 1024 * 1024;
+        var large = new DIYChefAvatarData();
+        var unused = new DIYChefAvatarData();
+        var other = new DIYChefAvatarData();
+        ChefUiCache.Schedule(new[] { large, unused, other });
+        ResourceCache.All.AddRange(new[] { large.Resources, unused.Resources, other.Resources });
+        large.Resources.Bytes = 102882776;
+        large.Resources.LastUsed = 10;
+        other.Resources.Bytes = 90 * mib;
+        other.Resources.LastUsed = 20;
+        Drain();
+        Check(large.Resources.Bytes != 0 && other.Resources.Bytes != 0,
+            "FrontEnd and game resources share the local budget before UI creation");
+        unused.Resources.Bytes = 330 * mib;
+        unused.Resources.LastUsed = -1;
+        Drain();
+        Check(unused.Resources.Bytes == 0 && large.Resources.Bytes != 0, "discard unused preloads before active choices");
+        other.Resources.Bytes = 420 * mib;
+        Drain();
+        Check(large.Resources.Bytes == 0 && other.Resources.Bytes != 0, "evict least recently used when combined budget fills");
+        ChefUiCache.Reset();
+        ResourceCache.All.Clear();
         PreloadedModels();
         var a = new DIYChefAvatarData();
         var b = new DIYChefAvatarData();

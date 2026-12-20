@@ -42,8 +42,9 @@ namespace OC2DIYChef
 
         internal static bool Retain(ResourceCache resource)
         {
-            return Enabled && selected.Contains(resource) &&
-                resource.Ready(ChefMeshReplacer.ChefModelType.UI);
+            // All variants share one owner. A FrontEnd-only chef must not fall back
+            // to the small ordinary cache just because its UI variant isn't ready.
+            return Enabled && selected.Contains(resource);
         }
 
         static bool CheckMemory()
