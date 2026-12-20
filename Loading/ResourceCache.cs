@@ -174,6 +174,8 @@ namespace OC2DIYChef
                                 " decodeUploadMs=" + upload.Elapsed.TotalMilliseconds.ToString("F2"));
                             yield return null;
                         }
+                        foreach (var alias in raw.TextureAliases)
+                            Textures.Add(alias.Key, Textures[alias.Value]);
                         foreach (string key in new List<string>(raw.Meshes.Keys))
                         {
                             var data = raw.Meshes[key];
@@ -242,7 +244,9 @@ namespace OC2DIYChef
                 Object.Destroy(texture);
                 throw;
             }
-            Textures[key] = texture;
+            // First display and package import may choose different owners for the same PNG.
+            foreach (string name in new List<string>(Textures.Keys))
+                if (Textures[name] == previous) Textures[name] = texture;
             Bytes += TextureBytes(texture) - TextureBytes(previous);
             owned.Remove(previous);
             owned.Add(texture);

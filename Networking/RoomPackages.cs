@@ -8,7 +8,8 @@ namespace OC2DIYChef
 {
     internal sealed class RoomPackages
     {
-        const string Key = "oc2.diychef.packages";
+        const string V1Key = "oc2.diychef.packages";
+        const string V2Key = "oc2.diychef.packages.v2";
         readonly SteamChannel channel;
         readonly Func<string, bool, bool> canShare;
         readonly OnlineCache cache = new OnlineCache(PackageStore.Root);
@@ -18,7 +19,7 @@ namespace OC2DIYChef
         readonly Dictionary<ulong, ulong> members = new Dictionary<ulong, ulong>();
         readonly Dictionary<string, double> attempts = new Dictionary<string, double>();
         readonly HashSet<string> failedSources = new HashSet<string>();
-        string last;
+        string lastV1, lastV2;
         Job worker;
         volatile bool closed;
 
@@ -57,10 +58,22 @@ namespace OC2DIYChef
             return null;
         }
 
-        static string LocalHash(string source)
+        void Publish(CSteamID lobby, AppearanceSnapshot local, bool v1, ref string last,
+            Dictionary<string, PackageReference> required)
         {
-            var found = Installed(source);
-            return found == null ? null : found.PackageHash;
+            string value = PackageReference.Encode(local, (source, hat) =>
+            {
+                if (!Shareable(source, hat)) return null;
+                var found = Installed(source);
+                if (found == null) return null;
+                return v1 ? found.ProtocolV1PackageHash : found.PackageHash;
+            });
+            if (last != value)
+            {
+                SteamMatchmaking.SetLobbyMemberData(lobby, v1 ? V1Key : V2Key, value);
+                last = value;
+            }
+            if (required != null) Include(required, PackageReference.Decode(0, local, value));
         }
 
         void Run(Job job)
@@ -128,13 +141,11 @@ namespace OC2DIYChef
             AppearanceSource prepare = null;
             if (local != null)
             {
-                string value = PackageReference.Encode(local, (source, hat) => Shareable(source, hat) ? LocalHash(source) : null);
-                if (last != value)
-                {
-                    SteamMatchmaking.SetLobbyMemberData(lobby, Key, value);
-                    last = value;
-                }
-                Include(required, PackageReference.Decode(0, local, value));
+                bool needsV1 = false;
+                foreach (var peer in peers.Values)
+                    if (peer.Current != null && peer.Current.Protocol == AppearanceSnapshot.ProtocolV1) needsV1 = true;
+                Publish(lobby, local, false, ref lastV2, required);
+                Publish(lobby, local, true, ref lastV1, needsV1 ? required : null);
                 foreach (var slot in PackageReference.Sources(local))
                 {
                     if (!Shareable(slot.Source, slot.Hat)) continue;
@@ -149,7 +160,8 @@ namespace OC2DIYChef
                 if (remote == null) continue;
                 members.Add(pair.Key, remote.Session);
                 var refs = PackageReference.Decode(pair.Key, remote,
-                    SteamMatchmaking.GetLobbyMemberData(lobby, new CSteamID(pair.Key), Key));
+                    SteamMatchmaking.GetLobbyMemberData(lobby, new CSteamID(pair.Key),
+                        remote.Protocol == AppearanceSnapshot.ProtocolV1 ? V1Key : V2Key));
                 declarations.Add(pair.Key, refs);
                 Include(required, refs);
             }
@@ -202,7 +214,8 @@ namespace OC2DIYChef
                     if (!Shareable(job.Reference.Source, job.Reference.Hat)) continue;
                     if (worker == null && installed.PackageHash == null && !failedSources.Contains(installed.Hash))
                         Start(new Job { Local = installed });
-                    if (installed.PackageHash == pair.Key) job.Checked = false;
+                    if (installed.PackageHash == pair.Key || installed.ProtocolV1PackageHash == pair.Key)
+                        job.Checked = false;
                     continue;
                 }
                 if (job.Reference.Owner == 0 || channel.Transfer.Pending != null) continue;

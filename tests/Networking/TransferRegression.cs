@@ -157,7 +157,7 @@ namespace OC2DIYChef
         internal const int MaxSize = 8388608;
         internal static byte[] Encode(AppearanceSource source, Func<bool> cancelled) { throw new NotSupportedException(); }
         internal static RawResources Decode(byte[] bytes, string hash, string key, string hat, Predicate<string> allowed,
-            Func<bool> cancelled, out string body, bool validateOnly = false) { throw new NotSupportedException(); }
+            Func<bool> cancelled, out string body, bool validateOnly = false, Action<byte[]> v1Package = null) { throw new NotSupportedException(); }
         internal static string Digest(byte[] data) { return Convert.ToBase64String(AssetHash.Compute(data)); }
     }
 }

@@ -201,6 +201,15 @@ namespace OC2DIYChef.Research
 
         static void Packages(string root, string output)
         {
+            int budget = AppearanceLimitException.DecodedLimit;
+            AppearanceLimitException.Charge(ref budget, 80 * 1024 * 1024);
+            AppearanceLimitException.Charge(ref budget, 48 * 1024 * 1024);
+            if (budget != 0) throw new Exception("128 MiB boundary");
+            try { AppearanceLimitException.Charge(ref budget, 1); throw new Exception("over budget accepted"); }
+            catch (AppearanceLimitException e) { if (e.Transfer) throw; }
+            AppearanceLimitException.CheckTransfer(8 * 1024 * 1024);
+            try { AppearanceLimitException.CheckTransfer(8 * 1024 * 1024 + 1); throw new Exception("oversize accepted"); }
+            catch (AppearanceLimitException e) { if (!e.Transfer) throw; }
             CheckFallback();
             CheckDxt(output);
             PackageStore.Enabled = true;
@@ -250,15 +259,27 @@ namespace OC2DIYChef.Research
                     warm.Add(watch.Elapsed.TotalMilliseconds);
                 if (sizes.Count == 1)
                 {
+                    byte format = bytes[4];
                     bytes[4] = 1;
                     try { AppearancePackage.Decode(bytes, AppearancePackage.Digest(bytes), source.Hash, hat, x => true, null, out body).Dispose();
                         throw new Exception("old package accepted"); }
                     catch (FormatException) { }
-                    bytes[4] = AppearanceSource.ResourceFormatVersion;
+                    bytes[4] = format;
                     FirstDisplay(source);
                     RoomProbe.Run(bytes, hash, source.Hash);
                     using (PackageStore.Load(source, null)) { }
                     if (source.PackageHash != hash) throw new Exception("published package mismatch");
+                    RoomProbe.CheckProtocols(source);
+                    if (format == AppearancePackage.PackageFormatV3 && source.ProtocolV1PackageHash != null)
+                    {
+                        string v1 = source.ProtocolV1PackageHash;
+                        var expanded = PackageStore.Read(PackageStore.PathFor(v1, false), v1);
+                        if (expanded[4] != 2 || expanded.Length <= bytes.Length) throw new Exception("v1 expansion");
+                        using (var decoded = AppearancePackage.Decode(expanded, v1, source.Hash, hat, x => true, null, out body))
+                            if (decoded.TextureAliases.Count == 0) throw new Exception("v1 duplicate not reused");
+                        Console.WriteLine("PASS v1 bytes=" + expanded.Length + " v2 bytes=" + bytes.Length);
+                        RoomProbe.Run(expanded, v1, source.Hash, 1);
+                    }
                     var local = PackageStore.PathFor(hash, false);
                     var stamp = File.GetLastWriteTimeUtc(local);
                     using (PackageStore.Load(source, null)) { }
