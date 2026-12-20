@@ -13,6 +13,7 @@
     <Compile Include="../../AssetPipeline/Native/NativePixelBuffer.cs" />
     <Compile Include="../../AssetPipeline/Import/ObjImporter.cs" />
     <Compile Include="../../AssetPipeline/Import/ImportWorker.cs" />
+    <Compile Include="../../AssetPipeline/Import/MeshCompaction.cs" />
     <Compile Include="../../AssetPipeline/Cache/*.cs" />
     <Reference Include="$(GameDir)/Overcooked2_Data/Managed/UnityEngine*.dll" />
     <EmbeddedResource Include="../../lib/lz4-win-x86.dll" LogicalName="OC2DIYChef.Native.LZ4.x86" />

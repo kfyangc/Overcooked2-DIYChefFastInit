@@ -74,6 +74,8 @@ namespace OC2DIYChef
         }
 
         internal Func<Func<bool>, RawResources> ReadPackage = null;
+        internal Action<ObjImporter.MeshData, Func<bool>> PrepareMesh = null;
+        internal int SourceVertices, RuntimeVertices;
         internal Func<string, Func<bool>, CachedTexture> DecodePng = null;
         readonly Queue<KeyValuePair<string, RawTexture>> uploads = new Queue<KeyValuePair<string, RawTexture>>();
         internal bool OriginalFirst;
@@ -110,6 +112,22 @@ namespace OC2DIYChef
             return false;
         }
         void CheckCancelled() { if (Cancelled) throw new OperationCanceledException(); }
+        void Publish(RawResources result)
+        {
+            CheckCancelled();
+            if (PrepareMesh != null)
+            {
+                Stage = "prepare runtime meshes";
+                foreach (var part in result.Meshes.Values)
+                {
+                    SourceVertices += part.Vertices.Length;
+                    PrepareMesh(part, () => Cancelled);
+                    RuntimeVertices += part.Vertices.Length;
+                }
+                CheckCancelled();
+            }
+            Interlocked.Exchange(ref Data, result);
+        }
         void Read()
         {
             var timer = Stopwatch.StartNew();
@@ -130,8 +148,7 @@ namespace OC2DIYChef
                         {
                             result.Dispose();
                             result = prepared;
-                            CheckCancelled();
-                            Interlocked.Exchange(ref Data, result);
+                            Publish(result);
                             return;
                         }
                         OriginalFirst = true;
@@ -229,9 +246,8 @@ namespace OC2DIYChef
                         }
                         result.Materials.Add(System.IO.Path.GetFileNameWithoutExtension(file), values);
                     }
-                    CheckCancelled();
-                    Interlocked.Exchange(ref Data, result);
                     MaterialReadMs = timer.Elapsed.TotalMilliseconds - TextureReadMs - MeshReadMs;
+                    Publish(result);
                 }
             }
             catch (Exception ex) { Error = ex; }

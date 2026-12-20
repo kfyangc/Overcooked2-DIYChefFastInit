@@ -15,8 +15,36 @@ static class DiskCacheRegression
         if (!value) throw new Exception(message);
         assertions++;
     }
+
+    static void CheckCompaction()
+    {
+        // Identical faces, a mirrored UV island, a hard edge and a nearly equal position.
+        var data = new ObjImporter.MeshData {
+            Vertices = new Vector3[15], Normals = new Vector3[15], UV = new Vector2[15],
+            Triangles = Enumerable.Range(0, 15).ToArray()
+        };
+        for (int i = 0; i < 15; i += 3)
+        {
+            data.Vertices[i+1] = new Vector3(1, 0, 0);
+            data.Vertices[i+2] = new Vector3(0, 1, 0);
+            data.UV[i+1] = new Vector2(1, 0);
+            data.UV[i+2] = new Vector2(0, 1);
+        }
+        data.UV[7] = new Vector2(-1, 0);
+        data.Normals[9] = new Vector3(0, 0, 1);
+        data.UV[10] = new Vector2(0.75f, 0);
+        data.Vertices[12] = new Vector3(0.0000001f, 0, 0);
+        try { MeshCompaction.Compact(data, () => true); throw new Exception("cancel ignored"); }
+        catch (OperationCanceledException) { }
+        MeshCompaction.Compact(data, null);
+        var t = data.Triangles;
+        Check(data.Vertices.Length == 9 && t[0] == t[3] && t[1] == t[4] && t[2] == t[5], "merge identical corners");
+        Check(t[0] != t[6] && t[2] != t[8], "preserve mirrored UV seam");
+        Check(t[0] != t[9] && t[1] != t[10] && t[0] != t[12], "keep normals, UV seams and tiny differences");
+    }
     internal static void Main(string[] args)
     {
+        CheckCompaction();
         AssetDiskCache.BackgroundCompressionEnabled = false;
         AssetDiskCache.Log = Console.WriteLine;
         AssetHash.Warning = Console.WriteLine;
@@ -44,6 +72,15 @@ static class DiskCacheRegression
                     "cached geometry is byte-identical to source parse: " + path);
                 Check(EncodeMesh(AssetDiskCache.ReadMesh(path, null, out cacheHit)).SequenceEqual(sourceBytes) && cacheHit,
                     "second read hits the existing schema without changing geometry: " + path);
+                MeshCompaction.Compact(cachedData, null);
+                Check(sourceData.Triangles.Length == cachedData.Triangles.Length, "triangle count: " + path);
+                for (int i = 0; i < sourceData.Triangles.Length; i++)
+                {
+                    int a = sourceData.Triangles[i], b = cachedData.Triangles[i];
+                    if (!sourceData.Vertices[a].Equals(cachedData.Vertices[b]) ||
+                        !sourceData.Normals[a].Equals(cachedData.Normals[b]) ||
+                        !sourceData.UV[a].Equals(cachedData.UV[b])) throw new Exception("changed corner: " + path);
+                }
                 total++;
             }
             Console.WriteLine("PASS: " + total + " mesh caches match source geometry byte for byte; existing=" + existing +
@@ -315,6 +352,7 @@ static class DiskCacheRegression
         { Width = 1, Height = 1, Format = (int)TextureFormat.RGBA32, MipCount = 1, Pixels = new byte[] { 0, 0, 0, 255 } });
         File.WriteAllText(Path.Combine(folder, "m_Head.txt"), "_Glossiness=0.25\n");
         var worker = new ImportWorker(folder, false, delegate { return true; });
+        worker.PrepareMesh = MeshCompaction.Compact;
         worker.Start(); WaitWorker(worker);
         Check(worker.Error == null && worker.MeshCacheHits == 2 && worker.TextureCacheHits == 1 &&
             worker.Data.Materials["m_Head"]["_Glossiness"] == 0.25f, "actual worker restores meshes, pixels and material values");

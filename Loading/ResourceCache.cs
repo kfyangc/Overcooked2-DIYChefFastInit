@@ -155,6 +155,7 @@ namespace OC2DIYChef
                     while (Worker != null && !Worker.Completed) yield return null;
                     Worker = new ImportWorker(Path, IsHat, DIYChefAvatarData.AllowsPart);
                     var worker = Worker;
+                    worker.PrepareMesh = MeshCompaction.Compact;
                     var source = Source;
                     if (ReadRemote != null) worker.ReadPackage = ReadRemote;
                     else if (preparedOnly)
@@ -179,6 +180,7 @@ namespace OC2DIYChef
                         }
                         if (worker.Error != null) throw new FormatException(worker.Stage, worker.Error);
                         DIYChefPlugin.Log("Import " + Name + " readParseMs=" + worker.ReadParseMs.ToString("F2") +
+                            " sourceVertices=" + worker.SourceVertices + " runtimeVertices=" + worker.RuntimeVertices +
                             " temporaryBytes=" + worker.Data.Bytes + " meshDiskHits=" + worker.MeshCacheHits +
                             " textureDiskHits=" + worker.TextureCacheHits +
                             " textureReadMs=" + worker.TextureReadMs.ToString("F2") +

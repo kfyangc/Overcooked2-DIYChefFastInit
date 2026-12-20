@@ -74,6 +74,7 @@ namespace OC2DIYChef.Research
             var worker = new ImportWorker(source.DirectoryPath, source.Hat != null, source.Allows);
             worker.ReadPackage = cancel => PackageStore.TryPrepared(source, cancel);
             worker.DecodePng = AppearanceTexture.ReadOriginal;
+            worker.PrepareMesh = MeshCompaction.Compact;
             worker.Start();
             try
             {
@@ -335,6 +336,41 @@ namespace OC2DIYChef.Research
             Console.WriteLine("PASS geometry over 32 MiB, v1 exclusion, shared texture and invalid reference");
         }
 
+        static void CheckGeometry(RawResources raw, string name)
+        {
+            long before = 0, after = 0, vertices = 0, compact = 0, indices = 0;
+            var timer = new Stopwatch();
+            foreach (var part in raw.Meshes)
+            {
+                var data = part.Value;
+                var p = (Vector3[])data.Vertices.Clone();
+                var n = (Vector3[])data.Normals.Clone();
+                var uv = (Vector2[])data.UV.Clone();
+                var triangles = (int[])data.Triangles.Clone();
+                timer.Start();
+                MeshCompaction.Compact(data, null);
+                timer.Stop();
+                if (triangles.Length != data.Triangles.Length) throw new Exception("triangle count");
+                for (int i = 0; i < triangles.Length; i++)
+                {
+                    int a = triangles[i], b = data.Triangles[i];
+                    if (!p[a].Equals(data.Vertices[b]) || !n[a].Equals(data.Normals[b]) ||
+                        !uv[a].Equals(data.UV[b])) throw new Exception("changed corner in " + name + "/" + part.Key);
+                }
+                vertices += p.Length;
+                compact += data.Vertices.Length;
+                indices += triangles.Length;
+                before += p.LongLength * 32 + triangles.LongLength * 4;
+                after += data.EstimatedBytes;
+                if (part.Key == "Knife") continue;
+                before += 2 * (p.LongLength * 80 + triangles.LongLength * 4);
+                after += 2 * (data.Vertices.LongLength * 80 + triangles.LongLength * 4);
+            }
+            Console.WriteLine("Runtime mesh " + name + " vertices=" + vertices + " unique=" + compact +
+                " triangles=" + indices/3 + " uiGeometryBefore=" + before + " after=" + after +
+                " workerMs=" + timer.Elapsed.TotalMilliseconds.ToString("F2"));
+        }
+
         static void Packages(string root, string output)
         {
             int budget = AppearanceLimitException.DecodedLimit;
@@ -384,6 +420,7 @@ namespace OC2DIYChef.Research
                 {
                     decodes.Add(watch.Elapsed.TotalMilliseconds);
                     if (body != (source.Body ?? "") || data.Meshes.Count == 0) throw new Exception("package mismatch");
+                    CheckGeometry(data, Path.GetFileName(path));
                     foreach (var input in data.Textures.Values)
                     {
                         resident += input.Cached.PixelLength;
