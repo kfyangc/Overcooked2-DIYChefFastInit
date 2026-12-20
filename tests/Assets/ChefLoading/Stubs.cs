@@ -186,7 +186,7 @@ namespace OC2DIYChef
         public void Dispose() { }
     }
     static class Lz4Codec { public static bool Initialise(string path, Action<string> log) { return true; } }
-    static class TextureUpgrade { public static void Update(ResourceCache active) { } public static void Shutdown() { } }
+    static class TextureUpgrade { public static void Update(ResourceCache active, bool allowStart = true) { } public static void Shutdown() { } }
     static class ChefSelectionMenu { public static void Clear() { } }
     static class ProcessMemory
     {

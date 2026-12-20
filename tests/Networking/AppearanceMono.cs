@@ -78,24 +78,74 @@ namespace OC2DIYChef.Research
             try
             {
                 var timer = Stopwatch.StartNew();
-                while (!worker.Completed)
+                int uploads = 0;
+                while (true)
                 {
                     if (timer.ElapsedMilliseconds > 10000) throw new Exception("foreground blocked behind encoder");
-                    System.Threading.Thread.Sleep(1);
+                    bool done = worker.Completed;
+                    KeyValuePair<string, RawTexture> item;
+                    if (worker.TryTakeUpload(out item))
+                    {
+                        using (item.Value.Cached) CheckOriginal(item.Value);
+                        uploads++;
+                    }
+                    else if (done) break;
+                    else System.Threading.Thread.Sleep(1);
                 }
                 if (worker.Error != null) throw worker.Error;
-                if (worker.OriginalFirst != original || worker.Data.Textures.Count == 0)
+                if (worker.OriginalFirst != original || uploads + worker.Data.Textures.Count == 0)
                     throw new Exception("wrong foreground path");
                 foreach (var input in worker.Data.Textures.Values)
                 {
                     if (input.FromPackage == original || !original && input.Cached.NativePixels == null)
                         throw new Exception("wrong foreground texture");
-                    if (original && input.DecodedPng) CheckOriginal(input);
+                    if (original && input.PNG != null)
+                        using (var supported = AppearanceTexture.ReadOriginal(input.Source, () => false))
+                            if (supported != null) throw new Exception("supported PNG fell back to Unity");
                 }
-                if (original && !new List<RawTexture>(worker.Data.Textures.Values).Exists(t => t.DecodedPng))
-                    throw new Exception("no original decoded by worker");
+                if (original) Console.WriteLine("Foreground worker uploads=" + uploads + " remaining=" + worker.Data.Textures.Count);
             }
             finally { worker.Cancel(); }
+        }
+
+        static void CheckPngBudget()
+        {
+            const int mib = 1024 * 1024;
+            using (var other = new NativePixelBuffer(16 * mib))
+            using (var first = AppearanceCodec.AllocatePixels(2048, 2048, true, () => false))
+            using (var second = AppearanceCodec.AllocatePixels(2048, 2048, true, () => false))
+            {
+                if (first.Length != 22369620 || NativePixelBuffer.AllocatedBytes != 16 * mib + first.Length * 2)
+                    throw new Exception("unexpected PNG mip allocation");
+                using (var waiting = new System.Threading.ManualResetEvent(false))
+                {
+                    Exception error = null;
+                    var thread = new System.Threading.Thread(() =>
+                    {
+                        try
+                        {
+                            using (AppearanceCodec.AllocatePixels(2048, 2048, true, () => { waiting.Set(); return false; })) { }
+                        }
+                        catch (Exception ex) { error = ex; }
+                    }) { IsBackground = true };
+                    thread.Start();
+                    if (!waiting.WaitOne(2000, false) || thread.Join(50)) throw new Exception("third PNG did not wait");
+                    first.Dispose();
+                    if (!thread.Join(2000) || error != null) throw new Exception("PNG did not resume on release", error);
+                }
+                using (var blocked = new NativePixelBuffer(16 * mib))
+                {
+                    int checks = 0;
+                    try
+                    {
+                        using (AppearanceCodec.AllocatePixels(2048, 2048, true, () => ++checks > 1)) { }
+                        throw new Exception("blocked PNG ignored cancellation");
+                    }
+                    catch (OperationCanceledException) { }
+                }
+            }
+            if (NativePixelBuffer.AllocatedBytes != 0) throw new Exception("PNG buffer leak");
+            Console.WriteLine("PASS exact mip allocation, wait, release and cancellation");
         }
 
         static void CheckUpgrade(AppearanceSource source)
@@ -130,7 +180,8 @@ namespace OC2DIYChef.Research
             try
             {
                 AssetDiskCache.Root = root;
-                Foreground(source, true);
+                using (var concurrent = new NativePixelBuffer(32 * 1024 * 1024))
+                    Foreground(source, true);
                 if (source.PackageHash != null) throw new Exception("foreground performed encoding");
                 lock (source) Foreground(source, true);
                 CheckUpgrade(source);
@@ -296,6 +347,7 @@ namespace OC2DIYChef.Research
             try { AppearanceLimitException.CheckTransfer(8 * 1024 * 1024 + 1); throw new Exception("oversize accepted"); }
             catch (AppearanceLimitException e) { if (!e.Transfer) throw; }
             CheckFallback();
+            CheckPngBudget();
             CheckDxt(output);
             CheckSharedBudget();
             PackageStore.Enabled = true;

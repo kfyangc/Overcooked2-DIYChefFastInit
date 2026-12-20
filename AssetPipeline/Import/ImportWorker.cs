@@ -74,7 +74,8 @@ namespace OC2DIYChef
         }
 
         internal Func<Func<bool>, RawResources> ReadPackage = null;
-        internal Func<string, CachedTexture> DecodePng = null;
+        internal Func<string, Func<bool>, CachedTexture> DecodePng = null;
+        readonly Queue<KeyValuePair<string, RawTexture>> uploads = new Queue<KeyValuePair<string, RawTexture>>();
         internal bool OriginalFirst;
 
         internal ImportWorker(string path, bool hat, Predicate<string> allowsPart)
@@ -88,8 +89,25 @@ namespace OC2DIYChef
         internal void Cancel()
         {
             Cancelled = true;
+            lock (uploads)
+                while (uploads.Count != 0) uploads.Dequeue().Value.Cached.Dispose();
             var data = Interlocked.Exchange(ref Data, null);
             if (data != null) data.Dispose();
+        }
+
+        // Ownership passes from the worker to the queue and then to the uploader.
+        internal bool TryTakeUpload(out KeyValuePair<string, RawTexture> item)
+        {
+            lock (uploads)
+            {
+                if (uploads.Count > 0)
+                {
+                    item = uploads.Dequeue();
+                    return true;
+                }
+            }
+            item = default(KeyValuePair<string, RawTexture>);
+            return false;
         }
         void CheckCancelled() { if (Cancelled) throw new OperationCanceledException(); }
         void Read()
@@ -153,7 +171,7 @@ namespace OC2DIYChef
                         if (cached == null && OriginalFirst && DecodePng != null)
                         {
                             CheckCancelled();
-                            cached = input.Cached = DecodePng(file);
+                            cached = input.Cached = DecodePng(file, () => Cancelled);
                             input.DecodedPng = cached != null;
                         }
                         if (cached == null)
@@ -168,6 +186,16 @@ namespace OC2DIYChef
                         if (fingerprint != null) textureKeys[Convert.ToBase64String(fingerprint)] = key;
                         input.Fingerprint = fingerprint;
                         input.PNG = cached == null ? png : null;
+                        if (cached != null && OriginalFirst && DecodePng != null)
+                        {
+                            // A later PNG can be waiting on these bytes, including disk hits.
+                            lock (uploads)
+                            {
+                                CheckCancelled();
+                                uploads.Enqueue(new KeyValuePair<string, RawTexture>(key, input));
+                                result.Textures.Remove(key);
+                            }
+                        }
                     }
                     TextureReadMs = timer.Elapsed.TotalMilliseconds;
                     foreach (string file in files)

@@ -213,7 +213,11 @@ namespace OC2DIYChef
                 {
                     Advance();
                     if (work != null && ResourceCache.Worker != null && !ResourceCache.Worker.Completed)
+                    {
+                        // A synchronous load also has to release completed upgrades holding pixel buffers.
+                        TextureUpgrade.Update(active, false);
                         Thread.Sleep(1);
+                    }
                 }
             }
             data = Resolve(data, request.Type);

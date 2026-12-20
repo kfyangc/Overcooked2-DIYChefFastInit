@@ -92,6 +92,37 @@ namespace OC2DIYChef
             catch { Object.Destroy(texture); throw; }
         }
 
+        void UploadTexture(string key, RawTexture input, bool writeOriginal)
+        {
+            var upload = Stopwatch.StartNew();
+            Texture2D texture;
+            if (input.Cached != null)
+            {
+                using (var cached = input.Cached)
+                    texture = Own(Upload(cached, input.FromPackage || input.DecodedPng), 0);
+            }
+            else
+            {
+                texture = Own(new Texture2D(2, 2, TextureFormat.RGBA32, true), 0);
+                if (!texture.LoadImage(input.PNG, !writeOriginal))
+                    throw new FormatException("PNG decode: " + key);
+                if (writeOriginal)
+                {
+                    var cached = new CachedTexture { Width = texture.width, Height = texture.height,
+                        Format = (int)texture.format, MipCount = texture.mipmapCount,
+                        Pixels = texture.GetRawTextureData() };
+                    texture.Apply(false, true);
+                    AssetDiskCache.QueueTextureWrite(input.Source, input.Fingerprint, cached);
+                }
+            }
+            Bytes += TextureBytes(texture);
+            Textures.Add(key, texture);
+            DIYChefPlugin.Log("Texture " + Name + "/" + key + " source=" +
+                (input.FromPackage ? "package" : input.DecodedPng ? "worker-png" : input.Cached != null ? input.Cached.Compressed ? "disk-lz4" : "disk-pixels" : "png") +
+                " format=" + texture.format + " size=" + texture.width + "x" + texture.height +
+                " decodeUploadMs=" + upload.Elapsed.TotalMilliseconds.ToString("F2"));
+        }
+
         static void CheckUiBudget(Dictionary<string, ObjImporter.MeshData> meshes, long additional)
         {
             long projected = additional + 4096;
@@ -129,7 +160,15 @@ namespace OC2DIYChef
                     worker.Start(preparedOnly);
                     try
                     {
-                        while (!worker.Completed) yield return null;
+                        // Read completion first so the last queued texture is never missed.
+                        while (true)
+                        {
+                            bool done = worker.Completed;
+                            KeyValuePair<string, RawTexture> item;
+                            if (worker.TryTakeUpload(out item)) UploadTexture(item.Key, item.Value, false);
+                            else if (done) break;
+                            yield return null;
+                        }
                         if (worker.Error != null) throw new FormatException(worker.Stage, worker.Error);
                         DIYChefPlugin.Log("Import " + Name + " readParseMs=" + worker.ReadParseMs.ToString("F2") +
                             " temporaryBytes=" + worker.Data.Bytes + " meshDiskHits=" + worker.MeshCacheHits +
@@ -162,34 +201,8 @@ namespace OC2DIYChef
                             // Only one decoded texture write can retain a pixel buffer at a time.
                             while (input.Cached == null && writeOriginal && AssetDiskCache.WriterBusy)
                                 yield return null;
-                            var upload = Stopwatch.StartNew();
-                            Texture2D texture;
-                            if (input.Cached != null)
-                            {
-                                using (var cached = input.Cached)
-                                    texture = Own(Upload(cached, input.FromPackage || input.DecodedPng), 0);
-                            }
-                            else
-                            {
-                                texture = Own(new Texture2D(2, 2, TextureFormat.RGBA32, true), 0);
-                                if (!texture.LoadImage(input.PNG, !writeOriginal))
-                                    throw new FormatException("PNG decode: " + key);
-                                if (writeOriginal)
-                                {
-                                    var cached = new CachedTexture { Width = texture.width, Height = texture.height,
-                                        Format = (int)texture.format, MipCount = texture.mipmapCount,
-                                        Pixels = texture.GetRawTextureData() };
-                                    texture.Apply(false, true);
-                                    AssetDiskCache.QueueTextureWrite(input.Source, input.Fingerprint, cached);
-                                }
-                            }
-                            Bytes += TextureBytes(texture);
-                            Textures.Add(key, texture);
+                            UploadTexture(key, input, writeOriginal);
                             raw.Textures.Remove(key);
-                            DIYChefPlugin.Log("Texture " + Name + "/" + key + " source=" +
-                                (input.FromPackage ? "package" : input.DecodedPng ? "worker-png" : input.Cached != null ? input.Cached.Compressed ? "disk-lz4" : "disk-pixels" : "png") +
-                                " format=" + texture.format + " size=" + texture.width + "x" + texture.height +
-                                " decodeUploadMs=" + upload.Elapsed.TotalMilliseconds.ToString("F2"));
                             yield return null;
                         }
                         foreach (var alias in raw.TextureAliases)

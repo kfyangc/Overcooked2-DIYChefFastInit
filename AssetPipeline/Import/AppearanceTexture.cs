@@ -12,7 +12,7 @@ namespace OC2DIYChef
 
         // For a local cache miss, avoid Unity LoadImage on the render thread.
         // Hold the file open while WIC reads it so dimensions cannot change mid-read.
-        internal static CachedTexture ReadOriginal(string path)
+        internal static CachedTexture ReadOriginal(string path, Func<bool> cancelled)
         {
             using (var file = File.OpenRead(path))
             {
@@ -22,9 +22,7 @@ namespace OC2DIYChef
                     header[16] != 0 || header[17] != 0 || header[20] != 0 || header[21] != 0) return null;
                 int w = header[18] * 256 + header[19], h = header[22] * 256 + header[23];
                 if (w < 1 || h < 1 || w > AppearanceCodec.MaxEdge || h > AppearanceCodec.MaxEdge) return null;
-                const int maxTemporary = 64 * 1024 * 1024;
-                if (NativePixelBuffer.AllocatedBytes + (long)w * h * 8 > maxTemporary) return null;
-                var pixels = AppearanceCodec.AllocatePixels(w, h, true);
+                var pixels = AppearanceCodec.AllocatePixels(w, h, true, cancelled);
                 try
                 {
                     int actualWidth, actualHeight;

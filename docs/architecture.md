@@ -37,7 +37,7 @@
 
 ### 前端异步调度、预热与同步显示（`ChefLoading`）
 
-- 本地外观包未就绪且贴图缓存未命中时，导入线程用 WIC 解码边长不超过 2048 的 PNG，翻转为 Unity 行序并预留完整 mip 链。主线程上传后用 `Apply(true, true)` 生成缩小层，日志标记 `source=worker-png`。超尺寸、不支持的 PNG 或原生像素临时空间不足时保留 `LoadImage` 回退。
+- 本地外观包未就绪且贴图缓存未命中时，导入线程用 WIC 解码边长不超过 2048 的 PNG，翻转为 Unity 行序。按 RGBA 各级 mip 的实际字节数申请缓冲。若加上已分配的原生像素缓冲超过 64 MiB，导入线程等待释放，取消时退出。主线程可在导入结束前逐张接收、上传并释放缓冲，用 `Apply(true, true)` 生成缩小层，日志标记 `source=worker-png`。超尺寸或 WIC 不支持的 PNG 仍可回退到 `LoadImage`。
 
 - 网格预览和已有模型的普通前端切换通过 `FrontendChef.SetChefData` 前缀拦截未就绪的 DIY 厨师/帽子，保留旧模型继续渲染，仅对每个 `ChefMeshReplacer.GetInstanceID()` 保留最新请求。
 - `Update()` 每次只推进一个活跃 `ResourceCache.Prepare()` 协程（玩家预览请求优先于独立 `requestedHats`），主线程每帧工作预算约 **3 ms**（后台 `ImportWorker` 尚未结束时立即 `yield`）。单次原生 Unity 调用（如 `Texture2D.Apply`）无法被预算抢占。

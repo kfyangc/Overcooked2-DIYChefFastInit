@@ -118,7 +118,7 @@ namespace OC2DIYChef
             finally { release(data); }
         }
 
-        internal static NativePixelBuffer AllocatePixels(int width, int height, bool mips)
+        internal static NativePixelBuffer AllocatePixels(int width, int height, bool mips, Func<bool> pngCancelled = null)
         {
             if (width < 1 || height < 1 || width > MaxEdge || height > MaxEdge) throw new FormatException("WebP dimensions");
             int length = width * height * 4;
@@ -132,7 +132,7 @@ namespace OC2DIYChef
                     size += w*h*4;
                 }
             }
-            var pixels = new NativePixelBuffer(size);
+            var pixels = new NativePixelBuffer(size, pngCancelled);
             try
             {
                 // Unity's raw upload requires a full chain even when Apply regenerates it.
