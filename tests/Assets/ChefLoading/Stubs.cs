@@ -108,6 +108,8 @@ namespace OC2DIYChef
     static class DIYChefCustomisation { public static List<HatData> diyHats = new List<HatData>(); public static void Shutdown() { } }
     class ResourceCache
     {
+        internal readonly List<MeshBinding> Bindings = new List<MeshBinding>();
+        internal Mesh Own(Mesh mesh, long bytes) { Bytes += (int)bytes; return mesh; }
         public AppearanceSource Source = new AppearanceSource();
         public static List<ResourceCache> All = new List<ResourceCache>();
         public static ResourceCache Worker = null;

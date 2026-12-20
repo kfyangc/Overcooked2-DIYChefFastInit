@@ -32,6 +32,7 @@ namespace OC2DIYChef
         internal bool ImportFailed;
         internal readonly Dictionary<string, Texture2D> Textures = new Dictionary<string, Texture2D>();
         internal readonly Dictionary<string, ObjImporter.MeshData> Geometry = new Dictionary<string, ObjImporter.MeshData>();
+        internal readonly List<MeshBinding> Bindings = new List<MeshBinding>();
         internal readonly Dictionary<string, Dictionary<string, float>> Materials = new Dictionary<string, Dictionary<string, float>>();
         readonly List<Object> owned = new List<Object>();
 
@@ -124,12 +125,17 @@ namespace OC2DIYChef
                 " decodeUploadMs=" + upload.Elapsed.TotalMilliseconds.ToString("F2"));
         }
 
-        static void CheckUiBudget(Dictionary<string, ObjImporter.MeshData> meshes, long additional)
+        void CheckUiBudget(Dictionary<string, ObjImporter.MeshData> meshes, long additional)
         {
             long projected = additional + 4096;
             foreach (var resource in All) projected += resource.Bytes;
             foreach (var part in meshes)
-                if (part.Key != "Knife") projected += MeshBinding.EstimatedBytes(part.Value) + 512;
+            {
+                if (part.Key == "Knife") continue;
+                projected += 512;
+                if (MeshBinding.Find(this, part.Value, part.Key == "Body_Body", DIYChefAvatarData.BindingNames(part.Key)) == null)
+                    projected += MeshBinding.EstimatedBytes(part.Value);
+            }
             if (projected > ChefUiCache.Budget)
                 throw new OperationCanceledException("UI cache budget reached");
         }
@@ -137,6 +143,7 @@ namespace OC2DIYChef
         internal IEnumerator Prepare(ChefMeshReplacer.ChefModelType type, bool preparedOnly = false)
         {
             int checkpoint = owned.Count;
+            int bindingCheckpoint = Bindings.Count;
             long previousBytes = Bytes;
             bool completed = false;
             var clock = Stopwatch.StartNew();
@@ -242,6 +249,7 @@ namespace OC2DIYChef
                 if (!completed)
                 {
                     // A failed/cancelled variant must not destroy an already published variant.
+                    Bindings.RemoveRange(bindingCheckpoint, Bindings.Count - bindingCheckpoint);
                     for (int i = owned.Count - 1; i >= checkpoint; i--)
                     {
                         if (owned[i] != null) Object.Destroy(owned[i]);
@@ -293,7 +301,7 @@ namespace OC2DIYChef
             if (Hat != null && Bytes != 0) Hat.prefab = null;
             for (int i = owned.Count - 1; i >= 0; i--)
                 if (owned[i] != null) Object.Destroy(owned[i]);
-            owned.Clear(); Textures.Clear(); Geometry.Clear(); Materials.Clear();
+            owned.Clear(); Bindings.Clear(); Textures.Clear(); Geometry.Clear(); Materials.Clear();
             Bytes = 0; Imported = false;
         }
 

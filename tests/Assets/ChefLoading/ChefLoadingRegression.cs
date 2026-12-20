@@ -114,6 +114,7 @@ static class ChefLoadingRegression
 
     static void Main()
     {
+        BindingRegression.Run();
         const int mib = 1024 * 1024;
         var large = new DIYChefAvatarData();
         var unused = new DIYChefAvatarData();

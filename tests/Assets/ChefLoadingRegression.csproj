@@ -8,5 +8,6 @@
     <Compile Include="ChefLoading/*.cs" />
     <Compile Include="../../Loading/ChefLoading.cs" />
     <Compile Include="../../Loading/ChefUiCache.cs" />
+    <Compile Include="../../AssetPipeline/Models/MeshBinding.cs" />
   </ItemGroup>
 </Project>

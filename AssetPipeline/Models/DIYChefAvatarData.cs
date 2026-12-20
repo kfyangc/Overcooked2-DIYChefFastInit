@@ -49,6 +49,11 @@ namespace OC2DIYChef
 
         internal static bool AllowsPart(string name) { return allowedPartToBone.ContainsKey(name); }
 
+        internal static string[] BindingNames(string part)
+        {
+            return part == "Body_Body" ? new[] { "Body_Top", "Jnt_Body" } : new[] { allowedPartToBone[part] };
+        }
+
         public static DIYChefAvatarData Create(string name)
         {
             return Create(name, name.StartsWith("Chef_", StringComparison.Ordinal) ? name : "Chef_" + name);
@@ -216,7 +221,7 @@ namespace OC2DIYChef
             foreach (string partName in meshDict.Keys)
             {
                 SkinnedMeshRenderer[] allParts;
-                string boneName = allowedPartToBone[partName];
+                string[] names = BindingNames(partName);
                 if (partName.Equals("Knife")) allParts = knife;
                 else
                 {
@@ -227,8 +232,6 @@ namespace OC2DIYChef
 
                 foreach (var part in allParts)
                 {
-                    string[] names = partName == "Body_Body" ?
-                        new[] { "Body_Top", "Jnt_Body" } : new[] { boneName };
                     Transform[] bones = names.Select(n => part.bones.FirstOrDefault(x => x != null && x.name == n)).ToArray();
                     if (bones.Any(x => x == null))
                         throw new FormatException(partName + ": missing bones " + string.Join(",", names));
