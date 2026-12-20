@@ -141,12 +141,13 @@ namespace OC2DIYChef
             if (Needed(request) == null && Resolve(data, request.Type) == data) return true;
             bool first = replacer.ChefModel == null || replacer.GetChefData() == null;
             bool playerMenu = replacer.GetComponent<UIPlayerMenuBehaviour>() != null;
-            if ((request.Type == ChefMeshReplacer.ChefModelType.UI || first || playerMenu) &&
+            // An initialized lobby card can keep drawing its current chef during a switch.
+            if ((first || (!playerMenu && request.Type == ChefMeshReplacer.ChefModelType.UI)) &&
                 replacer.GetComponent<ChefGridPortraitActor>() == null)
             {
                 // A pending request tells EnsureImmediate to show the template. For the
                 // local lobby's first DIY model, finish the warmup before the first draw.
-                if (first && !playerMenu && request.Type == ChefMeshReplacer.ChefModelType.FrontEnd &&
+                if (!playerMenu && request.Type == ChefMeshReplacer.ChefModelType.FrontEnd &&
                     data.Character is DIYChefAvatarData)
                 {
                     var owner = replacer.GetComponent<PlayerHatOwner>();
@@ -159,6 +160,7 @@ namespace OC2DIYChef
                 }
                 return true;
             }
+            if (playerMenu) request.Force = true;
             pending[id] = request;
             return false; // No original setter state is changed; old model keeps animating.
         }

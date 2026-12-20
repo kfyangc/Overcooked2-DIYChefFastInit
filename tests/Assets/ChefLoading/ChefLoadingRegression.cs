@@ -96,6 +96,22 @@ static class ChefLoadingRegression
         Drain();
         Check(menu.Applied.Count == 2 && menu.Applied[1] == "Card", "player menu update completes");
 
+        var nextCard = new DIYChefAvatarData { HeadName = "Next" };
+        nextCard.template.HeadName = "Male Asian";
+        menu.SetChefData(Pick(nextCard), false);
+        Check(menu.Applied.Count == 2 && nextCard.Resources.Starts == 0,
+            "player menu must keep Card while loading, got " + string.Join(", ", menu.Applied.ToArray()));
+        Drain();
+        Check(menu.Applied.Count == 3 && menu.Applied[2] == "Next", "direct transition to next DIY chef");
+
+        menu.GetComponent<ChefMeshReplacer>().m_modelType = ChefMeshReplacer.ChefModelType.UI;
+        var skipped = new DIYChefAvatarData { HeadName = "Skipped" };
+        menu.SetChefData(Pick(skipped), true);
+        menu.SetChefData(Pick(new ChefAvatarData { HeadName = "Stock" }), true);
+        Drain();
+        Check(menu.Applied.Count == 4 && menu.Applied[3] == "Stock" && skipped.Resources.Starts == 0,
+            "rapid UI card changes skip both the template and the cancelled chef");
+
         var grid = View(true);
         grid.gameObject.AddComponent<ChefGridPortraitActor>();
         var portrait = new DIYChefAvatarData { HeadName = "Preview" };
