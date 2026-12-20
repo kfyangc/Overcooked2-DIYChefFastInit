@@ -37,6 +37,8 @@
 
 ### 前端异步调度、预热与同步显示（`ChefLoading`）
 
+- 本地外观包未就绪且贴图缓存未命中时，导入线程用 WIC 解码边长不超过 2048 的 PNG，翻转为 Unity 行序并预留完整 mip 链。主线程上传后用 `Apply(true, true)` 生成缩小层，日志标记 `source=worker-png`。超尺寸、不支持的 PNG 或原生像素临时空间不足时保留 `LoadImage` 回退。
+
 - 网格预览和已有模型的普通前端切换通过 `FrontendChef.SetChefData` 前缀拦截未就绪的 DIY 厨师/帽子，保留旧模型继续渲染，仅对每个 `ChefMeshReplacer.GetInstanceID()` 保留最新请求。
 - `Update()` 每次只推进一个活跃 `ResourceCache.Prepare()` 协程（玩家预览请求优先于独立 `requestedHats`），主线程每帧工作预算约 **3 ms**（后台 `ImportWorker` 尚未结束时立即 `yield`）。单次原生 Unity 调用（如 `Texture2D.Apply`）无法被预算抢占。
 - 注册后预热默认 DIY 厨师的 `FrontEnd` 模型。启动随机模式跳过固定首选，在抽选后预热实际选中的 DIY 厨师。关卡内绑定后预热该厨师的 `UI` 模型，引用归零后取消未完成的 UI 预热。预热在玩家请求和独立帽子之后调度，共用原有预算。

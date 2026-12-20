@@ -40,6 +40,7 @@ namespace OC2DIYChef
         internal string Source;
         internal byte[] Fingerprint, PNG;
         internal bool FromPackage = false;
+        internal bool DecodedPng;
         internal CachedTexture Cached;
     }
 
@@ -73,6 +74,7 @@ namespace OC2DIYChef
         }
 
         internal Func<Func<bool>, RawResources> ReadPackage = null;
+        internal Func<string, CachedTexture> DecodePng = null;
         internal bool OriginalFirst;
 
         internal ImportWorker(string path, bool hat, Predicate<string> allowsPart)
@@ -148,6 +150,12 @@ namespace OC2DIYChef
                             // Cache hits need a source digest, not a full PNG byte array.
                             cached = input.Cached = AssetDiskCache.ReadTexture(file, fingerprint, true, delegate { return Cancelled; });
                         }
+                        if (cached == null && OriginalFirst && DecodePng != null)
+                        {
+                            CheckCancelled();
+                            cached = input.Cached = DecodePng(file);
+                            input.DecodedPng = cached != null;
+                        }
                         if (cached == null)
                         {
                             CheckCancelled();
@@ -156,7 +164,7 @@ namespace OC2DIYChef
                             // changed between the initial lookup and this cache miss.
                             if (AssetDiskCache.Enabled) fingerprint = AssetDiskCache.Fingerprint(png);
                         }
-                        if (cached != null) TextureCacheHits++;
+                        if (cached != null && !input.DecodedPng) TextureCacheHits++;
                         if (fingerprint != null) textureKeys[Convert.ToBase64String(fingerprint)] = key;
                         input.Fingerprint = fingerprint;
                         input.PNG = cached == null ? png : null;

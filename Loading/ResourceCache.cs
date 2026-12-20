@@ -77,16 +77,16 @@ namespace OC2DIYChef
             return size;
         }
 
-        static Texture2D Upload(CachedTexture cached, bool package)
+        static Texture2D Upload(CachedTexture cached, bool fullMipChain)
         {
             var texture = new Texture2D(cached.Width, cached.Height, (TextureFormat)cached.Format,
-                package || cached.MipCount > 1);
+                fullMipChain || cached.MipCount > 1);
             try
             {
                 if (cached.NativePixels != null)
                     texture.LoadRawTextureData(cached.NativePixels.Pointer, cached.NativePixels.Length);
                 else texture.LoadRawTextureData(cached.Pixels);
-                texture.Apply(package && cached.Format == (int)TextureFormat.RGBA32, true);
+                texture.Apply(fullMipChain && cached.Format == (int)TextureFormat.RGBA32, true);
                 return texture;
             }
             catch { Object.Destroy(texture); throw; }
@@ -122,7 +122,10 @@ namespace OC2DIYChef
                         worker.ReadPackage = cancelled => PackageStore.TryPrepared(source, cancelled)
                             ?? throw new OperationCanceledException("UI package unavailable");
                     else if (PackageStore.Enabled && source != null)
+                    {
                         worker.ReadPackage = cancelled => PackageStore.TryPrepared(source, cancelled);
+                        worker.DecodePng = AppearanceTexture.ReadOriginal;
+                    }
                     worker.Start(preparedOnly);
                     try
                     {
@@ -164,7 +167,7 @@ namespace OC2DIYChef
                             if (input.Cached != null)
                             {
                                 using (var cached = input.Cached)
-                                    texture = Own(Upload(cached, input.FromPackage), 0);
+                                    texture = Own(Upload(cached, input.FromPackage || input.DecodedPng), 0);
                             }
                             else
                             {
@@ -184,7 +187,7 @@ namespace OC2DIYChef
                             Textures.Add(key, texture);
                             raw.Textures.Remove(key);
                             DIYChefPlugin.Log("Texture " + Name + "/" + key + " source=" +
-                                (input.FromPackage ? "package" : input.Cached != null ? input.Cached.Compressed ? "disk-lz4" : "disk-pixels" : "png") +
+                                (input.FromPackage ? "package" : input.DecodedPng ? "worker-png" : input.Cached != null ? input.Cached.Compressed ? "disk-lz4" : "disk-pixels" : "png") +
                                 " format=" + texture.format + " size=" + texture.width + "x" + texture.height +
                                 " decodeUploadMs=" + upload.Elapsed.TotalMilliseconds.ToString("F2"));
                             yield return null;

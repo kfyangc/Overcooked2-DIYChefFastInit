@@ -51,10 +51,29 @@ namespace OC2DIYChef.Research
             }
         }
 
+        static unsafe void CheckOriginal(RawTexture input)
+        {
+            if (!input.DecodedPng || input.Cached == null || input.PNG != null)
+                throw new Exception("local PNG was not decoded on the worker");
+            var cached = input.Cached;
+            int w, h;
+            using (var source = new NativePixelBuffer(cached.Width * cached.Height * 4))
+            {
+                AppearanceCodec.ReadPng(input.Source, source, out w, out h);
+                if (w != cached.Width || h != cached.Height) throw new Exception("PNG dimensions");
+                var src = (uint*)source.Pointer;
+                var dst = (uint*)cached.NativePixels.Pointer;
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        if (src[y*w+x] != dst[(h-y-1)*w+x]) throw new Exception("PNG pixel or row mismatch");
+            }
+        }
+
         static void Foreground(AppearanceSource source, bool original)
         {
             var worker = new ImportWorker(source.DirectoryPath, source.Hat != null, source.Allows);
             worker.ReadPackage = cancel => PackageStore.TryPrepared(source, cancel);
+            worker.DecodePng = AppearanceTexture.ReadOriginal;
             worker.Start();
             try
             {
@@ -68,8 +87,13 @@ namespace OC2DIYChef.Research
                 if (worker.OriginalFirst != original || worker.Data.Textures.Count == 0)
                     throw new Exception("wrong foreground path");
                 foreach (var input in worker.Data.Textures.Values)
+                {
                     if (input.FromPackage == original || !original && input.Cached.NativePixels == null)
                         throw new Exception("wrong foreground texture");
+                    if (original && input.DecodedPng) CheckOriginal(input);
+                }
+                if (original && !new List<RawTexture>(worker.Data.Textures.Values).Exists(t => t.DecodedPng))
+                    throw new Exception("no original decoded by worker");
             }
             finally { worker.Cancel(); }
         }
