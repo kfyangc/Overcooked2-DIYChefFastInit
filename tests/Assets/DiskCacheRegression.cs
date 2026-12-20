@@ -342,6 +342,15 @@ static class DiskCacheRegression
             cold.Data.Textures["t_Head"].Fingerprint.SequenceEqual(AssetHash.Compute(source)),
             "cache miss retains the exact PNG bytes and matching source fingerprint");
         cold.Cancel();
+        string duplicate = Path.Combine(folder, "t_Eyes.png");
+        File.WriteAllBytes(duplicate, source);
+        var shared = new ImportWorker(folder, false, delegate { return true; });
+        shared.Start(); WaitWorker(shared);
+        Check(shared.Error == null && shared.Data.Textures.Count == 1 && shared.Data.TextureAliases.Count == 1 &&
+            shared.Data.TextureAliases.All(pair => shared.Data.Textures.ContainsKey(pair.Value)),
+            "identical PNGs have one owner regardless of enumeration order");
+        shared.Cancel();
+        File.Delete(duplicate);
         AssetDiskCache.Enabled = false;
         var disabled = new ImportWorker(folder, false, delegate { return true; });
         disabled.Start(); WaitWorker(disabled);

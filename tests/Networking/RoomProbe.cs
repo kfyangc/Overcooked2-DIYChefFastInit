@@ -10,7 +10,47 @@ namespace OC2DIYChef.Research
     // cache and codecs. Its two neighbours only see each other through this client.
     internal static class RoomProbe
     {
-        internal static void Run(byte[] data, string hash, string source)
+        internal static void CheckProtocols(AppearanceSource source)
+        {
+            bool share = true;
+            var room = new RoomPackages(22, 512, (key, hat) => share);
+            var chef = new DIYChefAvatarData { Resources = new ResourceCache { Source = source } };
+            DIYChefCustomisation.Catalog.Installed.Add("test", chef);
+            try
+            {
+                var snapshot = new AppearanceSnapshot { Session = 22, Revision = 1 };
+                snapshot.Slots.Add(new AppearanceSlot { Chef = source.Hash, SlotHat = "", ChefHat = "", DefaultHat = "" });
+                var peers = new Dictionary<ulong, PeerAppearance>();
+                foreach (byte protocol in new byte[] { 1, 2 })
+                {
+                    var member = new PeerAppearance();
+                    member.Observe(new AppearanceSnapshot { Session = protocol, Revision = 1 }.Encode(protocol));
+                    peers.Add(protocol, member);
+                }
+                foreach (bool enabled in new[] { true, false })
+                {
+                    share = enabled;
+                    room.Poll(new CSteamID(5), snapshot, peers, 0);
+                    foreach (string key in new[] { "oc2.diychef.packages", "oc2.diychef.packages.v2" })
+                    {
+                        var refs = PackageReference.Decode(22, snapshot, SteamMatchmaking.Published[key]);
+                        string expected = key.EndsWith(".v2") ? source.PackageHash : source.ProtocolV1PackageHash;
+                        if (!share || expected == null)
+                        {
+                            if (refs.Count != 0) throw new Exception("unexpected package declaration");
+                        }
+                        else if (refs[source.Hash].Hash != expected) throw new Exception("wrong package protocol");
+                    }
+                }
+            }
+            finally
+            {
+                room.Close();
+                DIYChefCustomisation.Catalog.Installed.Remove("test");
+            }
+        }
+
+        internal static void Run(byte[] data, string hash, string source, byte protocol = 2)
         {
             string old = AssetDiskCache.Root;
             string root = Path.Combine(old, "room-" + Guid.NewGuid().ToString("N"));
@@ -24,7 +64,7 @@ namespace OC2DIYChef.Research
                 var author = new AppearanceSnapshot { Session = 101, Revision = 1 };
                 author.Slots.Add(new AppearanceSlot { Chef = source, ChefHat = "", SlotHat = "None", DefaultHat = "" });
                 var members = new Dictionary<ulong, PeerAppearance> { {1, new PeerAppearance()}, {3, new PeerAppearance()} };
-                members[1].Observe(author.Encode());
+                members[1].Observe(author.Encode(protocol));
                 members[3].Observe(new AppearanceSnapshot { Session = 103, Revision = 1 }.Encode());
                 SteamMatchmaking.Map = PackageReference.Encode(author, key => hash);
                 var neighbour = new Dictionary<ulong, ulong> { {2, 102} };
@@ -75,7 +115,7 @@ namespace OC2DIYChef.Research
                 if (cache.Read(hash) == null) throw new Exception("no reusable package");
                 author.Revision++;
                 author.Slots.Clear();
-                members[1].Observe(author.Encode());
+                members[1].Observe(author.Encode(protocol));
                 middle.Poll(lobby, null, members, now + 1);
                 if (middle.Chef(1, source) != ChefIdentity.Missing) throw new Exception("stale model");
                 middle.Close();
@@ -131,9 +171,10 @@ namespace Steamworks
     static class SteamMatchmaking
     {
         internal static string Map;
+        internal static readonly Dictionary<string, string> Published = new Dictionary<string, string>();
         internal static string GetLobbyMemberData(CSteamID room, CSteamID peer, string key)
         { return peer.m_SteamID == 1 ? Map : ""; }
-        internal static void SetLobbyMemberData(CSteamID room, string key, string value) { }
+        internal static void SetLobbyMemberData(CSteamID room, string key, string value) { Published[key] = value; }
     }
 }
 

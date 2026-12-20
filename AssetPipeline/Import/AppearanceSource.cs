@@ -12,7 +12,7 @@ namespace OC2DIYChef
         internal const byte ResourceFormatVersion = 2;
         internal readonly string DirectoryPath, Body, Hat;
         internal readonly Predicate<string> Allows;
-        internal volatile string Hash, Error, PackageHash;
+        internal volatile string Hash, Error, PackageHash, ProtocolV1PackageHash;
         internal string Hint;
 
         internal AppearanceSource(string path, string body, string hat, Predicate<string> allowsPart)

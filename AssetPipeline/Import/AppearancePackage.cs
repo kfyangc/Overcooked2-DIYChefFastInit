@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace OC2DIYChef
 {
-    internal static class AppearancePackage
+    internal static partial class AppearancePackage
     {
         internal const int MaxSize = 8 * 1024 * 1024;
         const int Magic = 0x50414344;
@@ -74,10 +74,11 @@ namespace OC2DIYChef
             using (var writer = new BinaryWriter(bytes))
             {
                 writer.Write(Magic);
-                writer.Write(AppearanceSource.ResourceFormatVersion);
+                writer.Write(PackageFormatV2);
                 writer.Write(hat);
                 writer.Write(Convert.FromBase64String(hash));
                 Name(writer, source.Body ?? "");
+                int budget = AppearanceLimitException.DecodedLimit;
                 writer.Write((byte)parts.Count);
                 foreach (var part in parts)
                 {
@@ -89,8 +90,9 @@ namespace OC2DIYChef
                     materials[hat ? "Hat" : material] = files["m_" + material + ".txt"];
                     bool hit;
                     var mesh = AssetDiskCache.ReadMesh(files[part + ".obj"], cancelled, out hit);
+                    AppearanceLimitException.Charge(ref budget, (int)mesh.EstimatedBytes);
                     AppearanceMesh.Write(writer, mesh);
-                    Check(bytes.Length <= MaxSize);
+                    AppearanceLimitException.CheckTransfer(bytes.Length);
                 }
                 writer.Write((byte)materials.Count);
                 foreach (var pair in materials)
@@ -98,22 +100,7 @@ namespace OC2DIYChef
                     Name(writer, pair.Key);
                     Material(writer, pair.Value);
                 }
-                writer.Write((byte)textures.Count);
-                using (var pixels = new NativePixelBuffer(AppearanceCodec.MaxEdge * AppearanceCodec.MaxEdge * 4))
-                    foreach (var pair in textures)
-                    {
-                        Cancel(cancelled);
-                        int w, h;
-                        AppearanceCodec.ReadPng(pair.Value, pixels, out w, out h);
-                        Cancel(cancelled);
-                        byte[] webp = AppearanceCodec.WebP(pixels, w, h);
-                        Name(writer, pair.Key);
-                        writer.Write((ushort)w);
-                        writer.Write((ushort)h);
-                        writer.Write(webp.Length);
-                        writer.Write(webp);
-                        Check(bytes.Length <= MaxSize);
-                    }
+                WriteTextures(writer, textures, budget, cancelled);
                 writer.Flush();
                 Cancel(cancelled);
                 Check(hash == source.Compute());
@@ -123,7 +110,9 @@ namespace OC2DIYChef
 
         internal static string Header(BinaryReader reader, string source, bool hat)
         {
-            Check(reader.ReadInt32() == Magic && reader.ReadByte() == AppearanceSource.ResourceFormatVersion);
+            Check(reader.ReadInt32() == Magic);
+            byte format = reader.ReadByte();
+            Check(format == PackageFormatV2 || format == PackageFormatV3);
             Check(reader.ReadByte() == (hat ? 1 : 0));
             Check(Convert.ToBase64String(reader.ReadBytes(32)) == source);
             string body = Name(reader);
@@ -145,7 +134,8 @@ namespace OC2DIYChef
         }
 
         internal static RawResources Decode(byte[] bytes, string expected, string source, string hat,
-            Predicate<string> allowed, Func<bool> cancelled, out string body, bool validateOnly = false)
+            Predicate<string> allowed, Func<bool> cancelled, out string body, bool validateOnly = false,
+            Action<byte[]> v1Package = null)
         {
             Check(bytes.Length <= MaxSize && expected == Digest(bytes));
             var raw = new RawResources();
@@ -155,7 +145,7 @@ namespace OC2DIYChef
                 using (var reader = new BinaryReader(stream))
                 {
                     body = Header(reader, source, hat != null);
-                    int count = reader.ReadByte(), budget = 32 * 1024 * 1024;
+                    int count = reader.ReadByte(), budget = AppearanceLimitException.DecodedLimit;
                     Check(count > 0 && count <= MaxParts);
                     for (int i = 0; i < count; i++)
                     {
@@ -177,28 +167,60 @@ namespace OC2DIYChef
                     }
                     int textures = reader.ReadByte();
                     Check(textures > 0 && textures <= count);
-                    // Preserve the 32 MiB geometry limit above. Charge full RGBA
-                    // even for block cache hits so admission is device-independent.
-                    budget += 32 * 1024 * 1024;
+                    var owners = new Dictionary<string, string>();
+                    var names = new Dictionary<string, string>();
+                    int offset = (int)stream.Position;
+                    int geometry = AppearanceLimitException.DecodedLimit - budget;
+                    int v1Remaining = ProtocolV1DecodedLimit - geometry;
+                    var keys = new List<string>();
+                    var images = new List<EncodedTexture>();
                     for (int i = 0; i < textures; i++)
                     {
                         Cancel(cancelled);
                         string name = Part(reader, hat, allowed, true);
                         int w = reader.ReadUInt16(), h = reader.ReadUInt16(), length = reader.ReadInt32();
-                        Check(w > 0 && h > 0 && w <= AppearanceCodec.MaxEdge && h <= AppearanceCodec.MaxEdge && length > 0 &&
-                            length <= stream.Length - stream.Position);
-                        budget -= w*h*4;
-                        Check(budget >= 0);
+                        Check(w > 0 && h > 0 && w <= AppearanceCodec.MaxEdge && h <= AppearanceCodec.MaxEdge);
+                        string key = "t_" + name;
+                        Check(!names.ContainsKey(key));
+                        v1Remaining -= w*h*4;
+                        keys.Add(name);
+                        if (length < 0)
+                        {
+                            Check(bytes[4] == PackageFormatV3 && length >= -i);
+                            int index = -length - 1;
+                            var image = images[index];
+                            string target = names["t_" + keys[index]];
+                            Check(image.Width == w && image.Height == h);
+                            images.Add(image);
+                            names.Add(key, target);
+                            raw.TextureAliases.Add(key, target);
+                            continue;
+                        }
+                        Check(length > 0 && length <= stream.Length - stream.Position);
+                        byte[] webp = reader.ReadBytes(length);
+                        images.Add(new EncodedTexture { Width = w, Height = h, Data = webp });
+                        string digest = w + "/" + h + "/" + Digest(webp), owner;
+                        if (owners.TryGetValue(digest, out owner))
+                        {
+                            names.Add(key, owner);
+                            raw.TextureAliases.Add(key, owner);
+                            continue;
+                        }
+                        names.Add(key, key);
+                        owners.Add(digest, key);
+                        AppearanceLimitException.Charge(ref budget, w*h*4);
                         var input = new RawTexture { FromPackage = true };
-                        raw.Textures.Add("t_" + name, input);
-                        var texture = AppearanceTexture.Load(reader.ReadBytes(length), w, h, cancelled);
+                        raw.Textures.Add(key, input);
+                        var texture = AppearanceTexture.Load(webp, w, h, cancelled);
                         if (validateOnly) texture.Dispose();
                         else input.Cached = texture;
                     }
                     Check(stream.Position == stream.Length);
                     foreach (string part in raw.Meshes.Keys)
-                        Check(Has(raw.Textures, "t_", part, hat != null) && Has(raw.Materials, "m_", part, hat != null));
+                        Check(Has(names, "t_", part, hat != null) && Has(raw.Materials, "m_", part, hat != null));
                     Cancel(cancelled);
+                    if (v1Package != null && geometry <= ProtocolV1GeometryLimit && v1Remaining >= 0)
+                        v1Package(ProtocolV1Bytes(bytes, offset, keys, images));
                     return raw;
                 }
             }

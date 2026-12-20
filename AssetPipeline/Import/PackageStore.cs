@@ -47,6 +47,11 @@ namespace OC2DIYChef
         {
             if (!System.Threading.Monitor.TryEnter(source)) return null;
             try { return LoadCore(source, cancelled, false); }
+            catch (AppearanceLimitException error)
+            {
+                ReportLimit(source, error);
+                return null;
+            }
             finally { System.Threading.Monitor.Exit(source); }
         }
 
@@ -54,14 +59,25 @@ namespace OC2DIYChef
         // may be advertised to other members.
         internal static RawResources Load(AppearanceSource source, Func<bool> cancelled, bool validateOnly = false)
         {
-            lock (source) return LoadCore(source, cancelled, true, validateOnly);
+            try { lock (source) return LoadCore(source, cancelled, true, validateOnly); }
+            catch (AppearanceLimitException error)
+            {
+                ReportLimit(source, error);
+                throw;
+            }
+        }
+
+        static void ReportLimit(AppearanceSource source, AppearanceLimitException error)
+        {
+            AppearanceNotice.Report(source, error.Transfer ? AppearanceNotice.Reason.Transfer : AppearanceNotice.Reason.Decoded);
         }
 
         static RawResources LoadCore(AppearanceSource source, Func<bool> cancelled, bool create, bool validateOnly = false)
         {
             string key = source.Hash ?? source.Compute();
             source.Hash = key;
-            string pointer = Path.Combine(Path.Combine(Root, "catalog"), FileKey(key) + ".ref");
+            // Rebuild pre-deduplication packages without changing the source identity used by peers.
+            string pointer = Path.Combine(Path.Combine(Root, "catalog"), FileKey(key) + ".protocol-v2.ref");
             byte[] bytes = null;
             string hash = source.PackageHash;
             try
@@ -80,7 +96,9 @@ namespace OC2DIYChef
                 hash = AppearancePackage.Digest(bytes);
             }
             string body;
-            var result = AppearancePackage.Decode(bytes, hash, key, source.Hat, source.Allows, cancelled, out body, validateOnly);
+            byte[] v1Package = null;
+            Action<byte[]> collect = source.PackageHash == null || created ? new Action<byte[]>(data => v1Package = data) : null;
+            var result = AppearancePackage.Decode(bytes, hash, key, source.Hat, source.Allows, cancelled, out body, validateOnly, collect);
             try
             {
                 if (body != (source.Body ?? "")) throw new FormatException("Package template mismatch");
@@ -93,6 +111,18 @@ namespace OC2DIYChef
                     }
                     catch (IOException) { return result; }
                     catch (UnauthorizedAccessException) { return result; }
+                }
+                if (collect != null)
+                {
+                    string compatible = v1Package == null ? null : v1Package == bytes ? hash : AppearancePackage.Digest(v1Package);
+                    if (v1Package != null && v1Package != bytes)
+                    {
+                        string path = PathFor(compatible, false);
+                        try { if (Read(path, compatible) == null) Write(path, v1Package); }
+                        catch (IOException) { compatible = null; }
+                        catch (UnauthorizedAccessException) { compatible = null; }
+                    }
+                    source.ProtocolV1PackageHash = compatible;
                 }
                 source.PackageHash = hash;
                 return result;

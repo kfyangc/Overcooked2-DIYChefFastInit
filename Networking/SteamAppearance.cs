@@ -11,7 +11,8 @@ namespace OC2DIYChef
 {
     internal static class SteamAppearance
     {
-        const string Key = "oc2.diychef.appearance";
+        const string V1Key = "oc2.diychef.appearance";
+        const string V2Key = "oc2.diychef.appearance.v2";
         static Transport transport;
         static CSteamID lobby;
         static AppearancePublisher publisher;
@@ -279,13 +280,18 @@ namespace OC2DIYChef
 
                 bool editing = ChefGridMenu.Active != null || ChefGridLobby.Blocking || ChefSelectionMenu.Editing;
                 string value = publisher.Update(editing ? null : Capture(), editing, now);
-                if (value != null) SteamMatchmaking.SetLobbyMemberData(lobby, Key, value);
+                if (value != null)
+                {
+                    SteamMatchmaking.SetLobbyMemberData(lobby, V2Key, value);
+                    SteamMatchmaking.SetLobbyMemberData(lobby, V1Key, publisher.Current.Encode(AppearanceSnapshot.ProtocolV1));
+                }
                 foreach (ulong old in new List<ulong>(peers.Keys)) if (!members.Contains(old)) peers.Remove(old);
                 foreach (ulong member in members)
                 {
                     PeerAppearance peer;
                     if (!peers.TryGetValue(member, out peer)) peers.Add(member, peer = new PeerAppearance());
-                    peer.Observe(SteamMatchmaking.GetLobbyMemberData(lobby, new CSteamID(member), Key));
+                    peer.Observe(SteamMatchmaking.GetLobbyMemberData(lobby, new CSteamID(member), V2Key),
+                        SteamMatchmaking.GetLobbyMemberData(lobby, new CSteamID(member), V1Key));
                 }
                 if (packages != null)
                 {

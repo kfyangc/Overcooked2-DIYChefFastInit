@@ -11,6 +11,8 @@ namespace OC2DIYChef
     internal sealed class RawResources : IDisposable
     {
         internal readonly Dictionary<string, RawTexture> Textures = new Dictionary<string, RawTexture>();
+        // Only Textures owns buffers. Aliases always point directly at an owning key.
+        internal readonly Dictionary<string, string> TextureAliases = new Dictionary<string, string>();
         internal readonly Dictionary<string, ObjImporter.MeshData> Meshes = new Dictionary<string, ObjImporter.MeshData>();
         internal readonly Dictionary<string, Dictionary<string, float>> Materials = new Dictionary<string, Dictionary<string, float>>();
         int disposed;
@@ -29,7 +31,7 @@ namespace OC2DIYChef
         {
             if (Interlocked.Exchange(ref disposed, 1) != 0) return;
             foreach (var texture in Textures.Values) if (texture.Cached != null) texture.Cached.Dispose();
-            Textures.Clear(); Meshes.Clear(); Materials.Clear();
+            Textures.Clear(); TextureAliases.Clear(); Meshes.Clear(); Materials.Clear();
         }
     }
 
@@ -113,21 +115,32 @@ namespace OC2DIYChef
                     // Enumerate once and classify; do not rescan the directory per asset kind.
                     string[] files = Directory.GetFiles(path);
                     Files = files.Length;
+                    var textureKeys = new Dictionary<string, string>();
                     foreach (string file in files)
                     {
                         string name = System.IO.Path.GetFileName(file);
                         if (!name.StartsWith("t_", StringComparison.OrdinalIgnoreCase) ||
                             !name.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) continue;
                         CheckCancelled(); Stage = "read PNG " + file;
-                        // Register ownership before reading/allocating any native pixels.
+                        string key = System.IO.Path.GetFileNameWithoutExtension(file);
+                        byte[] fingerprint = null;
+                        if (AssetDiskCache.Enabled)
+                        {
+                            using (var source = File.OpenRead(file)) fingerprint = AssetHash.Compute(source);
+                            string owner;
+                            if (textureKeys.TryGetValue(Convert.ToBase64String(fingerprint), out owner))
+                            {
+                                result.TextureAliases.Add(key, owner);
+                                continue;
+                            }
+                        }
                         var input = new RawTexture { Source = file };
-                        result.Textures.Add(System.IO.Path.GetFileNameWithoutExtension(file), input);
-                        byte[] png = null, fingerprint = null;
+                        result.Textures.Add(key, input);
+                        byte[] png = null;
                         CachedTexture cached = null;
                         if (AssetDiskCache.Enabled)
                         {
                             // Cache hits need a source digest, not a full PNG byte array.
-                            using (var source = File.OpenRead(file)) fingerprint = AssetHash.Compute(source);
                             cached = input.Cached = AssetDiskCache.ReadTexture(file, fingerprint, true, delegate { return Cancelled; });
                         }
                         if (cached == null)
@@ -139,6 +152,7 @@ namespace OC2DIYChef
                             if (AssetDiskCache.Enabled) fingerprint = AssetDiskCache.Fingerprint(png);
                         }
                         if (cached != null) TextureCacheHits++;
+                        if (fingerprint != null) textureKeys[Convert.ToBase64String(fingerprint)] = key;
                         input.Fingerprint = fingerprint;
                         input.PNG = cached == null ? png : null;
                     }

@@ -199,10 +199,81 @@ namespace OC2DIYChef.Research
             }
         }
 
+        // Use two individually valid parts whose combined geometry exceeds the v1 limit.
+        static void CheckSharedBudget()
+        {
+            const int corners = 480000;
+            var block = AppearanceCodec.Compress(new byte[64 + corners * 20]);
+            var webp = TestWebP(8, 4, false);
+            var source = new byte[32];
+            byte[] bytes;
+            using (var stream = new MemoryStream())
+            using (var writer = new BinaryWriter(stream))
+            {
+                writer.Write(0x50414344);
+                writer.Write(AppearancePackage.PackageFormatV3);
+                writer.Write(false);
+                writer.Write(source);
+                writer.Write("Chef_Base");
+                writer.Write((byte)2);
+                foreach (string name in new[] { "Head", "Eyes" })
+                {
+                    writer.Write(name);
+                    writer.Write(corners);
+                    writer.Write(corners);
+                    writer.Write((byte)1);
+                    writer.Write(block.Length);
+                    writer.Write(block);
+                }
+                writer.Write((byte)1);
+                writer.Write("Head");
+                writer.Write((byte)0);
+                writer.Write((byte)2);
+                foreach (string name in new[] { "Head", "Eyes" })
+                {
+                    writer.Write(name);
+                    writer.Write((ushort)8);
+                    writer.Write((ushort)4);
+                    writer.Write(name == "Head" ? webp.Length : -1);
+                    if (name == "Head") writer.Write(webp);
+                }
+                bytes = stream.ToArray();
+            }
+            string body;
+            bool advertised = false;
+            using (var data = AppearancePackage.Decode(bytes, AppearancePackage.Digest(bytes),
+                Convert.ToBase64String(source), null, x => true, null, out body, false, x => advertised = true))
+            {
+                if (advertised || data.Textures.Count != 1 || data.TextureAliases["t_Eyes"] != "t_Head")
+                    throw new Exception("v1 geometry gate or v2 alias failed");
+            }
+            // Self references must fail, even when the digest matches the received bytes.
+            bytes[bytes.Length - 4] = 254;
+            try
+            {
+                AppearancePackage.Decode(bytes, AppearancePackage.Digest(bytes),
+                    Convert.ToBase64String(source), null, x => true, null, out body, true).Dispose();
+                throw new Exception("self reference accepted");
+            }
+            catch (FormatException) { }
+            if (NativePixelBuffer.AllocatedBytes != 0) throw new Exception("shared budget leak");
+            Console.WriteLine("PASS geometry over 32 MiB, v1 exclusion, shared texture and invalid reference");
+        }
+
         static void Packages(string root, string output)
         {
+            int budget = AppearanceLimitException.DecodedLimit;
+            AppearanceLimitException.Charge(ref budget, 80 * 1024 * 1024);
+            AppearanceLimitException.Charge(ref budget, 48 * 1024 * 1024);
+            if (budget != 0) throw new Exception("128 MiB boundary");
+            try { AppearanceLimitException.Charge(ref budget, 1); throw new Exception("over budget accepted"); }
+            catch (AppearanceLimitException e) { if (e.Transfer) throw; }
+            AppearanceLimitException.CheckTransfer(8 * 1024 * 1024);
+            try { AppearanceLimitException.CheckTransfer(8 * 1024 * 1024 + 1); throw new Exception("oversize accepted"); }
+            catch (AppearanceLimitException e) { if (!e.Transfer) throw; }
             CheckFallback();
             CheckDxt(output);
+            CheckSharedBudget();
             PackageStore.Enabled = true;
             var files = new List<string>();
             var sizes = new List<int>();
@@ -250,15 +321,27 @@ namespace OC2DIYChef.Research
                     warm.Add(watch.Elapsed.TotalMilliseconds);
                 if (sizes.Count == 1)
                 {
+                    byte format = bytes[4];
                     bytes[4] = 1;
                     try { AppearancePackage.Decode(bytes, AppearancePackage.Digest(bytes), source.Hash, hat, x => true, null, out body).Dispose();
                         throw new Exception("old package accepted"); }
                     catch (FormatException) { }
-                    bytes[4] = AppearanceSource.ResourceFormatVersion;
+                    bytes[4] = format;
                     FirstDisplay(source);
                     RoomProbe.Run(bytes, hash, source.Hash);
                     using (PackageStore.Load(source, null)) { }
                     if (source.PackageHash != hash) throw new Exception("published package mismatch");
+                    RoomProbe.CheckProtocols(source);
+                    if (format == AppearancePackage.PackageFormatV3 && source.ProtocolV1PackageHash != null)
+                    {
+                        string v1 = source.ProtocolV1PackageHash;
+                        var expanded = PackageStore.Read(PackageStore.PathFor(v1, false), v1);
+                        if (expanded[4] != 2 || expanded.Length <= bytes.Length) throw new Exception("v1 expansion");
+                        using (var decoded = AppearancePackage.Decode(expanded, v1, source.Hash, hat, x => true, null, out body))
+                            if (decoded.TextureAliases.Count == 0) throw new Exception("v1 duplicate not reused");
+                        Console.WriteLine("PASS v1 bytes=" + expanded.Length + " v2 bytes=" + bytes.Length);
+                        RoomProbe.Run(expanded, v1, source.Hash, 1);
+                    }
                     var local = PackageStore.PathFor(hash, false);
                     var stamp = File.GetLastWriteTimeUtc(local);
                     using (PackageStore.Load(source, null)) { }

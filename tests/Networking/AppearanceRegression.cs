@@ -84,6 +84,16 @@ static class AppearanceRegression
         var publisher = new AppearancePublisher(10);
         string first = publisher.Update(snapshot, false, 0);
         Check(first.Length <= 768, "bounded four-player snapshot");
+        var mixed = new PeerAppearance();
+        string v1 = snapshot.Encode(AppearanceSnapshot.ProtocolV1);
+        mixed.Observe(null, v1);
+        Check(mixed.Current.Protocol == 1, "v1-only member");
+        mixed.Observe(first, v1);
+        Check(mixed.Current.Protocol == 2, "prefer v2 for matching revision");
+        mixed.Observe(null, v1);
+        Check(mixed.Current.Protocol == 2, "late v1 update cannot downgrade v2");
+        mixed.Observe(first, new AppearanceSnapshot { Session = 11, Revision = 1 }.Encode(1));
+        Check(mixed.Current.Session == 11 && mixed.Current.Protocol == 1, "v1 reconnect after v2");
         var peer = new PeerAppearance();
         peer.Observe(first);
         Check(peer.Current.Slots.Count == 4 && peer.Current.Slots[1].Key != peer.Current.Slots[0].Key,
@@ -159,10 +169,27 @@ static class AppearanceRegression
         Console.WriteLine("PASS online cache restart, quota, pins and package declarations");
     }
 
+    static void Notices(string root)
+    {
+        AssetDiskCache.Root = root;
+        foreach (string body in new[] { "Chef_Transfer", "Chef_Decoded" })
+        {
+            var source = Sample(Path.Combine(root, body), body);
+            for (int i = 0; i < 2; i++)
+                try { PackageStore.Load(source, null, i == 0); throw new Exception("invalid package published"); }
+                catch (AppearanceLimitException) { }
+            var notice = AppearanceNotice.Take();
+            Check(notice != null && notice.Name == body && notice.Cause == (body == "Chef_Transfer" ?
+                AppearanceNotice.Reason.Transfer : AppearanceNotice.Reason.Decoded), "limit warning with resource name");
+            Check(source.PackageHash == null && AppearanceNotice.Take() == null, "warn only once across preparation paths");
+        }
+        Console.WriteLine("PASS transfer and decode limit notices");
+    }
+
     static void Main()
     {
         string root = Path.Combine(Path.GetTempPath(), "appearance-" + Guid.NewGuid().ToString("N"));
-        try { Sources(root); Snapshots(); TransferRegression.Run(); Cache(root); }
+        try { Sources(root); Snapshots(); TransferRegression.Run(); Cache(root); Notices(root); }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 }

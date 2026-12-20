@@ -15,7 +15,9 @@ namespace OC2DIYChef
     // No filenames, local resource numbers or peer-supplied hat names cross the wire.
     internal sealed class AppearanceSnapshot
     {
-        internal const byte ProtocolVersion = 1;
+        internal const byte ProtocolV1 = 1;
+        internal const byte ProtocolVersion = 2;
+        internal byte Protocol = ProtocolVersion;
         internal ulong Session;
         internal uint Revision;
         internal readonly List<AppearanceSlot> Slots = new List<AppearanceSlot>();
@@ -41,12 +43,12 @@ namespace OC2DIYChef
             return Convert.ToBase64String(hash);
         }
 
-        internal string Encode()
+        internal string Encode(byte version = ProtocolVersion)
         {
             using (var data = new MemoryStream())
             using (var writer = new BinaryWriter(data))
             {
-                writer.Write(ProtocolVersion);
+                writer.Write(version);
                 writer.Write(AppearanceSource.ResourceFormatVersion);
                 writer.Write(Session);
                 writer.Write(Revision);
@@ -75,9 +77,10 @@ namespace OC2DIYChef
                 using (var data = new MemoryStream(Convert.FromBase64String(text)))
                 using (var reader = new BinaryReader(data))
                 {
-                    if (reader.ReadByte() != ProtocolVersion || reader.ReadByte() != AppearanceSource.ResourceFormatVersion)
-                        return null;
-                    var result = new AppearanceSnapshot { Session = reader.ReadUInt64(), Revision = reader.ReadUInt32() };
+                    byte version = reader.ReadByte();
+                    if ((version != ProtocolV1 && version != ProtocolVersion) ||
+                        reader.ReadByte() != AppearanceSource.ResourceFormatVersion) return null;
+                    var result = new AppearanceSnapshot { Protocol = version, Session = reader.ReadUInt64(), Revision = reader.ReadUInt32() };
                     int count = reader.ReadByte();
                     if (count > 4 || result.Session == 0 || result.Revision == 0) return null;
                     for (int i = 0; i < count; i++)
@@ -103,19 +106,27 @@ namespace OC2DIYChef
     internal sealed class PeerAppearance
     {
         internal AppearanceSnapshot Current { get; private set; }
-        string last;
+        string last, lastV1;
         ulong session;
         uint revision;
 
-        internal void Observe(string value)
+        internal void Observe(string value, string v1 = null)
         {
-            if (value == last) return;
+            if (value == last && v1 == lastV1) return;
             last = value;
+            lastV1 = v1;
             var incoming = AppearanceSnapshot.Decode(value);
+            var fallback = AppearanceSnapshot.Decode(v1);
+            // Steam updates member-data keys independently. Never roll back to a stale session.
+            if (fallback != null && fallback.Protocol == AppearanceSnapshot.ProtocolV1 &&
+                (incoming == null || fallback.Session > incoming.Session ||
+                fallback.Session == incoming.Session && fallback.Revision > incoming.Revision))
+                incoming = fallback;
             if (incoming == null) { Current = null; return; }
             // Session stamps increase on each successful Open, independently per member.
             if (incoming.Session < session || (incoming.Session == session &&
-                (incoming.Revision < revision || incoming.Revision == revision && Current != null))) return;
+                (incoming.Revision < revision || incoming.Revision == revision && Current != null &&
+                incoming.Protocol <= Current.Protocol))) return;
             session = incoming.Session;
             revision = incoming.Revision;
             Current = incoming;

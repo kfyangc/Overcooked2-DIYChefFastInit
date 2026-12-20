@@ -129,8 +129,7 @@ namespace OC2DIYChef
             if (n < 0 || n > MaxCorners || count < 0 || count > n*3 || count % 3 != 0 ||
                 mode > 1 || length < 1 || length > reader.BaseStream.Length - reader.BaseStream.Position)
                 throw new FormatException("Mesh header");
-            budget -= n*32 + count*4;
-            if (budget < 0) throw new FormatException("Geometry budget");
+            AppearanceLimitException.Charge(ref budget, n*32 + count*4);
             int stride = mode == 1 ? 2 : 4;
             var buffer = AppearanceCodec.Decompress(reader.ReadBytes(length), 64 + n*8*stride + count*4);
             var result = new ObjImporter.MeshData { Vertices = new Vector3[n], Normals = new Vector3[n],

@@ -11,6 +11,8 @@
     <Compile Include="../../Networking/PackageReference.cs" />
     <Compile Include="../../Networking/OnlineCache.cs" />
     <Compile Include="../../AssetPipeline/Import/PackageStore.cs" />
+    <Compile Include="../../AssetPipeline/Import/AppearanceNotice.cs" />
+    <Compile Include="../../AssetPipeline/Import/AppearanceLimitException.cs" />
     <Compile Include="../../Networking/RoomTransfer.cs" />
     <Compile Include="../../Networking/AppearanceSnapshot.cs" />
     <Compile Include="../../AssetPipeline/Native/AssetHash.cs" />
