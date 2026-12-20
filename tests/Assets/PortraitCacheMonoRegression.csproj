@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Mono.props" />
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="PortraitCache/*.cs" />
+    <Compile Include="../../ChefGrid/Portraits/ChefGridPortraitCache.cs" />
+    <Compile Include="../../AssetPipeline/Cache/AssetDiskCache.cs" />
+    <Compile Include="../../AssetPipeline/Cache/CachedTexture.cs" />
+    <Compile Include="../../AssetPipeline/Cache/TextureDiskCache.cs" />
+    <Compile Include="../../AssetPipeline/Cache/TextureCacheCompression.cs" />
+    <Compile Include="../../AssetPipeline/Cache/TextureCacheWriteQueue.cs" />
+    <Compile Include="../../AssetPipeline/Native/*.cs" />
+  </ItemGroup>
+</Project>

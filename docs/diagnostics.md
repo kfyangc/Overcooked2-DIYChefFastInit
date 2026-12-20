@@ -53,7 +53,7 @@
 - **Windows 原生内存采样**：游戏自带 x86 Mono 下 `Process.PrivateMemorySize64` 返回 `0`，因此 [Diagnostics/ProcessMemory.cs](../Diagnostics/ProcessMemory.cs) 通过 `psapi.dll!GetProcessMemoryInfo` 采集真实 `privateBytes` 与 `workingSet`。评估 32 位地址空间压力时，需在**主菜单冷启、连续浏览网格、进入关卡、返回大厅**等明确状态下同步记录 `privateBytes`、`workingSet` 与 `cacheBytes`。
 - **解读计时数据时必须遵守的边界**：
   1. **禁止累加嵌套子项或独立中位数**：`Import` 行中的 `meshSourceReadHashMs`、`cacheReadMs`、`payloadHashMs`、`textureDecodeMs`、`meshDecodeMs` 均嵌套在 `textureReadMs` / `meshReadMs` 之内，不可重复相加。
-  2. **离线 x86 Mono 探针不等于游戏实测帧耗时**：表中离线性能探针在热 OS 页缓存上运行时，不加载 UnityPlayer、不创建 Unity 对象、不执行 GPU 上传，也不反映主线程帧竞争与 GC 停顿；现代 `.NET 10/11` 基准同样不能代表游戏内旧 x86 Mono（CLR 2.0）表现。
+  2. **离线 x86 Mono 探针不等于游戏实测帧耗时**：表中离线性能探针在热 OS 页缓存上运行时，不加载 UnityPlayer、不创建 Unity 对象、不执行 GPU 上传，也不反映主线程帧竞争与 GC 停顿；现代 `.NET 10` 基准同样不能代表游戏内旧 x86 Mono（CLR 2.0）表现。
   3. **采样口径局限**：`FirstCameraRender` 仅表示 Unity 相机完成该帧绘制回调，不代表显示器扫描输出或 GPU 硬件耗时；`collections` 为全进程 GC 次数而非单次导入因果证明；`workerCpuMs` 受 Windows 线程 CPU 计时粒度限制；`LZ4HC` 压缩显著降低磁盘体积（实测约 91%），但在部分贴图上解压时间可能略高于原始像素读取。
 
 ## 离线诊断与基准工具

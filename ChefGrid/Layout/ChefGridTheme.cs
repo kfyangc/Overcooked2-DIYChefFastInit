@@ -103,10 +103,6 @@ namespace OC2DIYChef
         internal static readonly Color ScrollThumb = Rgb(0x216e98);
         internal static readonly Color ScrollThumbHover = Rgb(0xff9b33);
 
-        // Legacy colour fallback kept for callers/tests if needed.
-        internal static readonly Color Cell = CardBottom;
-        internal static readonly Color Control = ButtonTop;
-
         static Font cachedNativeFont;
         static bool nativeFontProbed;
 

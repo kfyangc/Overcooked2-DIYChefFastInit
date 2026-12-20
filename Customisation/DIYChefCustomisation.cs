@@ -25,11 +25,8 @@ namespace OC2DIYChef
         public static ChefAvatarData defaultTemplate;
 
         public static Client localClient = null;
-        public static Server localServer = null;
         public const MessageType diyChefMessageType = (MessageType)67;
 
-        public static GUIStyle guiStyle;
-        public static Texture2D background;
         static bool registered, subscribed;
         static readonly HashSet<Mesh> fixedMeshes = new HashSet<Mesh>();
 

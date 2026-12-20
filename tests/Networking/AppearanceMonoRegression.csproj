@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Mono.props" />
+  <ItemGroup>
+    <Compile Include="AppearanceMono.cs;RoomProbe.cs" />
+    <Compile Include="../../Loading/TextureUpgrade.cs" />
+    <Compile Include="../../Customisation/ChefIdentity.cs" />
+    <Compile Include="../../Networking/SteamChannel.cs" />
+    <Compile Include="../../Networking/RoomPackages.cs" />
+    <Compile Include="../../Networking/RoomTransfer.cs" />
+    <Compile Include="../../Networking/PackageReference.cs" />
+    <Compile Include="../../Networking/OnlineCache.cs" />
+    <Compile Include="../../Networking/AppearanceSnapshot.cs" />
+    <Compile Include="../../AssetPipeline/Import/Appearance*.cs" />
+    <Compile Include="../../AssetPipeline/Import/PackageStore.cs" />
+    <Compile Include="../../Diagnostics/ProcessMemory.cs" />
+    <Compile Include="../../AssetPipeline/Native/AppearanceCodec.cs" />
+    <Compile Include="../../AssetPipeline/Native/Lz4Codec.cs" />
+    <Compile Include="../../AssetPipeline/Native/AssetHash.cs" />
+    <Compile Include="../../AssetPipeline/Native/NativePixelBuffer.cs" />
+    <Compile Include="../../AssetPipeline/Import/ObjImporter.cs" />
+    <Compile Include="../../AssetPipeline/Import/ImportWorker.cs" />
+    <Compile Include="../../AssetPipeline/Cache/*.cs" />
+    <EmbeddedResource Include="../../lib/ChefCodec-x86.dll" LogicalName="OC2DIYChef.Native.ChefCodec.x86" />
+    <EmbeddedResource Include="../../lib/libwebp-1.6.0/COPYING" LogicalName="OC2DIYChef.WebP.LICENSE" />
+    <EmbeddedResource Include="../../lib/zstd-1.5.7/LICENSE" LogicalName="OC2DIYChef.Zstd.LICENSE" />
+    <EmbeddedResource Include="../../third_party/rgbcx/LICENSE" LogicalName="OC2DIYChef.rgbcx.LICENSE" />
+    <Reference Include="$(ManagedDir)/UnityEngine*.dll" Private="false" />
+  </ItemGroup>
+</Project>

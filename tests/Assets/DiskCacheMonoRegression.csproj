@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Mono.props" />
+  <ItemGroup>
+    <Compile Include="DiskCacheRegression.cs;TextureCacheWriteQueueRegression.cs;DiskCacheMonoBridge.cs" />
+    <Compile Include="../../AssetPipeline/Native/Lz4Codec.cs" />
+    <Compile Include="../../AssetPipeline/Native/AssetHash.cs" />
+    <Compile Include="../../AssetPipeline/Native/NativePixelBuffer.cs" />
+    <Compile Include="../../AssetPipeline/Import/ObjImporter.cs" />
+    <Compile Include="../../AssetPipeline/Import/ImportWorker.cs" />
+    <Compile Include="../../AssetPipeline/Cache/*.cs" />
+    <Reference Include="$(ManagedDir)/UnityEngine*.dll" Private="false" />
+  </ItemGroup>
+</Project>
