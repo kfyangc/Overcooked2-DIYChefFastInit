@@ -5,6 +5,11 @@ namespace OC2DIYChef
 {
     internal static class MeshBinding
     {
+        internal static long EstimatedBytes(ObjImporter.MeshData geometry)
+        {
+            return (geometry.EstimatedBytes + geometry.Vertices.LongLength * 48) * 2;
+        }
+
         internal static void Bind(ResourceCache resources, ObjImporter.MeshData geometry,
             SkinnedMeshRenderer renderer, string name, Transform[] bones, bool body)
         {
@@ -17,8 +22,7 @@ namespace OC2DIYChef
                     throw new FormatException(name + ": no bind pose for " + bones[i].name);
             }
             var weights = SkinWeights.Create(geometry.Vertices, body);
-            Mesh mesh = resources.Own(ObjImporter.CreateMesh(geometry, weights, bindposes),
-                (geometry.EstimatedBytes + geometry.Vertices.LongLength * 48) * 2);
+            Mesh mesh = resources.Own(ObjImporter.CreateMesh(geometry, weights, bindposes), EstimatedBytes(geometry));
             mesh.name = name;
             // Detach imported renderer data before assigning the new skin layout.
             renderer.sharedMesh = null;

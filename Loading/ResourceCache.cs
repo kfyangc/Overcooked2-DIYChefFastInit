@@ -92,7 +92,17 @@ namespace OC2DIYChef
             catch { Object.Destroy(texture); throw; }
         }
 
-        internal IEnumerator Prepare(ChefMeshReplacer.ChefModelType type)
+        static void CheckUiBudget(Dictionary<string, ObjImporter.MeshData> meshes, long additional)
+        {
+            long projected = additional + 4096;
+            foreach (var resource in All) projected += resource.Bytes;
+            foreach (var part in meshes)
+                if (part.Key != "Knife") projected += MeshBinding.EstimatedBytes(part.Value) + 512;
+            if (projected > ChefUiCache.Budget)
+                throw new OperationCanceledException("UI cache budget reached");
+        }
+
+        internal IEnumerator Prepare(ChefMeshReplacer.ChefModelType type, bool preparedOnly = false)
         {
             int checkpoint = owned.Count;
             long previousBytes = Bytes;
@@ -100,6 +110,7 @@ namespace OC2DIYChef
             var clock = Stopwatch.StartNew();
             try
             {
+                if (preparedOnly && Imported) CheckUiBudget(Geometry, 0);
                 if (!Imported)
                 {
                     while (Worker != null && !Worker.Completed) yield return null;
@@ -107,9 +118,12 @@ namespace OC2DIYChef
                     var worker = Worker;
                     var source = Source;
                     if (ReadRemote != null) worker.ReadPackage = ReadRemote;
+                    else if (preparedOnly)
+                        worker.ReadPackage = cancelled => PackageStore.TryPrepared(source, cancelled)
+                            ?? throw new OperationCanceledException("UI package unavailable");
                     else if (PackageStore.Enabled && source != null)
                         worker.ReadPackage = cancelled => PackageStore.TryPrepared(source, cancelled);
-                    worker.Start();
+                    worker.Start(preparedOnly);
                     try
                     {
                         while (!worker.Completed) yield return null;
@@ -136,6 +150,7 @@ namespace OC2DIYChef
                             " hashReleaseMs=" + worker.HashTimings.ReleaseMs.ToString("F2") +
                             " nativePixelBytes=" + NativePixelBuffer.AllocatedBytes);
                         var raw = worker.Data;
+                        if (preparedOnly) CheckUiBudget(raw.Meshes, raw.Bytes);
                         bool writeOriginal = AssetDiskCache.Enabled && !worker.OriginalFirst;
                         // Clear each byte/array buffer as it is consumed, before the next upload.
                         foreach (string key in new List<string>(raw.Textures.Keys))

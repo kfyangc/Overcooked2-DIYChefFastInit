@@ -56,7 +56,7 @@ namespace OC2DIYChef
 
         public static void Shutdown()
         {
-            LobbyChefCache.Reset();
+            ChefUiCache.Reset();
             if (Index != null) Index.Stop();
             if (!subscribed) return;
             ServerUserSystem.OnUserRemovedWithIndex -= OnUserRemoved;
@@ -127,8 +127,7 @@ namespace OC2DIYChef
             Index = new SourceIndex(sources, AssetDiskCache.Root);
             Index.Start();
             var selected = new HashSet<string>(preferredChefs.Select(pair => pair.Key));
-            LobbyChefCache.Schedule(Catalog.Installed.Values.Where(chef =>
-                enableLobbySwitchChef && selected.Contains(chef.HeadName)));
+            ChefUiCache.Schedule(Catalog.Installed.Values.Where(chef => selected.Contains(chef.HeadName)));
         }
 
         internal static ChefCatalog Catalog { get; private set; }

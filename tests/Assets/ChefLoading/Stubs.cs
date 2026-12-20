@@ -122,7 +122,7 @@ namespace OC2DIYChef
         public bool Fail, Pause;
         public bool Ready(ChefMeshReplacer.ChefModelType type) { return Model != null; }
         public bool Failed(ChefMeshReplacer.ChefModelType type) { return ImportFailed || FailedModels.Contains(type); }
-        public IEnumerator Prepare(ChefMeshReplacer.ChefModelType type)
+        public IEnumerator Prepare(ChefMeshReplacer.ChefModelType type, bool preparedOnly = false)
         {
             Starts++;
             if (Pause)
@@ -136,7 +136,7 @@ namespace OC2DIYChef
             if (Fail) throw new FormatException("fixture");
             Model = new GameObject();
         }
-        public void Evict() { Model = null; }
+        public void Evict() { Model = null; Bytes = 0; }
     }
     class AppearanceSource { public string Hash, PackageHash, Error; }
     class ImportWorker
@@ -188,7 +188,12 @@ namespace OC2DIYChef
     static class Lz4Codec { public static bool Initialise(string path, Action<string> log) { return true; } }
     static class TextureUpgrade { public static void Update(ResourceCache active) { } public static void Shutdown() { } }
     static class ChefSelectionMenu { public static void Clear() { } }
-    static class ProcessMemory { public static string Read() { return ""; } }
+    static class ProcessMemory
+    {
+        public static bool Space = true;
+        public static bool HasCacheSpace() { return Space; }
+        public static string Read() { return ""; }
+    }
     static class ChefGridPortraitCache { public const int PendingWriteBytes = 0; }
     static class NativePixelBuffer { public const int AllocatedBytes = 0; }
 }

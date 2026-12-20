@@ -98,8 +98,8 @@ namespace OC2DIYChef
             DIYChefCustomisation.UpdatePreferences();
             ShareConsentDialog.Tick();
             SteamAppearance.Tick();
+            ChefUiCache.Tick(ChefLoading.Idle);
             ChefLoading.Update();
-            LobbyChefCache.Tick(ChefLoading.Idle && T17InGameFlow.Instance == null);
             PlayerHats.Update();
             AppearanceNoticeView.Tick();
         }

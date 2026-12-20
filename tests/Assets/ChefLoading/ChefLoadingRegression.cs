@@ -58,33 +58,79 @@ static class ChefLoadingRegression
         Check(view.Applied.Count == 2 && view.Applied[1] == "Fox", "asynchronous change completes");
     }
 
+    static void PreloadedModels()
+    {
+        var chefs = new DIYChefAvatarData[9];
+        for (int i = 0; i < chefs.Length; i++)
+        {
+            var chef = chefs[i] = new DIYChefAvatarData { HeadName = "Lobby" + i };
+            chef.Resources.Source.Hash = "source";
+            chef.Resources.Source.PackageHash = "ready";
+            ResourceCache.All.Add(chef.Resources);
+        }
+        ChefUiCache.Schedule(chefs);
+        for (int i = 0; i < chefs.Length; i++) ChefUiCache.Tick(true);
+        chefs[0].Resources.Bytes = (int)ChefUiCache.Budget;
+        chefs[0].Resources.References = 1;
+        Drain();
+        Check(chefs[0].Resources.Starts == 0, "respect UI byte budget");
+        chefs[0].Resources.References = 0;
+        foreach (var chef in chefs) chef.Resources.Bytes = 0;
+        chefs[0].Resources.Fail = true;
+        for (int i = 0; i < 12; i++) ChefLoading.Update();
+        foreach (var chef in chefs) chef.Resources.Bytes = 1024;
+        Drain();
+        Check(!chefs[0].Resources.ImportFailed, "speculative failure does not poison normal import");
+        var card = View(true);
+        card.gameObject.AddComponent<UIPlayerMenuBehaviour>();
+        card.GetComponent<ChefMeshReplacer>().m_modelType = ChefMeshReplacer.ChefModelType.UI;
+        for (int i = 1; i < chefs.Length; i++)
+        {
+            card.SetChefData(Pick(chefs[i]), false);
+            Check(card.Applied.Count == i && card.Applied[i - 1] == chefs[i].HeadName &&
+                chefs[i].Resources.Starts == 1, "warm switch applies immediately without another import");
+        }
+        chefs[1].Resources.References = 1;
+        ProcessMemory.Space = false;
+        ChefUiCache.Tick(true);
+        Drain();
+        Check(!ChefUiCache.Enabled && chefs[1].Resources.Model != null && chefs[2].Resources.Model == null,
+            "memory pressure restores normal cache and preserves pinned model");
+        ProcessMemory.Space = true;
+        ChefUiCache.Tick(true);
+        Check(!ChefUiCache.Enabled, "no eviction and rebuild loop");
+        ChefUiCache.Reset();
+        ResourceCache.All.Clear();
+    }
+
     static void Main()
     {
+        PreloadedModels();
         var a = new DIYChefAvatarData();
         var b = new DIYChefAvatarData();
         b.Resources.Source.Hash = "b";
-        LobbyChefCache.Schedule(new[] { a, b });
-        LobbyChefCache.Tick(true);
+        ChefUiCache.Schedule(new[] { a, b });
+        ChefUiCache.Tick(true);
         Check(ImportWorker.Last == null, "wait for source hash");
         a.Resources.Source.Hash = "a";
-        LobbyChefCache.Tick(false);
+        ChefUiCache.Tick(false);
         Check(ImportWorker.Last == null, "foreground work takes priority");
-        LobbyChefCache.Tick(true);
+        ChefUiCache.Tick(true);
         var first = ImportWorker.Last;
-        LobbyChefCache.Schedule(new[] { b });
-        LobbyChefCache.Tick(true);
+        ChefUiCache.Schedule(new[] { b });
+        ChefUiCache.Tick(true);
         Check(first.Cancelled && first == ImportWorker.Last, "refresh cancels and drains old worker");
         first.Finish();
-        LobbyChefCache.Tick(true);
+        ChefUiCache.Tick(true);
         ImportWorker.Last.Finish();
-        LobbyChefCache.Tick(true);
+        ChefUiCache.Tick(true);
         Check(a.Resources.Source.PackageHash == null && b.Resources.Source.PackageHash == "prepared",
             "prepare only the new selection without instantiating a model");
         a.Resources.Source.Error = "invalid";
-        LobbyChefCache.Schedule(new[] { a });
-        LobbyChefCache.Tick(true);
+        ChefUiCache.Schedule(new[] { a });
+        ChefUiCache.Tick(true);
         Check(ImportWorker.Last.Completed, "skip invalid entry");
-        LobbyChefCache.Reset();
+        ChefUiCache.Reset();
         // Original startup order: a different preference was queued before the roll.
         var lobby = View(true);
         var rolled = new DIYChefAvatarData { HeadName = "ArcticFox" };
