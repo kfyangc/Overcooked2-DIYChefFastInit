@@ -14,7 +14,7 @@ namespace OC2DIYChef
         const int Magic = 0x46434844;
         // Increment when the parser or serialized representation changes.
         const int Schema = 1;
-        const int MeshKind = 1, TextureKind = 2;
+        const int MeshKind = 1, TextureKind = 2, DxtKind = 3;
         const int HashLength = 32;
         const int PayloadOffset = 12 + HashLength * 2;
         internal static string Root;
@@ -93,7 +93,7 @@ namespace OC2DIYChef
                 reader = new BinaryReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete));
                 int magic = reader.ReadInt32(), schema = reader.ReadInt32(), actualKind = reader.ReadInt32();
                 if (magic != Magic || actualKind != kind ||
-                    (schema != Schema && (kind != TextureKind || schema != CompressedTextureSchema)))
+                    (schema != Schema && (schema != CompressedTextureSchema || (kind != TextureKind && kind != DxtKind))))
                 { reader.Close(); return null; }
                 byte[] sourceHash = reader.ReadBytes(HashLength);
                 if (sourceHash.Length != HashLength || fingerprint != null && !Equal(sourceHash, fingerprint))

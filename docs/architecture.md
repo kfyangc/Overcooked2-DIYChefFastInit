@@ -65,7 +65,8 @@
 
 - 缓存根目录固定为 `BepInEx/cache/DIYChefFastInit/`（小图在 `portraits/`，释放的原生 LZ4 库与许可证在 `native/`）。
 - 缓存文件名由规范化大写全路径的托管 SHA-256 十六进制串生成（避免短路径初始化 Windows 原生加密上下文），扩展名为 `.mesh` 或 `.texture`。
-- **76 字节统一文件头**：`Magic = 0x46434844`（`"DHCF"`）、`Schema`（`1` = 原始网格/原始纹理，`2` = 可压缩纹理）、`Kind`（`1` = Mesh，`2` = Texture）、`SourceHash`（源文件完整 32 字节 SHA-256，可检测同尺寸同时间戳修改；生成型头像传 `null`）、`PayloadHash`（**未压缩**载荷的 32 字节 SHA-256）。
+- **76 字节统一文件头**包括 `Magic = 0x46434844`（`"DHCF"`）、`Schema`（`1` = 原始网格/原始纹理，`2` = 可压缩纹理）、`Kind`（`1` = Mesh，`2` = Texture，`3` = DXT）、`SourceHash`（源文件或 WebP 数据的 32 字节 SHA-256，生成型头像传 `null`）、`PayloadHash`（**未压缩**载荷的 32 字节 SHA-256）。
+- **`dxt/*.dxt`** 由本地和联机外观共享。启动时将旧的 `online/*.dxt` 按摘要文件名迁入该目录。Schema 1 的 12 字节元数据记录宽、高和每块字节数。后台使用 LZ4HC 9 级压缩完整缩小层链，Schema 2 追加与 `.texture` 相同的 8 字节压缩头。仅在文件变小且解压校验通过后替换原文件。
 - **`.mesh`（Schema 1）**：存储已 X 翻转并展开的顶点浮点数组（每顶点 8 个 `float`）与 `Int32` 索引数组；`MeshCacheCodec.Decode` 在小端主机上采用 `unsafe` 固定指针 + `Buffer.BlockCopy` 批量还原，绕开旧 Mono `BinaryReader` 逐标量开销。
 - **`.texture`（Schema 1 / 2）**：20 字节元数据（`Width`、`Height`、`Format`、`MipCount`、`PixelLength`）仅接受 `RGB24` / `RGBA32` / `ARGB32` / `BGRA32`，**在任何缓冲区分配前**使用 `checked` 算术校验完整 mip 链长度与尺寸上限。Schema 2 追加 8 字节压缩头（`codec = 0` 表示无收益的原始载荷，`codec = 1` 表示 LZ4 块；`storedLength` 须通过 `CompressBound` 与剩余流长校验）。
 - 缓存发布一律先写 `.<guid>.tmp`，在 `publishGate` 锁内原子替换（`File.Replace` / `File.Move`）。过期缓存、旧版头像缓存及崩溃残留 `.tmp` 不会自动清理，可通过删除缓存目录安全重建。
@@ -139,7 +140,7 @@
 - **隐私、首次许可弹窗与禁止上传边界（`ShareConsentDialog` / `ShareAppearances` / `PRIVATE` / `PRIVATE_HAT=`）**：`[Network] ShareAppearances` 默认 `false`，首次升级后进入主菜单且读档完成、无原版对话遮挡时自动弹出 12 语种原生卡通浮雕弹窗 `ShareConsentDialog`（`sortingOrder = 2100`，复用 `ChefGridFrontendGuard` 隔离主菜单输入），展示共享约定与私有操作指引，并提供默认关闭的滑动开关；确认前（`ShareConsentConfirmed == false`）绝不上传任何外观包。当全局关闭或某源指纹对应的本地厨师/帽子被标记为私有时，`SteamAppearance.CanShareSource` 返回 `false`；`PackageReference.Encode` 对该源写入 32 字节全 0（不声明包摘要），`RoomPackages` 不为其启动上传预打包、不响应中继转发，且 `RoomTransfer.Room(..., shareableHashes)` 会撤销对应包的转发资格并向活跃上传发送 `Cancel`。本机显示不受影响。重新允许分享后，调度器会重新登记房间仍需的已验证包。源指纹仍随 `AppearanceSnapshot` 广播，因此已安装同款本地文件的玩家仍可直接匹配显示，未安装玩家不会收到任何文件包。
 - 频道 24176 用可靠包发送请求、供给、选定、数据、确认和取消。首选原使用者，等待约两秒后向其余兼容成员询问。每台机器一次接收一个包，最多三个发送对象共享上传预算。`RoomTransfer` 每块发送 8 KiB，初始速率取 512 KiB/s 与配置上限中的较小值。`[Network] MaxUploadKiBps` 默认 1024，范围为 32–8192，下次进房生效。发送队列积压或帧间隔超过 80 ms 时暂停数据发送。握手等待上限为 35 秒，接收停滞 12 秒或上传等待回执 15 秒后超时。未取得可用外观时保留官方替代。
 - 旧协议兼容隔离（`OnlinePatch`）：`Message.Deserialise` 遇到旧版 `MessageType 67` / `68` 时仅读取 8-bit 类型字节并返回 `false`（与原版未知消息行为一致），不再解析旧载荷，避免跨旧版线格式差异越界耗尽 `BitStreamReader._bufferLengthInBits` 导致 `PeerBase.HandleReceivedBatchMessage` 死循环或丢失同批次可靠消息。
-- 厨师和帽子分别按包去重。使用中的房间资源、正在加载和显示的资源包固定。online 限额 2 GiB，优先按最近最少使用顺序清理本机 DXT，其次清理闲置下载包。生成 DXT 不淘汰标准包。本地生成的标准包独立存储。写临时文件后原子替换。
+- 厨师和帽子分别按包去重。使用中的房间资源、正在加载和显示的资源包固定。`online/` 和 `dxt/` 共享 2 GiB 限额，优先按最近最少使用顺序清理本机 DXT，其次清理闲置下载包。生成 DXT 不淘汰标准包。本地生成的标准包独立存储。写临时文件后原子替换。
 - 进厨房关卡（`ClientKitchenLoader.ReplaceMesh`）时，若远程玩家的 DIY 厨师已在本地安装或房间包校验就绪，直接原生替换 `selectedChef` 建立完整骨架、动画与挂点（避免跨模板缺骨）；尚未就绪或进图后晚到达的外观由 `LiveChefAppearance` 在 `GameState.StartEntities` 初始化 `PlayerAttachmentCarrier` 挂点、且空手无背包动画稳定后，将克隆的外观部件绑定到原骨架（忽略零权重模板骨，已换人、离房或带权重骨骼缺失时撤销/跳过挂载）。关卡联机外观一致性仍需实机验证。
 
 ### ModelTest 粒子兼容（`ModelTestCompatibility`）

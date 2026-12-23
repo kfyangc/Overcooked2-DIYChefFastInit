@@ -235,7 +235,30 @@ namespace OC2DIYChef.Research
                 AppearanceTexture.Dxt1 = AppearanceTexture.Dxt5 = true;
                 byte[] opaque = TestWebP(8, 4, false), alpha = TestWebP(4, 8, true);
                 string expected = CheckTexture(opaque, 8, 4, TextureFormat.DXT1, 40, 4);
-                string path = Directory.GetFiles(Path.Combine(root, "online"), "*.dxt")[0];
+                string path = Directory.GetFiles(Path.Combine(root, "dxt"), "*.dxt")[0];
+                byte[] large = TestWebP(256, 256, false);
+                byte[] key = AssetHash.Compute(large);
+                string largePath = Path.Combine(Path.Combine(root, "dxt"), BitConverter.ToString(key).Replace("-", "") + ".dxt");
+                int levels;
+                int length = AssetDiskCache.DxtLayout(256, 256, 8, out levels);
+                string digest = CheckTexture(large, 256, 256, TextureFormat.DXT1, length, levels);
+                string oldPath = Path.Combine(Directory.CreateDirectory(Path.Combine(root, "online")).FullName, Path.GetFileName(largePath));
+                File.Move(largePath, oldPath);
+                AssetDiskCache.MigrateDxtFiles();
+                if (File.Exists(oldPath) || !File.Exists(largePath) || !AssetDiskCache.CompressTextureCache(largePath))
+                    throw new Exception("DXT migration or compression");
+                byte[] compressed = File.ReadAllBytes(largePath);
+                if (compressed.Length >= length || BitConverter.ToInt32(compressed, 4) != 2)
+                    throw new Exception("DXT compression");
+                using (var hit = AssetDiskCache.ReadDxt(key, 256, 256, null))
+                    if (hit == null || !hit.Compressed) throw new Exception("compressed DXT cache miss");
+                if (CheckTexture(large, 256, 256, TextureFormat.DXT1, length, levels) != digest)
+                    throw new Exception("DXT lossless round trip");
+                compressed[compressed.Length - 1] ^= 1;
+                File.WriteAllBytes(largePath, compressed);
+                if (CheckTexture(large, 256, 256, TextureFormat.DXT1, length, levels) != digest ||
+                    new FileInfo(largePath).Length != length + 88)
+                    throw new Exception("compressed DXT repair");
                 DateTime old = DateTime.UtcNow.AddDays(-1);
                 File.SetLastWriteTimeUtc(path, old);
                 if (expected != CheckTexture(opaque, 8, 4, TextureFormat.DXT1, 40, 4) ||
@@ -505,9 +528,9 @@ namespace OC2DIYChef.Research
             AssetHash.Warning = AssetDiskCache.Log = Console.WriteLine;
             AssetDiskCache.Root = output;
             AppearanceCodec.Initialise(output);
-            if (Environment.GetEnvironmentVariable("CHEF_PACKAGES") == "1") { Packages(root, output); return; }
             if (!Lz4Codec.Initialise(output, Console.WriteLine)) throw new Exception("LZ4 unavailable");
             AssetDiskCache.BackgroundCompressionEnabled = false;
+            if (Environment.GetEnvironmentVariable("CHEF_PACKAGES") == "1") { Packages(root, output); return; }
             var read = new List<double>();
             var write = new List<double>();
             var decode = new List<double>();

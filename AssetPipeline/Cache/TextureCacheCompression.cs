@@ -19,15 +19,41 @@ namespace OC2DIYChef
 
         internal static void StartTextureCompression()
         {
-            if (!Enabled || !BackgroundCompressionEnabled || !Lz4Codec.Available) return;
+            if (!Enabled || !BackgroundCompressionEnabled) return;
             lock (compressionGate) compressionStopping = false;
             try
             {
+                MigrateDxtFiles();
+                if (!Lz4Codec.Available) return;
+                string dxt = Path.Combine(Root, "dxt");
+                if (Directory.Exists(dxt))
+                    foreach (string path in Directory.GetFiles(dxt, "*.dxt"))
+                        QueueTextureCompression(path);
                 if (Directory.Exists(Root))
                     foreach (string path in Directory.GetFiles(Root, "*.texture", SearchOption.AllDirectories))
                         QueueTextureCompression(path);
             }
             catch (Exception error) { CompressionLog("Texture cache scan failed: " + error.Message); }
+        }
+
+        internal static void MigrateDxtFiles()
+        {
+            string old = Path.Combine(Root, "online"), target = Path.Combine(Root, "dxt");
+            if (!Directory.Exists(old)) return;
+            foreach (string path in Directory.GetFiles(old, "*.dxt"))
+            {
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (name.Length != 64 || !Array.TrueForAll(name.ToCharArray(), Uri.IsHexDigit)) continue;
+                try
+                {
+                    Directory.CreateDirectory(target);
+                    string destination = Path.Combine(target, Path.GetFileName(path));
+                    if (File.Exists(destination)) File.Delete(path);
+                    else File.Move(path, destination);
+                }
+                catch (IOException error) { CompressionLog("DXT migration: " + error.Message); }
+                catch (UnauthorizedAccessException error) { CompressionLog("DXT migration: " + error.Message); }
+            }
         }
 
         static void QueueTextureCompression(string path)
@@ -86,15 +112,17 @@ namespace OC2DIYChef
             string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
+                bool dxt = Path.GetExtension(path) == ".dxt";
+                int kind = dxt ? DxtKind : TextureKind;
                 byte[] sourceHash, checksum;
                 int rawLength, codec, storedLength;
                 using (AssetHash.BeginBatch())
                 {
-                    using (var input = OpenPath(path, null, TextureKind))
+                    using (var input = OpenPath(path, null, kind))
                     {
                         if (input == null || input.Schema != Schema) return false;
                         sourceHash = input.SourceHash; checksum = input.Expected;
-                        using (var texture = ReadTextureData(input, true, cancelled))
+                        using (var texture = dxt ? ReadDxtData(input, cancelled) : ReadTextureData(input, true, cancelled))
                         {
                             rawLength = texture.PixelLength;
                             int capacity = Lz4Codec.CompressBound(rawLength);
@@ -104,15 +132,20 @@ namespace OC2DIYChef
                                 CheckCompressionCancelled(cancelled);
                                 storedLength = Lz4Codec.Compress(texture.NativePixels.Pointer, rawLength, encoded.Pointer, capacity);
                                 CheckCompressionCancelled(cancelled);
+                                if (dxt && storedLength + 8 >= rawLength) return false;
                                 codec = storedLength < rawLength ? 1 : 0;
                                 if (codec == 0) storedLength = rawLength;
                                 using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                                 using (var output = new BinaryWriter(file))
                                 {
-                                    output.Write(Magic); output.Write(CompressedTextureSchema); output.Write(TextureKind);
+                                    output.Write(Magic); output.Write(CompressedTextureSchema); output.Write(kind);
                                     output.Write(sourceHash); output.Write(checksum);
-                                    output.Write(texture.Width); output.Write(texture.Height); output.Write(texture.Format);
-                                    output.Write(texture.MipCount); output.Write(rawLength);
+                                    if (dxt) WriteDxtMetadata(output, texture);
+                                    else
+                                    {
+                                        output.Write(texture.Width); output.Write(texture.Height); output.Write(texture.Format);
+                                        output.Write(texture.MipCount); output.Write(rawLength);
+                                    }
                                     output.Write(codec); output.Write(storedLength);
                                     if (codec == 1) encoded.WriteTo(output, storedLength);
                                     else texture.NativePixels.WriteTo(output);
@@ -123,10 +156,10 @@ namespace OC2DIYChef
                     // Release the original and encoding workspace before validating
                     // the replacement. No Unity object or large managed array is used.
                     CheckCompressionCancelled(cancelled);
-                    using (var input = OpenPath(temporary, sourceHash, TextureKind))
+                    using (var input = OpenPath(temporary, sourceHash, kind))
                     {
                         if (input == null) throw new FormatException("Compressed cache header");
-                        using (var verified = ReadTextureData(input, true, cancelled))
+                        using (var verified = dxt ? ReadDxtData(input, cancelled) : ReadTextureData(input, true, cancelled))
                             if (verified.PixelLength != rawLength) throw new FormatException("Compressed cache size");
                     }
                     lock (publishGate)
@@ -134,7 +167,7 @@ namespace OC2DIYChef
                         CheckCompressionCancelled(cancelled);
                         // A fresh source/PNG write may have replaced this entry while
                         // HC was running. Never overwrite that newer cache version.
-                        using (var current = OpenPath(path, sourceHash, TextureKind))
+                        using (var current = OpenPath(path, sourceHash, kind))
                             if (current == null || current.Schema != Schema || !Equal(current.Expected, checksum)) return false;
                         File.Replace(temporary, path, null);
                     }

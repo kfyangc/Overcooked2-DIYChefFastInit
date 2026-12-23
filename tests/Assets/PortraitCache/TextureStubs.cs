@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 // native pixel buffers, queue and LZ4 implementation are linked unchanged.
 namespace UnityEngine
 {
-    public enum TextureFormat { RGB24 = 3, RGBA32 = 4, ARGB32 = 5, BGRA32 = 14 }
+    public enum TextureFormat { RGB24 = 3, RGBA32 = 4, ARGB32 = 5, DXT1 = 10, DXT5 = 12, BGRA32 = 14 }
 
     public class Object
     {

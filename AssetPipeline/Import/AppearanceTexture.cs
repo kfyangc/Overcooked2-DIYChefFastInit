@@ -51,20 +51,6 @@ namespace OC2DIYChef
             }
         }
 
-        internal static int Layout(int w, int h, int block, out int mips)
-        {
-            int length = 0;
-            mips = 0;
-            for (;;)
-            {
-                length += ((w+3)/4) * ((h+3)/4) * block;
-                mips++;
-                if (w == 1 && h == 1) return length;
-                w = Math.Max(1, w/2);
-                h = Math.Max(1, h/2);
-            }
-        }
-
         static void Cancel(Func<bool> cancelled)
         {
             if (cancelled != null && cancelled()) throw new OperationCanceledException();
@@ -98,7 +84,7 @@ namespace OC2DIYChef
                         return fallback;
                     }
                     int mips;
-                    int length = Layout(w, h, block, out mips);
+                    int length = AssetDiskCache.DxtLayout(w, h, block, out mips);
                     var result = new CachedTexture { Width = w, Height = h, MipCount = mips,
                         Format = (int)(block == 8 ? TextureFormat.DXT1 : TextureFormat.DXT5),
                         NativePixels = new NativePixelBuffer(length) };
@@ -118,33 +104,23 @@ namespace OC2DIYChef
         }
     }
 
-    // Use the DHCF checksum and atomic writer, with a distinct kind for the
-    // rgbcx level-4 chain. Never feed GPU blocks to the legacy LZ4 worker.
     internal static partial class AssetDiskCache
     {
-        const int DxtKind = 3;
-
         internal static CachedTexture ReadDxt(byte[] key, int w, int h, Func<bool> cancelled)
         {
-            string path = Path.Combine(Path.Combine(Root, "online"), BitConverter.ToString(key).Replace("-", "") + ".dxt");
-            var texture = new CachedTexture { Width = w, Height = h };
+            string path = Path.Combine(Path.Combine(Root, "dxt"), BitConverter.ToString(key).Replace("-", "") + ".dxt");
+            CachedTexture texture;
             using (var input = OpenPath(path, key, DxtKind))
             {
                 if (input == null) return null;
                 try
                 {
-                    byte[] info = input.ReadCheckedBytes(12);
-                    if (BitConverter.ToInt32(info, 0) != w || BitConverter.ToInt32(info, 4) != h) return null;
-                    int block = BitConverter.ToInt32(info, 8);
-                    if (!(block == 8 && AppearanceTexture.Dxt1 || block == 16 && AppearanceTexture.Dxt5)) return null;
-                    int length = AppearanceTexture.Layout(w, h, block, out texture.MipCount);
-                    if (input.BaseStream.Length - input.BaseStream.Position != length) return null;
-                    texture.Format = (int)(block == 8 ? TextureFormat.DXT1 : TextureFormat.DXT5);
-                    texture.NativePixels = input.ReadCheckedPixels(length, cancelled);
-                    input.Verify();
+                    texture = ReadDxtData(input, cancelled, w, h);
+                    if (!(texture.Format == (int)TextureFormat.DXT1 ? AppearanceTexture.Dxt1 : AppearanceTexture.Dxt5))
+                    { texture.Dispose(); return null; }
                 }
-                catch (OperationCanceledException) { texture.Dispose(); throw; }
-                catch (Exception ex) { texture.Dispose(); Warning(path, ex); return null; }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception ex) { Warning(path, ex); return null; }
             }
             try { File.SetLastWriteTimeUtc(path, DateTime.UtcNow); }
             catch (IOException) { }
@@ -157,13 +133,15 @@ namespace OC2DIYChef
             try
             {
                 new OnlineCache(Root).StoreTexture(Convert.ToBase64String(key), PayloadOffset + 12 + texture.PixelLength,
-                    path => WritePath(path, key, DxtKind, output =>
+                    path =>
                     {
-                        output.Write(texture.Width);
-                        output.Write(texture.Height);
-                        output.Write(texture.Format == (int)TextureFormat.DXT1 ? 8 : 16);
-                        texture.NativePixels.WriteTo(output);
-                    }));
+                        WritePath(path, key, DxtKind, output =>
+                        {
+                            WriteDxtMetadata(output, texture);
+                            texture.NativePixels.WriteTo(output);
+                        });
+                        QueueTextureCompression(path);
+                    });
             }
             catch (IOException ex) { Warning("DXT cache", ex); }
             catch (UnauthorizedAccessException ex) { Warning("DXT cache", ex); }

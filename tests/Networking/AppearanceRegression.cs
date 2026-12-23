@@ -141,6 +141,7 @@ static class AppearanceRegression
         var expanded = new OnlineCache(root, 9);
         string texture = null;
         expanded.StoreTexture(third, 3, path => { texture = path; File.WriteAllBytes(path, c); });
+        Check(texture == Path.Combine(root, "dxt", PackageStore.FileKey(third) + ".dxt"), "shared DXT directory");
         Check(texture != null && File.Exists(texture) && expanded.Store(third, c) && !File.Exists(texture)
             && cache.Read(second) != null && cache.Read(first) != null, "discard derived files before packages");
         File.Delete(Path.Combine(root, "online", PackageStore.FileKey(third) + ".pkg"));

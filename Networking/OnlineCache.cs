@@ -7,6 +7,7 @@ namespace OC2DIYChef
     internal sealed class OnlineCache
     {
         readonly string directory;
+        readonly string textureDirectory;
         readonly long limit;
         readonly HashSet<string> pinned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         static readonly object gate = new object();
@@ -16,6 +17,7 @@ namespace OC2DIYChef
         internal OnlineCache(string root, long limit = DefaultLimit)
         {
             directory = Path.Combine(root, "online");
+            textureDirectory = Path.Combine(root, "dxt");
             this.limit = limit;
         }
 
@@ -61,22 +63,26 @@ namespace OC2DIYChef
         {
             string name = PackageStore.FileKey(key) + ".dxt";
             lock (gate)
-                if (Reserve(name, length, true)) write(Path.Combine(directory, name));
+                if (Reserve(name, length, true)) write(Path.Combine(textureDirectory, name));
         }
 
         bool Reserve(string name, int length, bool texture)
         {
             if (length <= 0 || length > limit) return false;
-            var folder = Directory.CreateDirectory(directory);
+            Directory.CreateDirectory(texture ? textureDirectory : directory);
             long total = length;
             var files = new List<FileInfo>();
-            foreach (var file in folder.GetFiles())
+            foreach (string folder in new[] { directory, textureDirectory })
             {
-                if (file.Name.Length != 68 || file.Name == name) continue;
-                bool derived = file.Extension == ".dxt";
-                if (!derived && file.Extension != ".pkg") continue;
-                total += file.Length;
-                if (derived || !texture) files.Add(file);
+                if (!Directory.Exists(folder)) continue;
+                foreach (var file in new DirectoryInfo(folder).GetFiles())
+                {
+                    if (file.Name.Length != 68 || file.Name == name) continue;
+                    bool derived = file.Extension == ".dxt";
+                    if (!derived && (folder != directory || file.Extension != ".pkg")) continue;
+                    total += file.Length;
+                    if (derived || !texture) files.Add(file);
+                }
             }
             if (total <= limit) return true;
             files.Sort((a,b) => a.Extension == b.Extension

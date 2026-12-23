@@ -66,7 +66,7 @@ namespace OC2DIYChef
             if (format == TextureFormat.DXT1 || format == TextureFormat.DXT5)
             {
                 int levels;
-                return AppearanceTexture.Layout(w, h, format == TextureFormat.DXT1 ? 8 : 16, out levels);
+                return AssetDiskCache.DxtLayout(w, h, format == TextureFormat.DXT1 ? 8 : 16, out levels);
             }
             long size = 0;
             int count = texture.mipmapCount;

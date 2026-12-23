@@ -54,6 +54,45 @@ namespace OC2DIYChef
             } while (texture.MipCount > 1);
             if (channels == 0 || mips != texture.MipCount || expected != length)
                 throw new FormatException("invalid texture format or mip chain");
+            return ReadPixelData(input, texture, length, nativePixels, cancelled);
+        }
+
+        internal static int DxtLayout(int w, int h, int block, out int mips)
+        {
+            int length = 0;
+            mips = 0;
+            for (;;)
+            {
+                length += ((w+3)/4) * ((h+3)/4) * block;
+                mips++;
+                if (w == 1 && h == 1) return length;
+                w = Math.Max(1, w/2);
+                h = Math.Max(1, h/2);
+            }
+        }
+
+        static void WriteDxtMetadata(BinaryWriter output, CachedTexture texture)
+        {
+            output.Write(texture.Width);
+            output.Write(texture.Height);
+            output.Write(texture.Format == (int)TextureFormat.DXT1 ? 8 : 16);
+        }
+
+        static CachedTexture ReadDxtData(CacheReader input, Func<bool> cancelled, int width = 0, int height = 0)
+        {
+            byte[] info = input.ReadCheckedBytes(12);
+            int w = BitConverter.ToInt32(info, 0), h = BitConverter.ToInt32(info, 4), block = BitConverter.ToInt32(info, 8);
+            if (w < 4 || h < 4 || w > 2048 || h > 2048 || w % 4 != 0 || h % 4 != 0 ||
+                (block != 8 && block != 16) || (width != 0 && (w != width || h != height)))
+                throw new FormatException("Invalid DXT layout");
+            var texture = new CachedTexture { Width = w, Height = h, StorageSchema = input.Schema,
+                Format = (int)(block == 8 ? TextureFormat.DXT1 : TextureFormat.DXT5) };
+            int length = DxtLayout(w, h, block, out texture.MipCount);
+            return ReadPixelData(input, texture, length, true, cancelled);
+        }
+
+        static CachedTexture ReadPixelData(CacheReader input, CachedTexture texture, int length, bool nativePixels, Func<bool> cancelled)
+        {
             int codec = 0, storedLength = length;
             if (input.Schema == CompressedTextureSchema)
             {
