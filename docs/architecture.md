@@ -66,7 +66,7 @@
 - 缓存根目录固定为 `BepInEx/cache/DIYChefFastInit/`（小图在 `portraits/`，释放的原生 LZ4 库与许可证在 `native/`）。
 - 缓存文件名由规范化大写全路径的托管 SHA-256 十六进制串生成（避免短路径初始化 Windows 原生加密上下文），扩展名为 `.mesh` 或 `.texture`。
 - **76 字节统一文件头**包括 `Magic = 0x46434844`（`"DHCF"`）、`Schema`（`1` = 原始网格/原始纹理，`2` = 可压缩纹理）、`Kind`（`1` = Mesh，`2` = Texture，`3` = DXT）、`SourceHash`（源文件或 WebP 数据的 32 字节 SHA-256，生成型头像传 `null`）、`PayloadHash`（**未压缩**载荷的 32 字节 SHA-256）。
-- **`dxt/*.dxt`** 由本地和联机外观共享。启动时将旧的 `online/*.dxt` 按摘要文件名迁入该目录。Schema 1 的 12 字节元数据记录宽、高和每块字节数。后台使用 LZ4HC 9 级压缩完整缩小层链，Schema 2 追加与 `.texture` 相同的 8 字节压缩头。仅在文件变小且解压校验通过后替换原文件。
+- **`dxt/*.dxt`** 由本地和联机外观共享。Schema 1 的 12 字节元数据记录宽、高和每块字节数。后台使用 LZ4HC 9 级压缩完整缩小层链，Schema 2 追加与 `.texture` 相同的 8 字节压缩头。仅在文件变小且解压校验通过后替换原文件。
 - **`.mesh`（Schema 1）**：存储已 X 翻转并展开的顶点浮点数组（每顶点 8 个 `float`）与 `Int32` 索引数组；`MeshCacheCodec.Decode` 在小端主机上采用 `unsafe` 固定指针 + `Buffer.BlockCopy` 批量还原，绕开旧 Mono `BinaryReader` 逐标量开销。
 - **`.texture`（Schema 1 / 2）**：20 字节元数据（`Width`、`Height`、`Format`、`MipCount`、`PixelLength`）仅接受 `RGB24` / `RGBA32` / `ARGB32` / `BGRA32`，**在任何缓冲区分配前**使用 `checked` 算术校验完整 mip 链长度与尺寸上限。Schema 2 追加 8 字节压缩头（`codec = 0` 表示无收益的原始载荷，`codec = 1` 表示 LZ4 块；`storedLength` 须通过 `CompressBound` 与剩余流长校验）。
 - 缓存发布一律先写 `.<guid>.tmp`，在 `publishGate` 锁内原子替换（`File.Replace` / `File.Move`）。过期缓存、旧版头像缓存及崩溃残留 `.tmp` 不会自动清理，可通过删除缓存目录安全重建。

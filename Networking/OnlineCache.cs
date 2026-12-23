@@ -75,11 +75,10 @@ namespace OC2DIYChef
             foreach (string folder in new[] { directory, textureDirectory })
             {
                 if (!Directory.Exists(folder)) continue;
-                foreach (var file in new DirectoryInfo(folder).GetFiles())
+                bool derived = folder == textureDirectory;
+                foreach (var file in new DirectoryInfo(folder).GetFiles(derived ? "*.dxt" : "*.pkg"))
                 {
                     if (file.Name.Length != 68 || file.Name == name) continue;
-                    bool derived = file.Extension == ".dxt";
-                    if (!derived && (folder != directory || file.Extension != ".pkg")) continue;
                     total += file.Length;
                     if (derived || !texture) files.Add(file);
                 }

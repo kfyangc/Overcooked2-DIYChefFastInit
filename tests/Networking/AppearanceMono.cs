@@ -242,11 +242,7 @@ namespace OC2DIYChef.Research
                 int levels;
                 int length = AssetDiskCache.DxtLayout(256, 256, 8, out levels);
                 string digest = CheckTexture(large, 256, 256, TextureFormat.DXT1, length, levels);
-                string oldPath = Path.Combine(Directory.CreateDirectory(Path.Combine(root, "online")).FullName, Path.GetFileName(largePath));
-                File.Move(largePath, oldPath);
-                AssetDiskCache.MigrateDxtFiles();
-                if (File.Exists(oldPath) || !File.Exists(largePath) || !AssetDiskCache.CompressTextureCache(largePath))
-                    throw new Exception("DXT migration or compression");
+                if (!AssetDiskCache.CompressTextureCache(largePath)) throw new Exception("DXT compression failed");
                 byte[] compressed = File.ReadAllBytes(largePath);
                 if (compressed.Length >= length || BitConverter.ToInt32(compressed, 4) != 2)
                     throw new Exception("DXT compression");

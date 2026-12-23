@@ -19,12 +19,10 @@ namespace OC2DIYChef
 
         internal static void StartTextureCompression()
         {
-            if (!Enabled || !BackgroundCompressionEnabled) return;
+            if (!Enabled || !BackgroundCompressionEnabled || !Lz4Codec.Available) return;
             lock (compressionGate) compressionStopping = false;
             try
             {
-                MigrateDxtFiles();
-                if (!Lz4Codec.Available) return;
                 string dxt = Path.Combine(Root, "dxt");
                 if (Directory.Exists(dxt))
                     foreach (string path in Directory.GetFiles(dxt, "*.dxt"))
@@ -34,26 +32,6 @@ namespace OC2DIYChef
                         QueueTextureCompression(path);
             }
             catch (Exception error) { CompressionLog("Texture cache scan failed: " + error.Message); }
-        }
-
-        internal static void MigrateDxtFiles()
-        {
-            string old = Path.Combine(Root, "online"), target = Path.Combine(Root, "dxt");
-            if (!Directory.Exists(old)) return;
-            foreach (string path in Directory.GetFiles(old, "*.dxt"))
-            {
-                string name = Path.GetFileNameWithoutExtension(path);
-                if (name.Length != 64 || !Array.TrueForAll(name.ToCharArray(), Uri.IsHexDigit)) continue;
-                try
-                {
-                    Directory.CreateDirectory(target);
-                    string destination = Path.Combine(target, Path.GetFileName(path));
-                    if (File.Exists(destination)) File.Delete(path);
-                    else File.Move(path, destination);
-                }
-                catch (IOException error) { CompressionLog("DXT migration: " + error.Message); }
-                catch (UnauthorizedAccessException error) { CompressionLog("DXT migration: " + error.Message); }
-            }
         }
 
         static void QueueTextureCompression(string path)
