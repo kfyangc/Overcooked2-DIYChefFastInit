@@ -1,8 +1,6 @@
-using BitStream;
+using System;
 using HarmonyLib;
 using System.Reflection;
-using UnityEngine;
-using Team17.Online;
 
 namespace OC2DIYChef.Extension
 {
@@ -15,29 +13,21 @@ namespace OC2DIYChef.Extension
         static readonly FieldInfo fieldInfo_m_xMovement = AccessTools.Field(typeof(ClientEmoteWheel), "m_xMovement");
         static readonly FieldInfo fieldInfo_m_yMovement = AccessTools.Field(typeof(ClientEmoteWheel), "m_yMovement");
         static readonly FieldInfo fieldInfo_m_player = AccessTools.Field(typeof(EmoteWheel), "m_player");
-       
-        public static bool DownJustPressed(this ClientEmoteWheel instance)
-        {
-            var button = (ILogicalButton)fieldInfo_m_downButton.GetValue(instance);
-            return button.JustPressed();
-        }
 
-        public static bool UpJustPressed(this ClientEmoteWheel instance)
+        internal static int LobbyChefStep(this ClientEmoteWheel instance)
         {
-            var button = (ILogicalButton)fieldInfo_m_upButton.GetValue(instance);
-            return button.JustPressed();
-        }
+            // RefreshInputVars can clear the bindings before the Update postfix runs.
+            var up = (ILogicalButton)fieldInfo_m_upButton.GetValue(instance);
+            if (up == null) return 0;
+            var down = (ILogicalButton)fieldInfo_m_downButton.GetValue(instance);
+            if (down == null) return 0;
+            int step = up.JustPressed() ? 1 : (down.JustPressed() ? -1 : 0);
+            if (step == 0) return 0;
 
-        public static float XValue(this ClientEmoteWheel instance)
-        {
-            var button = (ILogicalValue)fieldInfo_m_xMovement.GetValue(instance);
-            return button.GetValue();
-        }
-
-        public static float YValue(this ClientEmoteWheel instance)
-        {
-            var button = (ILogicalValue)fieldInfo_m_yMovement.GetValue(instance);
-            return button.GetValue();
+            var x = (ILogicalValue)fieldInfo_m_xMovement.GetValue(instance);
+            var y = (ILogicalValue)fieldInfo_m_yMovement.GetValue(instance);
+            if (x == null || y == null) return 0;
+            return Math.Abs(x.GetValue()) <= 0.01 && Math.Abs(y.GetValue()) >= 0.99 ? step : 0;
         }
 
         public static EmoteWheel get_m_emoteWheel(this ClientEmoteWheel instance)

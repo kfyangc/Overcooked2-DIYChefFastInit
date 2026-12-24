@@ -51,10 +51,9 @@ namespace OC2DIYChef
             if (!DIYChefCustomisation.Enabled || !DIYChefCustomisation.enableLobbySwitchChef) return;
             EmoteWheel emoteWheel = __instance.get_m_emoteWheel();
             EmoteSelector emoteSelector = __instance.get_m_emoteSelector();
-            if (!emoteWheel.ForUI || !emoteWheel.IsLocal || emoteSelector.IsActive()) return;
-            int step = __instance.UpJustPressed() ? 1 : (__instance.DownJustPressed() ? -1 : 0);
+            if (emoteWheel == null || emoteSelector == null || !emoteWheel.ForUI || !emoteWheel.IsLocal || emoteSelector.IsActive()) return;
+            int step = __instance.LobbyChefStep();
             if (step == 0) return;
-            if (Mathf.Abs(__instance.XValue()) > 0.01 || Mathf.Abs(__instance.YValue()) < 0.99) return;
 
             int player = (int)emoteWheel.get_m_player();
             FastList<User> users = ClientUserSystem.m_Users;

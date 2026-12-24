@@ -18,7 +18,7 @@
 
 - [ChefDefaultsRegression](Selection/ChefDefaultsRegression.csproj) 检查厨师登记、重复或省略旧编号、默认与替代厨师、随机抽选和初始派发。
 - [ChefPreferenceRegression](Selection/ChefPreferenceRegression.csproj) 检查列表解析、私有标记、文件锁、内容变化与热刷新。
-- [ChefSelectionRegression](Selection/ChefSelectionRegression.csproj) 检查取消选人、分屏玩家重排和恢复顺序。
+- [ChefSelectionRegression](Selection/ChefSelectionRegression.csproj) 检查取消选人、分屏玩家重排、恢复顺序及大厅切换厨师时输入缺失和重新绑定的行为。
 - [PlayerHatRegression](Selection/PlayerHatRegression.csproj) 检查独立换帽、确认与回滚、缺少帽子时的回退、模拟 Steam 房间和分享许可。
 
 ### 网格与预览 · ChefGrid

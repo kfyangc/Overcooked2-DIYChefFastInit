@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="ChefSelectionRegression.cs" />
+    <Compile Include="../../Customisation/ClientEmoteWheelExtension.cs" />
     <Compile Include="../../Customisation/ChefSelectionSnapshot.cs" />
     <Compile Include="../../Customisation/ChefSelectionMenu.cs" />
   </ItemGroup>

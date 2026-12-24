@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using OC2DIYChef;
+using OC2DIYChef.Extension;
 using Team17.Online;
 
 // Test the production snapshot, restore ordering and synchronization against a small
@@ -15,8 +16,37 @@ static class ChefSelectionRegression
         assertions++;
     }
 
+    static void CheckLobbyInput()
+    {
+        var wheel = new ClientEmoteWheel();
+        Check(wheel.LobbyChefStep() == 0, "unbound wheel ignores input");
+        wheel.m_upButton = new Button(true);
+        wheel.m_xMovement = new Axis(0);
+        wheel.m_yMovement = new Axis(1);
+        Check(wheel.LobbyChefStep() == 0, "missing down binding");
+        wheel.m_downButton = new Button(false);
+        Check(wheel.LobbyChefStep() == 1, "up works after binding");
+        wheel.m_xMovement = null;
+        Check(wheel.LobbyChefStep() == 0, "missing horizontal axis");
+        wheel.m_xMovement = new Axis(0);
+        wheel.m_yMovement = null;
+        Check(wheel.LobbyChefStep() == 0, "missing vertical axis");
+        wheel.m_yMovement = new Axis(-1);
+        wheel.m_downButton = new Button(true);
+        wheel.m_upButton = null;
+        Check(wheel.LobbyChefStep() == 0, "missing up binding");
+        wheel.m_upButton = new Button(false);
+        Check(wheel.LobbyChefStep() == -1, "down works after rebinding");
+        wheel.m_xMovement = new Axis(0.5f);
+        Check(wheel.LobbyChefStep() == 0, "diagonal input ignored");
+    }
+
+    sealed class Button(bool pressed) : ILogicalButton { public bool JustPressed() => pressed; }
+    sealed class Axis(float value) : ILogicalValue { public float GetValue() => value; }
+
     static void Main()
     {
+        CheckLobbyInput();
         var local = new User { IsLocal = true, Engagement = 1, Split = 0 };
         var guest = new User { IsLocal = true, Engagement = 1, Split = 1 };
         var remote = new User { IsLocal = false, Engagement = 4, Split = 0 };
@@ -81,9 +111,22 @@ static class ChefSelectionRegression
         ChefSelectionMenu.Capture(customiser);
         ChefSelectionMenu.Release(customiser); // Native map customisation owns this same transaction.
         Check(!ChefSelectionMenu.RestoreBeforeAvatars(customiser), "native map Hide releases its customiser snapshot");
-        Console.WriteLine("PASS: " + assertions + " selection cancellation assertions; no Unity/game process used.");
+        Console.WriteLine("PASS: " + assertions + " selection and lobby input assertions; no Unity/game process used.");
     }
 }
+
+public class EmoteSelector { }
+public class EmoteWheel { public PlayerInputLookup.Player m_player; }
+public static class PlayerInputLookup { public enum Player { One } }
+public class ClientEmoteWheel
+{
+    public ILogicalButton m_upButton, m_downButton;
+    public ILogicalValue m_xMovement, m_yMovement;
+    public EmoteWheel m_emoteWheel;
+    public EmoteSelector m_emoteSelector;
+}
+public interface ILogicalButton { bool JustPressed(); }
+public interface ILogicalValue { float GetValue(); }
 
 namespace HarmonyLib
 {
