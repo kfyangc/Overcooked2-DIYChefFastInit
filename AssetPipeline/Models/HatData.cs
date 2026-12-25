@@ -24,26 +24,37 @@ namespace OC2DIYChef
         public static readonly string[] originalHats = new string[] { "", "None", "Santa", "Fancy", "Baseballcap" };
         public const int hatLayer = 6;
 
-        public static HatData Create(string name)
+        static GameObject FindTemplateHat(string hatName)
         {
-            HatData hatData = CreateInstance<HatData>();
-            hatData.Init(name);
-            return hatData;
+            var template = DIYChefCustomisation.defaultTemplate;
+            if (template == null || template.ModelPrefab == null) return null;
+            var child = template.ModelPrefab.transform.FindChildStartsWithRecursive(hatName);
+            return child == null ? null : child.gameObject;
         }
 
-        void Init(string name)
+        public static HatData Create(string name)
         {
             string hatName = name.StartsWith("Hat_") ? name : "Hat_" + name;
-            this.name = hatName;
-            HatName = hatName;
-
-            sourceName = name;
-            string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            Resources = new ResourceCache(hatName, dir + "/Resources/HATS/" + name, true);
-            Resources.Hat = this;
+            GameObject stock = null;
             if (name == "Baseballcap" || name == "Santa")
-                prefab = DIYChefCustomisation.defaultTemplate.ModelPrefab.transform
-                    .FindChildStartsWithRecursive(hatName).gameObject;
+            {
+                // Registration runs inside the game's profile load. A missing optional
+                // node must not interrupt it or leave an empty cache entry behind.
+                stock = FindTemplateHat(hatName);
+                if (stock == null)
+                {
+                    DIYChefPlugin.Warn("Skipping built-in hat: missing " + hatName + " on the chef template.");
+                    return null;
+                }
+            }
+
+            var hat = CreateInstance<HatData>();
+            hat.name = hat.HatName = hatName;
+            hat.sourceName = name;
+            hat.prefab = stock;
+            string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+            hat.Resources = new ResourceCache(hatName, dir + "/Resources/HATS/" + name, true) { Hat = hat };
+            return hat;
         }
 
         internal IEnumerator Build()
@@ -52,7 +63,8 @@ namespace OC2DIYChef
             string hatName = HatName;
             Texture2D texture = Resources.Textures["t_" + name];
             var matParams = Resources.Materials["m_" + name];
-            GameObject hatPrefab = DIYChefCustomisation.defaultTemplate.ModelPrefab.transform.FindChildStartsWithRecursive("Hat_Baseballcap").gameObject;
+            GameObject hatPrefab = FindTemplateHat("Hat_Baseballcap");
+            if (hatPrefab == null) throw new FormatException(HatName + ": missing Hat_Baseballcap template");
             var built = Resources.Own(GameObject.Instantiate(hatPrefab), 4096);
             DIYChefCustomisation.SetHideFlagsRecursive(built, HideFlags.HideAndDontSave);
             built.SetActive(false);

@@ -15,6 +15,7 @@
 
 - `Version <ver>; <assemblyLocation>` / `Patched: <method>`：核对实际加载的 DLL 路径、版本与 Harmony 补丁清单。
 - `Register chefs=<n> hats=<n> elapsedMs=<ms> (metadata only)`：读档后轻量元数据登记耗时；失败时输出 `Registration failed <path>: <ex>`。
+- `Skipping built-in hat: missing Hat_...` 表示厨师模板缺少对应的原版帽子节点。检查后面是否有 `Register chefs=`，确认登记流程走完。若缺少 `Hat_Baseballcap`，依赖该节点的自定义帽子也无法构建。
 - `Reloaded prefer.txt entries=<n> privateChefs=<n> privateHats=<n> (existing chefs and resource caches preserved)`：5 秒轮询触发热刷新成功；文件被占用或解析异常时输出 `prefer.txt read will retry: ...` 或 `prefer.txt refresh kept the previous configuration: ...`。
 - `ModelTest particle compatibility enabled: <pluginId>` / `ModelTest particle compatibility disabled; chef loading continues. ...`：ModelTest 兼容层状态（未安装时保持静默）。
 
@@ -84,6 +85,7 @@
 - [ ] **ModelTest 兼容与资源释放**　安装 ModelTest 后，分别检查首次加载、缓存命中和销毁餐车厨师时的粒子特效及材质。长时间切换时开启 `Diagnostics`，检查内存能否稳定回落。
 - [ ] 在玩家加入、离开或重排后，检查预览、输入焦点和帽子是否仍对应原玩家。测试菜单过渡期间确认或取消，以及退回菜单后再次选人。
 - [ ] 分别测试资源损坏、读档时无法读取单个 `INFO`、缩略图写入期间关闭选人界面。记录读档是否完成、其他厨师是否可选及重新进入后的表现。
+- [ ] 用测试模板分别保留两顶原版帽子、只保留圣诞帽、只保留棒球帽、两顶都不保留。确认读档后能进入主菜单，缺失的帽子只记警告，其他帽子仍能登记。再次读档和刷新偏好后，检查帽子列表与资源缓存没有重复项。
 
 ## 联机外观与贴图验证
 

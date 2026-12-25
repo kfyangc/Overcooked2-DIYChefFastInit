@@ -64,11 +64,18 @@ namespace OC2DIYChef
             subscribed = false;
         }
 
+        static void RegisterHat(string name)
+        {
+            if (diyHats.Any(x => x.HatName == "Hat_" + name)) return;
+            var hat = HatData.Create(name);
+            if (hat != null) diyHats.Add(hat);
+        }
+
         static IEnumerator LoadAllDIYHat(bool refresh = false)
         {
             if (!refresh) diyHats.Clear();
-            if (!diyHats.Any(x => x.HatName == "Hat_Santa")) diyHats.Add(HatData.Create("Santa"));
-            if (!diyHats.Any(x => x.HatName == "Hat_Baseballcap")) diyHats.Add(HatData.Create("Baseballcap"));
+            RegisterHat("Santa");
+            RegisterHat("Baseballcap");
 
             string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
             string path = dir + "/Resources/HATS";
@@ -79,11 +86,11 @@ namespace OC2DIYChef
             foreach (DirectoryInfo folder in parent.GetDirectories())
             {
                 string name = folder.Name;
-                if (diyHats.Any(x => x.HatName == "Hat_" + name)) continue;
+                if (name == "Santa" || name == "Baseballcap") continue;
                 if (File.Exists($"{path}/{name}/t_{name}.png") &&
                     File.Exists($"{path}/{name}/m_{name}.txt"))
                 {
-                    diyHats.Add(HatData.Create(name));
+                    RegisterHat(name);
                 }
             }
             yield break;
