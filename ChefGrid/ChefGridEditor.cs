@@ -28,12 +28,16 @@ namespace OC2DIYChef
             internal GridButton Reload, Lobby, Earlier, Later, First, Toggle;
             internal RectTransform SwitchKnob;
             internal ChefGridGraphic Star;
+            internal ChefGridGraphic Ghost, GhostPortrait, DropSlot;
+            internal Text GhostName, DragHint, DropNumber;
+            internal readonly ChefGridReorder Reorder = new ChefGridReorder();
             internal Text Message;
             internal ChefGridEditRoster Roster;
+            internal readonly ChefGridEditPreview Preview = new ChefGridEditPreview();
             internal ChefGridEntry Selected, Hovered;
-            internal int Revision;
+            internal int Revision, RowBeforeDrag;
             internal TextKey Status;
-            internal float StatusUntil, HoverStart;
+            internal float StatusUntil;
         }
 
         Editor editor;
@@ -66,7 +70,8 @@ namespace OC2DIYChef
             var ui = e.Detail;
             BuildCard(root, ui, l, "Preview");
             ui.Player = FittedLabel(ui.HeaderFill.transform, "PreviewTitle", 18, 0, l.CardWidth - 36, l.HeaderHeight, 26, Color.white);
-            BuildDetail(root, ui, l, "Preview");
+            BuildDetail(root, ui, l, "Preview", artwork);
+            ui.Frames = focused.UI.Frames;
             ui.KindIcon.gameObject.SetActive(false);
             ui.KindDepth.gameObject.SetActive(false);
             ui.Name.supportRichText = ui.Hat.supportRichText = false;
@@ -79,6 +84,7 @@ namespace OC2DIYChef
             e.Toggle = BuildButton(root, "Toggle", new ChefGridActionRect(x, l.Confirm.Y, l.DetailTextWidth, l.Confirm.Height),
                 size: 30, radius: 18);
             PlaceRect(ui.Hint.rectTransform, x, y, l.DetailTextWidth, 54);
+            BuildDragFeedback();
             ReloadEditor(TextKey.Count);
             TickEditor(false, false);
             GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
@@ -116,6 +122,77 @@ namespace OC2DIYChef
             column.Range = FittedLabel(editor.Root, "Range", center - 104, y, 208, 46, 20, Ink);
         }
 
+        void BuildDragFeedback()
+        {
+            var e = editor;
+            var l = e.Active.Layout;
+            e.DragHint = FittedLabel(e.Active.UI.HeaderFill.transform, "DragHint", l.CardWidth - 354, 0, 232,
+                l.HeaderHeight, 18, Color.white, TextAnchor.MiddleRight);
+            float size = l.Side - 12;
+            e.DropSlot = Box(e.Root, "DropSlot", 0, 0, size, size, 11, ChefGridTheme.HoverTop, ChefGridTheme.HoverBottom);
+            e.DropNumber = FittedLabel(e.DropSlot.transform, "Position", 4, 0, size - 8, size, 30, Color.white);
+            AddShadow(e.DropNumber);
+            e.Ghost = Box(e.Root, "DraggedChef", 0, 0, l.Side, l.Side, 15, ChefGridTheme.BoardDepth);
+            var rim = Box(e.Ghost.transform, "Rim", 0, -5, l.Side, l.Side, 15, ChefGridTheme.BoardRim);
+            Box(rim.transform, "Fill", 6, 6, size, size, 11, ChefGridTheme.CellSelectedTop, ChefGridTheme.CellSelectedBottom);
+            e.GhostPortrait = Box(rim.transform, "Portrait", 6, 6, size, size, 11, Color.white);
+            e.GhostName = Label(rim.transform, "Name", "", 6, 6, size, size, 16, Ink, false);
+            e.GhostName.supportRichText = false;
+            e.GhostName.resizeTextForBestFit = true;
+            e.GhostName.resizeTextMinSize = 10;
+            e.GhostName.resizeTextMaxSize = 16;
+            e.Ghost.gameObject.SetActive(false);
+            e.DropSlot.gameObject.SetActive(false);
+        }
+
+        void EndReorder(bool dropped = false)
+        {
+            var e = editor;
+            if (!e.Reorder.Pressed) return;
+            if (!dropped) e.Active.FirstRow = e.RowBeforeDrag;
+            e.Active.Items = e.Roster.Enabled;
+            e.Reorder.Cancel();
+            e.Ghost.gameObject.SetActive(false);
+            e.GhostPortrait.SetTexture(null);
+            e.DropSlot.gameObject.SetActive(false);
+        }
+
+        void DragChef(float x, float y)
+        {
+            var e = editor;
+            var drag = e.Reorder;
+            bool held = Input.GetMouseButton(0);
+            bool released = Input.GetMouseButtonUp(0);
+            if ((!held && !released) || Input.GetMouseButtonDown(1)) { EndReorder(); return; }
+            var column = e.Active;
+            var l = column.Layout;
+            drag.Move(l, e.Roster.Enabled, ref column.FirstRow, x, y, Time.unscaledTime,
+                -Math.Sign(Input.mouseScrollDelta.y), held);
+            if (released)
+            {
+                int target = drag.Target;
+                bool moved = target >= 0 && target != drag.Source;
+                EndReorder(moved);
+                if (moved) SavePreference(e.Roster.Move(e.Selected, target));
+                return;
+            }
+            if (!drag.Dragging) return;
+            column.Items = drag.Draft;
+            e.Ghost.gameObject.SetActive(true);
+            PlaceRect(e.Ghost.rectTransform, x + 12, y + 12, l.Side, l.Side);
+            var texture = portraits == null ? null : portraits.Get(e.Selected);
+            e.GhostPortrait.SetTexture(texture);
+            e.GhostPortrait.enabled = texture != null;
+            e.GhostName.text = texture == null ? e.Selected.Label : "";
+            e.DropSlot.gameObject.SetActive(drag.Target >= 0);
+            if (drag.Target >= 0)
+            {
+                var cell = l.Cell(drag.Target - column.FirstRow * l.Columns);
+                PlaceRect(e.DropSlot.rectTransform, cell.X + 6, cell.Y + 6, cell.Size - 12, cell.Size - 12);
+                e.DropNumber.text = (drag.Target + 1).ToString();
+            }
+        }
+
         void CloseEditor()
         {
             if (editor == null) return;
@@ -137,6 +214,7 @@ namespace OC2DIYChef
 
         void ReloadEditor(TextKey status)
         {
+            EndReorder();
             var e = editor;
             e.Revision = DIYChefCustomisation.PreferenceRevision;
             var selected = e.Selected != null ? e.Selected.Avatar :
@@ -156,6 +234,7 @@ namespace OC2DIYChef
                 e.Active.Items = e.Roster.Enabled;
                 e.Inactive.Items = e.Roster.Disabled;
                 e.Selected = e.Roster.Find(selected);
+                e.Preview.Target(e.Selected, null, true, Time.unscaledTime);
                 FollowSelection(e.Active);
                 FollowSelection(e.Inactive);
                 if (portraits != null)
@@ -180,7 +259,9 @@ namespace OC2DIYChef
             layout.EndScroll();
             int i = column.Items.IndexOf(editor.Selected);
             column.FirstRow = Math.Min(column.FirstRow, layout.LastFirstRow(column.Items.Count));
-            if (i >= 0) column.FirstRow = layout.Follow(column.FirstRow, i, column.Items.Count);
+            int start = column.FirstRow * layout.Columns;
+            if (i >= 0 && (i < start || i >= start + layout.VisibleCount))
+                column.FirstRow = layout.Follow(column.FirstRow, i, column.Items.Count);
         }
 
         void SavePreference(string updated)
@@ -212,7 +293,13 @@ namespace OC2DIYChef
         void TickEditor(bool enabled, bool back)
         {
             var e = editor;
-            if (enabled && (editorCancel || back || Input.GetKeyDown(KeyCode.Escape))) { CloseEditor(); return; }
+            if (enabled && (editorCancel || back || Input.GetKeyDown(KeyCode.Escape)))
+            {
+                if (!e.Reorder.Pressed) { CloseEditor(); return; }
+                editorCancel = false;
+                editorClosedFrame = Time.frameCount;
+                enabled = false;
+            }
             if (e.Revision != DIYChefCustomisation.PreferenceRevision)
             {
                 ReloadEditor(TextKey.EditChanged);
@@ -226,23 +313,22 @@ namespace OC2DIYChef
                 x = p.x + ChefGridPanelLayout.CanvasWidth * 0.5f;
                 y = ChefGridPanelLayout.CanvasHeight * 0.5f - p.y;
             }
+            else EndReorder();
             hoverBack = ChefGridPanelLayout.Back.Contains(x, y);
-            var previouslyHovered = e.Hovered;
             e.Hovered = null;
             if (enabled)
             {
                 bool click = Input.GetMouseButtonDown(0);
                 if (click && hoverBack) { CloseEditor(); return; }
-                if (e.Inactive.Layout.Dragging) HandleColumn(e.Inactive, x, y, click);
+                if (e.Reorder.Pressed) DragChef(x, y);
+                else if (e.Inactive.Layout.Dragging) HandleColumn(e.Inactive, x, y, click);
                 else if (!HandleColumn(e.Active, x, y, click) && !HandleColumn(e.Inactive, x, y, click) && click)
                     EditAction(x, y);
                 if (editor == null) return;
             }
 
-            // Highlight immediately, but only start a model load when the pointer
-            // rests on a portrait. Clicking pins it without any delay.
-            if (previouslyHovered != e.Hovered) e.HoverStart = Time.unscaledTime;
-            var shown = e.Hovered != null && Time.unscaledTime - e.HoverStart >= 0.12f ? e.Hovered : e.Selected;
+            bool pin = !enabled || e.Reorder.Pressed || Input.GetMouseButtonDown(0) || x >= e.Layout.CardLeft;
+            var shown = e.Preview.Target(e.Selected, e.Hovered, pin, Time.unscaledTime);
             if (shown != null && focused.Preview != null)
                 focused.Preview.Select(shown.Avatar, ClientUserSystem.m_Users._items[focused.Player], shown.Hat);
             if (portraits != null)
@@ -262,6 +348,7 @@ namespace OC2DIYChef
             e.Lobby.Paint(I18n.Get(TextKey.EditLobby), e.Lobby.Bounds.Contains(x, y), e.Roster != null, lobby);
             PlaceRect(e.SwitchKnob, lobby ? 34 : 4, 4, 24, 24);
             var swatch = ChefGridTheme.DerivePlayerSwatch(PlayerColour(focused));
+            e.DragHint.text = e.Active.Items.Count > 1 ? I18n.Get(TextKey.EditDrag) : "";
             PaintColumn(e.Active, swatch, x, y);
             PaintColumn(e.Inactive, swatch, x, y);
             e.Star.gameObject.SetActive(e.Active.FirstRow == 0 && e.Active.Items.Count > 0);
@@ -303,6 +390,11 @@ namespace OC2DIYChef
                 if (click)
                 {
                     editor.Selected = editor.Hovered;
+                    if (column == editor.Active && count > 1)
+                    {
+                        editor.RowBeforeDrag = column.FirstRow;
+                        editor.Reorder.Press(hit, x, y);
+                    }
                     GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
                 }
             }
@@ -376,8 +468,10 @@ namespace OC2DIYChef
             ui.Player.color = swatch.Text;
             ui.Player.text = I18n.Get(shown == e.Selected ? TextKey.EditPreview : TextKey.EditHover);
             bool custom = shown != null && shown.CustomID != ChefIdentity.Official;
-            RefreshDetail(ui, shown, focused.Preview, portraits == null || shown == null ? null : portraits.Get(shown),
-                CustomChefDirectoryKey(shown));
+            var preview = focused.Preview;
+            bool failed = preview == null || preview.Failed;
+            var portrait = failed && portraits != null && shown != null ? portraits.Get(shown) : null;
+            RefreshDetail(ui, shown, preview, portrait, CustomChefDirectoryKey(shown));
             ui.KindPill.Fill(custom ? ChefGridTheme.TagCustomTop : ChefGridTheme.TagOfficialTop,
                 custom ? ChefGridTheme.TagCustomBottom : ChefGridTheme.TagOfficialBottom);
             ui.Kind.color = custom ? ChefGridTheme.TagCustomInk : Ink;

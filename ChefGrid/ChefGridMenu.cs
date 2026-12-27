@@ -63,6 +63,8 @@ namespace OC2DIYChef
             internal Text Name, Kind, Position, Status, Accept, Key, Player, Hat, Hint;
             internal Image Icon;
             internal RawImage Detail;
+            internal ChefGridPreviewFrame Frames = new ChefGridPreviewFrame();
+            internal ChefGridLoadingIndicator PreviewSpinner;
             internal float ReadyAt;
             internal bool HatHasPrivacy;
             internal readonly ChefGridButtonPrompts Prompts = new ChefGridButtonPrompts();
@@ -497,8 +499,8 @@ namespace OC2DIYChef
 
         internal void RequestCancel()
         {
-            if (editor != null) { editorCancel = true; return; }
             if (Time.frameCount == editorClosedFrame) return;
+            if (editor != null) { editorCancel = true; return; }
             if (open && exitRequest == ExitRequest.None) RequestExit(ExitRequest.Cancel);
         }
 
@@ -899,7 +901,7 @@ namespace OC2DIYChef
             ui.ScrollThumbRect = ui.ScrollThumb.rectTransform;
         }
 
-        void BuildDetail(Transform frame, Panel ui, ChefGridPanelLayout l, string id)
+        void BuildDetail(Transform frame, Panel ui, ChefGridPanelLayout l, string id, Sprite artwork)
         {
             // Live 3D preview stage (box matches detail column height; square RawImage stays centered inside).
             float stageRadius = l.SinglePlayer ? 20f : 16f;
@@ -912,6 +914,13 @@ namespace OC2DIYChef
             ui.Detail = Rect(frame, "SelectedPortrait_" + id, imgLeft, imgTop, l.PreviewSize, l.PreviewSize)
                 .gameObject.AddComponent<RawImage>();
             ui.Detail.raycastTarget = false;
+            ui.PreviewSpinner = Rect(frame, "PreviewLoading_" + id, l.PreviewLeft + l.PreviewWidth - 38,
+                l.PreviewTop + 10, 28, 28).gameObject.AddComponent<ChefGridLoadingIndicator>();
+            ui.PreviewSpinner.sprite = artwork;
+            ui.PreviewSpinner.color = ChefGridTheme.Deep;
+            ui.PreviewSpinner.preserveAspect = true;
+            ui.PreviewSpinner.raycastTarget = false;
+            ui.PreviewSpinner.gameObject.SetActive(false);
             ui.Status = Label(frame, "PreviewStatus_" + id, "", l.PreviewLeft + 12f,
                 l.PreviewTop + (l.PreviewHeight - 56f) * 0.5f, l.PreviewWidth - 24f, 56f, 20, Ink, false);
             ui.Status.resizeTextForBestFit = true;
@@ -1021,7 +1030,7 @@ namespace OC2DIYChef
                 Color.white, Color.white, ChefGridGraphic.ShapeKind.Check);
 
             BuildCells(frame, ui, l, id, loadingArtwork);
-            BuildDetail(frame, ui, l, id);
+            BuildDetail(frame, ui, l, id, loadingArtwork);
             if (cursor.Preview == null)
             {
                 try { cursor.Preview = new ChefGridLivePreview(cursor.View, cursor.Player); }
@@ -1351,8 +1360,9 @@ namespace OC2DIYChef
         void RefreshDetail(Panel ui, ChefGridEntry selected, ChefGridLivePreview preview, Texture fallback = null,
             string displayName = null)
         {
-            var detail = selected == null || preview == null ? null : preview.Image;
-            if (detail == null) detail = fallback;
+            bool unavailable = selected == null || preview == null || preview.Failed;
+            var detail = ui.Frames.Resolve(unavailable ? null : preview.Image, fallback, unavailable, Time.unscaledTime);
+            ui.PreviewSpinner.gameObject.SetActive(ui.Frames.ShowSpinner);
             if (detail != ui.Detail.texture && ui.Detail.texture == null) ui.ReadyAt = Time.unscaledTime;
             ui.Detail.texture = detail;
             ui.Detail.enabled = detail != null;

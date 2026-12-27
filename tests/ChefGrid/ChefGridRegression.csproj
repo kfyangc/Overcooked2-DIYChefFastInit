@@ -20,6 +20,9 @@
     <Compile Include="../../ChefGrid/Layout/ChefGridNavigation.cs" />
     <Compile Include="../../ChefGrid/ChefGridRoster.cs" />
     <Compile Include="../../ChefGrid/ChefGridEditRoster.cs" />
+    <Compile Include="../../ChefGrid/Input/ChefGridEditPreview.cs" />
+    <Compile Include="../../ChefGrid/Portraits/ChefGridPreviewFrame.cs" />
+    <Compile Include="../../ChefGrid/Input/ChefGridReorder.cs" />
     <Compile Include="../../Customisation/ChefPreferenceFile.cs" />
     <Compile Include="../../ChefGrid/Portraits/ChefGridFraming.cs" />
     <Compile Include="../../ChefGrid/Portraits/ChefGridTransparency.cs" />

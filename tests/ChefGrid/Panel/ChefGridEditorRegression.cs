@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using OC2DIYChef;
 
+namespace UnityEngine { class Texture { } }
+
 static class ChefGridEditorRegression
 {
     static int checks;
@@ -17,7 +19,80 @@ static class ChefGridEditorRegression
         checks = 0;
         CheckLayout();
         CheckRoster();
+        CheckHoverPreview();
+        CheckReorder(ChefGridDensity.Comfortable);
+        CheckReorder(ChefGridDensity.Compact);
         return checks;
+    }
+
+    static void CheckHoverPreview()
+    {
+        var pinned = new ChefGridEntry();
+        var a = new ChefGridEntry();
+        var b = new ChefGridEntry();
+        var preview = new ChefGridEditPreview();
+        var frames = new ChefGridPreviewFrame();
+        var full = new UnityEngine.Texture();
+        var crop = new UnityEngine.Texture();
+        Check(frames.Resolve(null, crop, false, 0) == null, "first load must not enlarge a headshot on the full-body stage");
+        Check(frames.Resolve(full, crop, false, 0) == full, "a rendered model fills the stage");
+        for (int delay = 0; delay < 12; delay++)
+            Check(frames.Resolve(null, delay % 2 == 0 ? crop : null, false, delay / 30f) == full &&
+                frames.ShowSpinner == (delay >= 8),
+                "never flash a cropped portrait or a blank stage while waiting for the next render");
+        Check(frames.Resolve(full, null, false, 1) == full && !frames.ShowSpinner, "render completion clears the delayed spinner");
+        Check(frames.Resolve(null, crop, true, 2) == crop, "failed render can still show the correct static portrait");
+        Check(frames.Resolve(null, null, false, 3) == null, "a prior failure cannot leak an obsolete preview");
+        Check(preview.Target(pinned, a, false, 0) == pinned && preview.Target(pinned, a, false, 0.13f) == a,
+            "dwell starts a preview");
+        Check(preview.Target(pinned, null, false, 0.15f) == a &&
+            preview.Target(pinned, b, false, 0.18f) == a && preview.Target(pinned, b, false, 0.31f) == b,
+            "moving through a gap or to a neighbor never requests the pinned chef in between");
+        Check(preview.Target(pinned, null, false, 0.4f) == b && preview.Target(pinned, null, false, 0.55f) == pinned,
+            "leaving both lists restores the pinned chef");
+        Check(preview.Target(a, a, true, 0.56f) == a && preview.Target(a, b, true, 0.8f) == a,
+            "click and drag pin immediately");
+    }
+
+    static void CheckReorder(ChefGridDensity density)
+    {
+        var l = ChefGridPanelLayout.EditorColumn(0, density);
+        var items = new List<ChefGridEntry>();
+        for (int i = 0; i < 107; i++) items.Add(new ChefGridEntry());
+        var drag = new ChefGridReorder();
+        int first = 0;
+        float x = l.GridLeft + 40, y = l.GridTop + 40;
+        drag.Press(0, x, y);
+        drag.Move(l, items, ref first, x + 3, y + 4, 0, 0, true);
+        Check(!drag.Dragging && drag.Target == -1, "a slightly unsteady click never changes order");
+        for (int slot = 1; slot < l.VisibleCount; slot++)
+        {
+            var cell = l.Cell(slot);
+            drag.Move(l, items, ref first, cell.X + 40, cell.Y + 40, 0, 0, true);
+            Check(drag.Target == slot && drag.Draft[slot] == items[0] && drag.Draft[slot - 1] == items[slot],
+                "draft inserts rather than swaps and leaves the source untouched");
+        }
+        drag.Move(l, items, ref first, x, y, 1, 1, true);
+        Check(first == 1 && drag.Target == l.Columns, "wheel moves the drop position to the next row");
+        float bottom = l.GridTop + l.GridHeight - 1;
+        drag.Move(l, items, ref first, x, bottom, 2, 0, true);
+        drag.Move(l, items, ref first, x, bottom, 2.2f, 0, true);
+        Check(first == 1, "scrolling waits for a deliberate pause at the edge");
+        drag.Move(l, items, ref first, x, bottom, 2.5f, 0, false);
+        Check(first == 1, "mouse release cannot scroll past the displayed drop cell");
+        for (int step = 0; step < 30; step++)
+            drag.Move(l, items, ref first, l.GridLeft + l.GridWidth - 2, bottom, 3 + step * 0.2f, 0, true);
+        Check(first == l.LastFirstRow(items.Count) && drag.Target == 106 && drag.Draft[106] == items[0],
+            "drop into the final partial row appends to the roster");
+        drag.Move(l, items, ref first, l.ScrollLeft, bottom, 10, 0, true);
+        Check(drag.Target == -1 && drag.Draft[0] == items[0], "outside the grid restores the original order");
+        drag.Cancel();
+        Check(!drag.Pressed && !drag.Dragging && drag.Draft == null, "escape, focus loss and reload discard the draft");
+        drag.Press(106, x, bottom);
+        for (int step = 0; step < 30; step++)
+            drag.Move(l, items, ref first, x, l.GridTop + 1, 11 + step * 0.2f, 0, true);
+        Check(first == 0 && drag.Target == 0 && drag.Draft[0] == items[106] && drag.Draft[1] == items[0],
+            "upward autoscroll permits making the final chef the default");
     }
 
     static void CheckLayout()

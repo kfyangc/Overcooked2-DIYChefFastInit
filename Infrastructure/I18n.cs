@@ -22,6 +22,7 @@ namespace OC2DIYChef
         GridBack,
         EditList, EditActive, EditInactive, EditFirst, EditLobby, EditReload, EditError, EditChanged, EditSaved, EditKeep,
         EditPreview, EditHover, EditDefault, EditEnable, EditDisable, EditEarlier, EditLater,
+        EditDrag,
         EditInactiveHint, EditReadError, EditApplyError,
         GridPlayerReady,
         GridPlayerSelecting,
@@ -237,6 +238,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "Keep one unlocked official chef";
             t[(int)TextKey.EditPreview] = "Chef preview";
             t[(int)TextKey.EditHover] = "Click a portrait to select";
+            t[(int)TextKey.EditDrag] = "Drag to reorder";
             t[(int)TextKey.EditDefault] = "Default";
             t[(int)TextKey.EditEnable] = "Enable chef";
             t[(int)TextKey.EditDisable] = "Disable chef";
@@ -340,6 +342,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "请保留一位已解锁的官方厨师";
             t[(int)TextKey.EditPreview] = "厨师预览";
             t[(int)TextKey.EditHover] = "点击头像选中厨师";
+            t[(int)TextKey.EditDrag] = "拖动排序";
             t[(int)TextKey.EditDefault] = "默认厨师";
             t[(int)TextKey.EditEnable] = "启用厨师";
             t[(int)TextKey.EditDisable] = "停用厨师";
@@ -443,6 +446,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "請保留一位已解鎖的官方廚師";
             t[(int)TextKey.EditPreview] = "廚師預覽";
             t[(int)TextKey.EditHover] = "點擊頭像選取廚師";
+            t[(int)TextKey.EditDrag] = "拖曳排序";
             t[(int)TextKey.EditDefault] = "預設廚師";
             t[(int)TextKey.EditEnable] = "啟用廚師";
             t[(int)TextKey.EditDisable] = "停用廚師";
@@ -546,6 +550,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "解放済みの公式シェフを1人残してください";
             t[(int)TextKey.EditPreview] = "シェフのプレビュー";
             t[(int)TextKey.EditHover] = "アイコンをクリックして選択";
+            t[(int)TextKey.EditDrag] = "ドラッグで並べ替え";
             t[(int)TextKey.EditDefault] = "初期シェフ";
             t[(int)TextKey.EditEnable] = "シェフを有効化";
             t[(int)TextKey.EditDisable] = "シェフを無効化";
@@ -649,6 +654,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "잠금 해제된 공식 셰프를 한 명 남겨 주세요";
             t[(int)TextKey.EditPreview] = "셰프 미리보기";
             t[(int)TextKey.EditHover] = "초상화를 클릭해 선택";
+            t[(int)TextKey.EditDrag] = "드래그하여 순서 변경";
             t[(int)TextKey.EditDefault] = "기본 셰프";
             t[(int)TextKey.EditEnable] = "셰프 활성화";
             t[(int)TextKey.EditDisable] = "셰프 비활성화";
@@ -752,6 +758,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "Gardez un chef officiel débloqué";
             t[(int)TextKey.EditPreview] = "Aperçu du chef";
             t[(int)TextKey.EditHover] = "Cliquez sur un portrait pour choisir";
+            t[(int)TextKey.EditDrag] = "Glisser pour réordonner";
             t[(int)TextKey.EditDefault] = "Par défaut";
             t[(int)TextKey.EditEnable] = "Activer le chef";
             t[(int)TextKey.EditDisable] = "Désactiver le chef";
@@ -855,6 +862,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "Mantieni uno chef ufficiale sbloccato";
             t[(int)TextKey.EditPreview] = "Anteprima chef";
             t[(int)TextKey.EditHover] = "Clicca sul ritratto per selezionare";
+            t[(int)TextKey.EditDrag] = "Trascina per riordinare";
             t[(int)TextKey.EditDefault] = "Predefinito";
             t[(int)TextKey.EditEnable] = "Attiva chef";
             t[(int)TextKey.EditDisable] = "Disattiva chef";
@@ -958,6 +966,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "Einen freigeschalteten offiziellen Koch behalten";
             t[(int)TextKey.EditPreview] = "Kochvorschau";
             t[(int)TextKey.EditHover] = "Porträt zum Auswählen anklicken";
+            t[(int)TextKey.EditDrag] = "Zum Sortieren ziehen";
             t[(int)TextKey.EditDefault] = "Standard";
             t[(int)TextKey.EditEnable] = "Koch aktivieren";
             t[(int)TextKey.EditDisable] = "Koch deaktivieren";
@@ -1061,6 +1070,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "Conserva un chef oficial desbloqueado";
             t[(int)TextKey.EditPreview] = "Vista previa";
             t[(int)TextKey.EditHover] = "Haz clic en un retrato para elegir";
+            t[(int)TextKey.EditDrag] = "Arrastra para ordenar";
             t[(int)TextKey.EditDefault] = "Inicial";
             t[(int)TextKey.EditEnable] = "Activar chef";
             t[(int)TextKey.EditDisable] = "Desactivar chef";
@@ -1164,6 +1174,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "Оставьте одного открытого официального повара";
             t[(int)TextKey.EditPreview] = "Просмотр повара";
             t[(int)TextKey.EditHover] = "Нажмите на портрет для выбора";
+            t[(int)TextKey.EditDrag] = "Перетащите для сортировки";
             t[(int)TextKey.EditDefault] = "Основной";
             t[(int)TextKey.EditEnable] = "Включить повара";
             t[(int)TextKey.EditDisable] = "Отключить повара";
@@ -1267,6 +1278,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "Zostaw jednego odblokowanego oficjalnego kucharza";
             t[(int)TextKey.EditPreview] = "Podgląd kucharza";
             t[(int)TextKey.EditHover] = "Kliknij portret, aby wybrać";
+            t[(int)TextKey.EditDrag] = "Przeciągnij, aby zmienić kolejność";
             t[(int)TextKey.EditDefault] = "Domyślny";
             t[(int)TextKey.EditEnable] = "Włącz kucharza";
             t[(int)TextKey.EditDisable] = "Wyłącz kucharza";
@@ -1370,6 +1382,7 @@ namespace OC2DIYChef
             t[(int)TextKey.EditKeep] = "Mantenha um chef oficial desbloqueado";
             t[(int)TextKey.EditPreview] = "Prévia do chef";
             t[(int)TextKey.EditHover] = "Clique no retrato para escolher";
+            t[(int)TextKey.EditDrag] = "Arraste para reordenar";
             t[(int)TextKey.EditDefault] = "Padrão";
             t[(int)TextKey.EditEnable] = "Ativar chef";
             t[(int)TextKey.EditDisable] = "Desativar chef";
