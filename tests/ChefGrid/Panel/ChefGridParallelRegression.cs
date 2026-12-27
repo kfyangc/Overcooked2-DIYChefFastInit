@@ -59,22 +59,40 @@ static class ChefGridParallelRegression
 
     static void LayoutAndScrolling()
     {
-        // Verify single-player density presets (Comfortable 9x6 and Compact 10x7).
-        VerifySinglePlayer(ChefGridDensity.Comfortable, 9, 6);
-        VerifySinglePlayer(ChefGridDensity.Compact, 10, 7);
+        VerifySinglePlayer(ChefGridDensity.Spacious, 6, 4);
+        VerifySinglePlayer(ChefGridDensity.Cozy, 7, 5);
+        VerifySinglePlayer(ChefGridDensity.Standard, 9, 6);
+        var standard = new ChefGridPanelLayout(0, 1);
+        var cozy = new ChefGridPanelLayout(0, 1, ChefGridDensity.Cozy);
+        var spacious = new ChefGridPanelLayout(0, 1, ChefGridDensity.Spacious);
+        Check(standard.Density == ChefGridDensity.Standard && standard.Side == 124f &&
+            standard.Side < cozy.Side && cozy.Side < spacious.Side,
+            "standard preserves 9x6 by default and fewer rows make the portraits larger");
+        foreach (var from in new[] { standard, cozy, spacious })
+        foreach (var to in new[] { standard, cozy, spacious })
+        {
+            for (int index = 0; index < 107; index++)
+            {
+                int first = to.Follow(from.Follow(0, index, 107), index, 107);
+                int slot = index - first * to.Columns;
+                var cell = to.Cell(slot);
+                Check(slot >= 0 && slot < to.VisibleCount && to.HitTest(cell.X + 1, cell.Y + 1, first, 107) == index,
+                    "changing density keeps the selected chef visible and clickable");
+            }
+        }
 
-        // Verify 2, 3, and 4 parallel player panels share the same 124px portrait cell size as 1P Comfortable.
-        float uniformSide = new ChefGridPanelLayout(0, 1, ChefGridDensity.Comfortable).Side;
+        // The single-player preference never changes parallel panels.
+        float uniformSide = standard.Side;
         for (int participants = 2; participants <= 4; participants++)
         {
             ChefGridPanelLayout previous = null;
             int expectedColumns = new[] { 0, 6, 4, 3 }[participants - 1];
             for (int player = 0; player < participants; player++)
             {
-                var panel = new ChefGridPanelLayout(player, participants);
+                var panel = new ChefGridPanelLayout(player, participants, ChefGridDensity.Spacious);
                 Check(!panel.SinglePlayer && panel.Rows == 4 && panel.Columns == expectedColumns &&
                     Math.Abs(panel.Side - uniformSide) < 0.001f && panel.VisibleCount == panel.Columns * panel.Rows,
-                    "Multiplayer panels keep four-row grids with the same 124px portrait cell size as 1P Comfortable");
+                    "Multiplayer panels keep four-row grids with the same 124px portrait cell size as 1P Standard");
                 VerifyPanelContracts(panel, player, previous);
                 previous = panel;
             }
@@ -117,7 +135,9 @@ static class ChefGridParallelRegression
             panel.Columns == expectedCols && panel.Rows == expectedRows &&
             panel.VisibleCount == expectedCols * expectedRows,
             "Single-player density produces expected grid dimensions");
-        Check(panel.GridLeft + panel.GridWidth < panel.ScrollLeft &&
+        Check(panel.GridLeft >= panel.Left && panel.GridTop >= panel.Top &&
+            panel.GridTop + panel.GridHeight + 5f <= panel.Top + panel.Height &&
+            panel.GridLeft + panel.GridWidth < panel.ScrollLeft &&
             panel.ScrollLeft + ChefGridPanelLayout.ScrollWidth < panel.CardLeft,
             "Single-player grid and scrollbar stay cleanly left of the detail card");
         Check(panel.PreviewLeft >= panel.CardLeft &&

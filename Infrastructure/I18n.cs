@@ -71,8 +71,9 @@ namespace OC2DIYChef
         ConfigGridEnabledDesc,
         ConfigGridDensityName,
         ConfigGridDensityDesc,
-        ConfigGridDensityComfortable,
-        ConfigGridDensityCompact,
+        ConfigGridDensitySpacious,
+        ConfigGridDensityCozy,
+        ConfigGridDensityStandard,
         ConfigRandomChefName,
         ConfigRandomChefDesc,
         ConfigRandomChefOff,
@@ -291,9 +292,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "Chef Grid";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Show independent horizontal player panels with scrolling chef grids. Disable to use the original carousel.";
             t[(int)TextKey.ConfigGridDensityName] = "Single-Player Grid Density";
-            t[(int)TextKey.ConfigGridDensityDesc] = "Grid density for single-player chef selection: Comfortable (9x6, larger portraits) or Compact (10x7, more chefs per page).";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "Comfortable (9x6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "Compact (10x7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Choose the single-player chef grid size. Spacious (6x4), Cozy (7x5), or Standard (9x6).";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "Spacious (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "Cozy (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "Standard (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "Random Chef";
             t[(int)TextKey.ConfigRandomChefDesc] = "Automatically pick a random available chef from prefer.txt (avoids duplicates in local multiplayer; keeps hats): Off, once on game launch, or every new level.";
             t[(int)TextKey.ConfigRandomChefOff] = "Off";
@@ -395,9 +397,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "厨师网格选人";
             t[(int)TextKey.ConfigGridEnabledDesc] = "启用多人横排独立滚动厨师网格（含街机大厅与世界地图入口）。关闭后恢复原版轮播选择。";
             t[(int)TextKey.ConfigGridDensityName] = "单人网格密度";
-            t[(int)TextKey.ConfigGridDensityDesc] = "调整单人选厨师时的网格密度：宽松（9×6，头像更大）或紧凑（10×7，同屏显示更多厨师）。";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "宽松 (9×6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "紧凑 (10×7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "调整单人选人界面的头像大小。头像越大，每页显示的厨师越少。";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "宽松 (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "舒适 (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "标准 (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "随机厨师";
             t[(int)TextKey.ConfigRandomChefDesc] = "自动从可用厨师中随机抽取（多人同屏尽量不重样，保留帽子设置）：关闭、每次重开游戏随机一次、或每次开新局进图随机一次。";
             t[(int)TextKey.ConfigRandomChefOff] = "关闭";
@@ -499,9 +502,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "廚師網格選角";
             t[(int)TextKey.ConfigGridEnabledDesc] = "啟用多人橫排獨立捲動廚師網格（含街機大廳與世界地圖入口）。關閉後恢復原版輪播選擇。";
             t[(int)TextKey.ConfigGridDensityName] = "單人網格密度";
-            t[(int)TextKey.ConfigGridDensityDesc] = "調整單人選角時的網格密度：寬鬆（9×6，頭像更大）或緊湊（10×7，同屏顯示更多廚師）。";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "寬鬆 (9×6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "緊湊 (10×7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "調整單人選角畫面的頭像大小。頭像越大，每頁顯示的廚師越少。";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "寬鬆 (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "舒適 (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "標準 (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "隨機廚師";
             t[(int)TextKey.ConfigRandomChefDesc] = "自動從可用廚師中隨機抽取（多人同屏盡量不重樣，保留帽子設定）：關閉、每次重開遊戲隨機一次、或每次開新局進圖隨機一次。";
             t[(int)TextKey.ConfigRandomChefOff] = "關閉";
@@ -603,9 +607,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "シェフグリッド";
             t[(int)TextKey.ConfigGridEnabledDesc] = "プレイヤーごとの横並びグリッド選択画面を表示します。オフにすると元のカルーセル選択に戻ります。";
             t[(int)TextKey.ConfigGridDensityName] = "1人用グリッド密度";
-            t[(int)TextKey.ConfigGridDensityDesc] = "1人プレイ時のグリッド表示密度：ゆったり（9×6・アイコン大きめ）またはコンパクト（10×7・一覧性重視）。";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "ゆったり (9×6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "コンパクト (10×7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "1人プレイのシェフ選択画面でアイコンの大きさを調整します。大きくすると一度に表示できる人数が減ります。";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "ゆったり (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "快適 (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "標準 (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "ランダムシェフ";
             t[(int)TextKey.ConfigRandomChefDesc] = "使用可能なシェフから自動でランダム選択します（重複を回避・帽子は維持）：オフ、起動時に1回、またはステージ開始ごと。";
             t[(int)TextKey.ConfigRandomChefOff] = "オフ";
@@ -707,9 +712,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "셰프 그리드";
             t[(int)TextKey.ConfigGridEnabledDesc] = "플레이어별 가로 스크롤 셰프 그리드 패널을 표시합니다. 끄면 기본 회전식 선택 화면으로 돌아갑니다.";
             t[(int)TextKey.ConfigGridDensityName] = "1인 그리드 밀도";
-            t[(int)TextKey.ConfigGridDensityDesc] = "1인 셰프 선택 화면의 그리드 밀도입니다. 여유롭게(9×6, 큰 초상화) 또는 조밀하게(10×7, 한 화면에 더 많이) 중 선택하세요.";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "여유롭게 (9×6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "조밀하게 (10×7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "1인 셰프 선택 화면의 초상화 크기를 조절합니다. 초상화가 클수록 한 화면에 표시되는 셰프 수가 줄어듭니다.";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "넓게 (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "편안하게 (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "표준 (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "랜덤 셰프";
             t[(int)TextKey.ConfigRandomChefDesc] = "사용 가능한 셰프 중에서 무작위로 선택합니다(로컬 멀티플레이 중복 회피, 모자 유지): 꺼짐 / 실행 시 1회 / 매 판 시작 시.";
             t[(int)TextKey.ConfigRandomChefOff] = "꺼짐";
@@ -811,9 +817,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "Grille des chefs";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Affiche des panneaux horizontaux indépendants avec grille déroulante des chefs. Désactivez pour utiliser le carrousel d'origine.";
             t[(int)TextKey.ConfigGridDensityName] = "Densité de la grille solo";
-            t[(int)TextKey.ConfigGridDensityDesc] = "Densité de la grille en solo : Confort (9×6, portraits plus grands) ou Compact (10×7, plus de chefs affichés).";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "Confort (9×6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "Compact (10×7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Réglez la taille des portraits dans la sélection de chef en solo. Les grands portraits affichent moins de chefs par page.";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "Aérée (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "Confortable (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "Standard (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "Chef aléatoire";
             t[(int)TextKey.ConfigRandomChefDesc] = "Choisit automatiquement un chef disponible au hasard (évite les doublons locaux, conserve les chapeaux) : Non, au lancement ou à chaque niveau.";
             t[(int)TextKey.ConfigRandomChefOff] = "Désactivé";
@@ -915,9 +922,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "Griglia chef";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Mostra pannelli orizzontali indipendenti con griglia scorrevole degli chef. Disattiva per usare il carosello originale.";
             t[(int)TextKey.ConfigGridDensityName] = "Densità griglia giocatore singolo";
-            t[(int)TextKey.ConfigGridDensityDesc] = "Densità della griglia in singolo: Ampia (9×6, ritratti più grandi) o Compatta (10×7, più chef visibili).";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "Ampia (9×6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "Compatta (10×7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Regola la dimensione dei ritratti nella selezione dello chef in singolo. Con ritratti più grandi si vedono meno chef per pagina.";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "Ampia (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "Comoda (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "Standard (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "Chef casuale";
             t[(int)TextKey.ConfigRandomChefDesc] = "Sceglie automaticamente uno chef disponibile a caso (evita duplicati in locale, mantiene i cappelli): Disattivato, all'avvio o a ogni livello.";
             t[(int)TextKey.ConfigRandomChefOff] = "Disattivato";
@@ -1019,9 +1027,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "Koch-Raster";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Zeigt unabhängige horizontale Spielerfelder mit scrollbarem Koch-Raster. Deaktivieren für das ursprüngliche Karussell.";
             t[(int)TextKey.ConfigGridDensityName] = "Einzelspieler-Rasterdichte";
-            t[(int)TextKey.ConfigGridDensityDesc] = "Rasterdichte im Einzelspieler-Modus: Komfort (9×6, größere Porträts) oder Kompakt (10×7, mehr Köche pro Seite).";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "Komfort (9×6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "Kompakt (10×7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Passe die Porträtgröße bei der Kochauswahl im Einzelspieler-Modus an. Bei größeren Porträts sind weniger Köche pro Seite zu sehen.";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "Weit (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "Komfortabel (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "Standard (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "Zufälliger Koch";
             t[(int)TextKey.ConfigRandomChefDesc] = "Wählt automatisch einen zufälligen verfügbaren Koch (vermeidet lokale Duplikate, behält Hüte): Aus, bei Spielstart oder bei jedem Level.";
             t[(int)TextKey.ConfigRandomChefOff] = "Aus";
@@ -1123,9 +1132,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "Cuadrícula de chefs";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Muestra paneles horizontales independientes con cuadrícula desplazable de chefs. Desactívalo para usar el carrusel original.";
             t[(int)TextKey.ConfigGridDensityName] = "Densidad de cuadrícula (1 jugador)";
-            t[(int)TextKey.ConfigGridDensityDesc] = "Densidad de la cuadrícula en modo individual: Cómoda (9×6, retratos más grandes) o Compacta (10×7, más chefs visibles).";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "Cómoda (9×6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "Compacta (10×7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Ajusta el tamaño de los retratos al elegir chef en solitario. Cuanto más grandes sean, menos chefs verás por página.";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "Amplia (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "Cómoda (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "Estándar (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "Chef aleatorio";
             t[(int)TextKey.ConfigRandomChefDesc] = "Elige automáticamente un chef disponible al azar (evita duplicados locales y conserva sombreros): Desactivado, al iniciar o cada nivel.";
             t[(int)TextKey.ConfigRandomChefOff] = "Desactivado";
@@ -1227,9 +1237,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "Сетка шефов";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Показывает отдельные горизонтальные панели игроков с прокручиваемой сеткой шефов. Отключите, чтобы вернуть исходную карусель.";
             t[(int)TextKey.ConfigGridDensityName] = "Плотность сетки (1 игрок)";
-            t[(int)TextKey.ConfigGridDensityDesc] = "Плотность сетки в одиночном режиме: просторная (9×6, крупные портреты) или компактная (10×7, больше шефов на экране).";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "Просторная (9×6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "Компактная (10×7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Выберите размер портретов при выборе повара в одиночной игре. Чем крупнее портреты, тем меньше поваров на странице.";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "Просторная (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "Удобная (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "Стандартная (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "Случайный шеф";
             t[(int)TextKey.ConfigRandomChefDesc] = "Автоматически выбирает случайного доступного шефа (без повторов локально, сохраняя шляпы): выкл., при запуске или каждый уровень.";
             t[(int)TextKey.ConfigRandomChefOff] = "Выкл.";
@@ -1331,9 +1342,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "Siatka szefów";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Wyświetla niezależne poziome panele graczy z przewijaną siatką szefów. Wyłącz, aby wrócić do oryginalnej karuzeli.";
             t[(int)TextKey.ConfigGridDensityName] = "Gęstość siatki (1 gracz)";
-            t[(int)TextKey.ConfigGridDensityDesc] = "Gęstość siatki dla jednego gracza: Wygodna (9×6, większe portrety) lub Zwarta (10×7, więcej szefów na ekranie).";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "Wygodna (9×6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "Zwarta (10×7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Dostosuj rozmiar portretów przy wyborze kucharza w grze solo. Im większe portrety, tym mniej kucharzy na stronie.";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "Przestronna (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "Wygodna (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "Standardowa (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "Losowy szef";
             t[(int)TextKey.ConfigRandomChefDesc] = "Automatycznie losuje dostępnego szefa (unika duplikatów lokalnie, zachowuje czapki): Wyłączony, przy starcie lub co poziom.";
             t[(int)TextKey.ConfigRandomChefOff] = "Wyłączony";
@@ -1435,9 +1447,10 @@ namespace OC2DIYChef
             t[(int)TextKey.ConfigGridEnabledName] = "Grade de chefs";
             t[(int)TextKey.ConfigGridEnabledDesc] = "Exibe painéis horizontais independentes com grade rolável de chefs. Desative para usar o carrossel original.";
             t[(int)TextKey.ConfigGridDensityName] = "Densidade da grade (1 jogador)";
-            t[(int)TextKey.ConfigGridDensityDesc] = "Densidade da grade no modo solo: Confortável (9×6, retratos maiores) ou Compacta (10×7, mais chefs por tela).";
-            t[(int)TextKey.ConfigGridDensityComfortable] = "Confortável (9×6)";
-            t[(int)TextKey.ConfigGridDensityCompact] = "Compacta (10×7)";
+            t[(int)TextKey.ConfigGridDensityDesc] = "Ajuste o tamanho dos retratos ao escolher o chef no modo solo. Quanto maiores os retratos, menos chefs por página.";
+            t[(int)TextKey.ConfigGridDensitySpacious] = "Ampla (6×4)";
+            t[(int)TextKey.ConfigGridDensityCozy] = "Confortável (7×5)";
+            t[(int)TextKey.ConfigGridDensityStandard] = "Padrão (9×6)";
             t[(int)TextKey.ConfigRandomChefName] = "Chef aleatório";
             t[(int)TextKey.ConfigRandomChefDesc] = "Sorteia automaticamente um chef disponível (evita repetidos no local e mantém chapéus): Desativado, ao iniciar ou a cada fase.";
             t[(int)TextKey.ConfigRandomChefOff] = "Desativado";

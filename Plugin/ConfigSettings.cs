@@ -98,6 +98,33 @@ namespace OC2DIYChef
             return ConfigNameKey(section, key) + "/description";
         }
 
+        internal ConfigEntry<ChefGridDensity> BindGridDensity(ConfigFile config)
+        {
+            const string section = "ChefSelection", key = "SinglePlayerDensity";
+            // BepInEx parses enum names before it sees the UI's StrToObj.
+            // Read the previous value as text without saving an intermediate
+            // string entry or exposing retired enum members in the dropdown.
+            bool save = config.SaveOnConfigSet;
+            ConfigEntry<ChefGridDensity> entry;
+            config.SaveOnConfigSet = false;
+            try
+            {
+                var raw = config.Bind(section, key, "", new ConfigDescription("", null, HiddenTag));
+                config.Remove(raw.Definition);
+                entry = Bind(config, section, key, ChefGridDensity.Standard, null,
+                    TextKey.ConfigGroupChefSelection, TextKey.ConfigGridDensityName, TextKey.ConfigGridDensityDesc,
+                    15, FormatGridDensity, ParseGridDensity);
+                if (!string.IsNullOrEmpty(raw.Value))
+                {
+                    try { entry.Value = (ChefGridDensity)ParseGridDensity(raw.Value); }
+                    catch (FormatException error) { if (warn != null) warn(error.Message); }
+                }
+            }
+            finally { config.SaveOnConfigSet = save; }
+            if (save) config.Save();
+            return entry;
+        }
+
         internal static string FormatGridDensity(object value)
         {
             return FormatGridDensity(I18n.CurrentLanguage, value);
@@ -109,12 +136,12 @@ namespace OC2DIYChef
             {
                 return value == null ? string.Empty : value.ToString();
             }
-            ChefGridDensity density = (ChefGridDensity)value;
-            return I18n.Get(
-                language,
-                density == ChefGridDensity.Compact
-                    ? TextKey.ConfigGridDensityCompact
-                    : TextKey.ConfigGridDensityComfortable);
+            switch ((ChefGridDensity)value)
+            {
+                case ChefGridDensity.Spacious: return I18n.Get(language, TextKey.ConfigGridDensitySpacious);
+                case ChefGridDensity.Cozy: return I18n.Get(language, TextKey.ConfigGridDensityCozy);
+                default: return I18n.Get(language, TextKey.ConfigGridDensityStandard);
+            }
         }
 
         internal static object ParseGridDensity(string text)
@@ -124,6 +151,11 @@ namespace OC2DIYChef
             {
                 throw new FormatException("ChefGridDensity value is empty.");
             }
+            // The old 9x6 and 10x7 presets both map to the densest remaining grid.
+            if (trimmed == "0" || trimmed == "1" ||
+                trimmed.Equals("Comfortable", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.Equals("Compact", StringComparison.OrdinalIgnoreCase))
+                return ChefGridDensity.Standard;
             try
             {
                 ChefGridDensity parsed = (ChefGridDensity)Enum.Parse(typeof(ChefGridDensity), trimmed, true);
@@ -132,7 +164,7 @@ namespace OC2DIYChef
             catch
             {
             }
-            ChefGridDensity[] values = { ChefGridDensity.Comfortable, ChefGridDensity.Compact };
+            var values = (ChefGridDensity[])Enum.GetValues(typeof(ChefGridDensity));
             for (int i = 0; i < I18n.AllLanguages.Length; i++)
             {
                 SupportedLanguages language = I18n.AllLanguages[i];

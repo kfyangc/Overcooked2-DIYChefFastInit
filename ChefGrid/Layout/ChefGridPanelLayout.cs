@@ -4,8 +4,9 @@ namespace OC2DIYChef
 {
     public enum ChefGridDensity
     {
-        Comfortable = 0,
-        Compact = 1
+        Spacious = 4,
+        Cozy = 5,
+        Standard = 6
     }
 
     internal struct ChefGridCellRect
@@ -113,30 +114,29 @@ namespace OC2DIYChef
 
         // Two independently scrollable portrait lists occupy the 1P grid zone.
         // The editor keeps the exact same right-hand detail card as 1P.
-        internal static ChefGridPanelLayout EditorColumn(int index, ChefGridDensity density)
+        internal static ChefGridPanelLayout EditorColumn(int index)
         {
-            return new ChefGridPanelLayout(index, density);
+            return new ChefGridPanelLayout(index);
         }
 
-        ChefGridPanelLayout(int index, ChefGridDensity density)
+        ChefGridPanelLayout(int index)
         {
-            Density = density;
+            Density = ChefGridDensity.Standard;
             Left = CardLeft = ContentLeft + index * 654f;
             Top = CardTop = ContentTop;
             Width = CardWidth = 640f;
             Height = CardHeight = ContentBottom - ContentTop;
             HeaderHeight = 52f;
-            bool compact = density == ChefGridDensity.Compact;
-            Columns = compact ? 6 : 5;
-            Rows = compact ? 7 : 6;
-            Side = compact ? 91f : 110f;
-            Gap = compact ? 8f : 10f;
+            Columns = 5;
+            Rows = 6;
+            Side = 110f;
+            Gap = 10f;
             GridLeft = CardLeft + (CardWidth - GridWidth - 10f - ScrollWidth) * 0.5f;
             GridTop = CardTop + HeaderHeight + (CardHeight - HeaderHeight - 74f - GridHeight) * 0.5f;
             ScrollLeft = GridLeft + GridWidth + 10f;
         }
 
-        internal ChefGridPanelLayout(int index, int count, ChefGridDensity density = ChefGridDensity.Comfortable)
+        internal ChefGridPanelLayout(int index, int count, ChefGridDensity density = ChefGridDensity.Standard)
         {
             count = Math.Max(1, Math.Min(4, count));
             index = Math.Max(0, Math.Min(count - 1, index));
@@ -156,12 +156,19 @@ namespace OC2DIYChef
                 CardHeight = Height;
                 HeaderHeight = 52f;
 
-                if (density == ChefGridDensity.Compact)
+                if (density == ChefGridDensity.Spacious)
                 {
-                    Columns = 10;
-                    Rows = 7;
-                    Side = 112f;
-                    Gap = 10f;
+                    Columns = 6;
+                    Rows = 4;
+                    Side = 188f;
+                    Gap = 18f;
+                }
+                else if (density == ChefGridDensity.Cozy)
+                {
+                    Columns = 7;
+                    Rows = 5;
+                    Side = 156f;
+                    Gap = 14f;
                 }
                 else
                 {

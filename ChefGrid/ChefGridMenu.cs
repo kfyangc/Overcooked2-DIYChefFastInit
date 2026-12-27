@@ -109,7 +109,7 @@ namespace OC2DIYChef
 
         internal bool IsOpen { get { return open; } }
         internal static bool Enabled { get { return configured != null && configured.Value; } }
-        internal static ChefGridDensity Density { get { return densityConfig != null ? densityConfig.Value : ChefGridDensity.Comfortable; } }
+        internal static ChefGridDensity Density { get { return densityConfig != null ? densityConfig.Value : ChefGridDensity.Standard; } }
 
         internal static void Configure(ConfigFile config, ConfigSettings settings)
         {
@@ -123,18 +123,7 @@ namespace OC2DIYChef
                 TextKey.ConfigGridEnabledName,
                 TextKey.ConfigGridEnabledDesc,
                 20);
-            densityConfig = settings.Bind(
-                config,
-                "ChefSelection",
-                "SinglePlayerDensity",
-                ChefGridDensity.Comfortable,
-                null,
-                TextKey.ConfigGroupChefSelection,
-                TextKey.ConfigGridDensityName,
-                TextKey.ConfigGridDensityDesc,
-                15,
-                ConfigSettings.FormatGridDensity,
-                ConfigSettings.ParseGridDensity);
+            densityConfig = settings.BindGridDensity(config);
         }
 
         internal static void Show(FrontendChefMenu menu)
@@ -244,7 +233,10 @@ namespace OC2DIYChef
             foreach (var cursor in cursors) playerOrder.Add(cursor.Key);
             ready.Sync(playerOrder);
             focused = cursors.Count == 0 ? null : cursors[0];
-            ChefGridDensity activeDensity = Density;
+            // Changing the selection density must not rebuild the fixed editor
+            // or discard a drag. Apply it when the player returns to selection.
+            ChefGridDensity activeDensity = editor != null && cursors.Count == 1 && focused.Layout != null
+                ? focused.Layout.Density : Density;
             string signature = (cursors.Count == 1 ? (int)activeDensity : -1) + "|";
             foreach (var cursor in cursors) signature += cursor.Key + ":" + cursor.Player + ";";
             if (signature != panelSignature)

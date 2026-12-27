@@ -23,7 +23,7 @@
 
 ### 网格与预览 · ChefGrid
 
-- [ChefGridRegression](ChefGrid/ChefGridRegression.csproj) 覆盖两种单人密度、多人并行选人、滚动与鼠标命中、锁定项、确认状态和分享弹窗。用例分别放在 [Panel](ChefGrid/Panel/)、[Input](ChefGrid/Input/) 和 [Portraits](ChefGrid/Portraits/)。
+- [ChefGridRegression](ChefGrid/ChefGridRegression.csproj) 覆盖三档单人密度与切换后的选中位置、多人并行选人、滚动与鼠标命中、锁定项、确认状态和分享弹窗。用例分别放在 [Panel](ChefGrid/Panel/)、[Input](ChefGrid/Input/) 和 [Portraits](ChefGrid/Portraits/)。
   - [编辑列表用例](ChefGrid/Panel/ChefGridEditorRegression.cs) 覆盖双栏布局与末页命中、未启用厨师的头像和帽子来源、悬停切换与等待帧、拖动跨页与取消、排序与启停后的选中项、缩略图复用和默认列表。模型实际渲染仍需在游戏中核对。
 - [ChefGridLoadingRegression](ChefGrid/ChefGridLoadingRegression.csproj) 检查加载图标、动画与图标缺失时的绘制。
 - [ChefGridPreviewRegression](ChefGrid/ChefGridPreviewRegression.csproj) 检查预览场景、头部朝向与透明通道设置。

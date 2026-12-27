@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -48,12 +48,17 @@ namespace BepInEx.Configuration
     {
         public string Section { get; set; }
         public string Key { get; set; }
+        public string Definition { get { return Section + "/" + Key; } }
         public T Value { get; set; }
         public ConfigDescription Description { get; set; }
     }
     public sealed class ConfigFile
     {
         readonly Dictionary<string, object> values = new Dictionary<string, object>();
+        public bool SaveOnConfigSet { get; set; } = true;
+        public int Saves { get; private set; }
+        public void Save() { Saves++; }
+        public bool Remove(string definition) { return values.Remove(definition); }
         public ConfigEntry<T> Bind<T>(string section, string key, T defaultValue, ConfigDescription configDescription)
         {
             string id = section + "/" + key;
@@ -296,18 +301,9 @@ internal static class I18nRegression
             TextKey.ConfigGridEnabledName,
             TextKey.ConfigGridEnabledDesc,
             20);
-        var densityEntry = settings.Bind(
-            config,
-            "ChefSelection",
-            "SinglePlayerDensity",
-            ChefGridDensity.Comfortable,
-            null,
-            TextKey.ConfigGroupChefSelection,
-            TextKey.ConfigGridDensityName,
-            TextKey.ConfigGridDensityDesc,
-            15,
-            ConfigSettings.FormatGridDensity,
-            ConfigSettings.ParseGridDensity);
+        var densityEntry = settings.BindGridDensity(config);
+        Assert(densityEntry.Value == ChefGridDensity.Standard && config.SaveOnConfigSet && config.Saves == 1,
+            "new installations use the standard grid and persist only the final enum binding");
         var uploadEntry = settings.Bind(
             config,
             "Network",
@@ -329,15 +325,33 @@ internal static class I18nRegression
             "MaxUploadKiBps must expose AcceptableValueRange<int>");
 
         // Verify 12-language enum round-trip reversibility.
-        ChefGridDensity[] densityValues = { ChefGridDensity.Comfortable, ChefGridDensity.Compact };
+        var densityValues = (ChefGridDensity[])Enum.GetValues(typeof(ChefGridDensity));
+        Assert(densityValues.Length == 3 && densityValues[0] == ChefGridDensity.Spacious &&
+            densityValues[1] == ChefGridDensity.Cozy && densityValues[2] == ChefGridDensity.Standard,
+            "only three current presets appear in increasing row order");
+        foreach (string value in new[] { "Comfortable", "Compact", "0", "1", "Spacious", "Cozy", "Standard" })
+        {
+            var old = new ConfigFile { SaveOnConfigSet = false };
+            old.Bind("ChefSelection", "SinglePlayerDensity", value, null);
+            var migrated = new ConfigSettings().BindGridDensity(old);
+            var expected = value == "Spacious" ? ChefGridDensity.Spacious :
+                value == "Cozy" ? ChefGridDensity.Cozy : ChefGridDensity.Standard;
+            Assert(migrated.Value == expected && !old.SaveOnConfigSet && old.Saves == 0,
+                "restore or migrate density without changing the save policy: " + value);
+        }
+        string[] chinese = { "宽松 (6×4)", "舒适 (7×5)", "标准 (9×6)" };
         foreach (ChefGridDensity value in densityValues)
         {
+            var layout = new ChefGridPanelLayout(0, 1, value);
+            string dimensions = "(" + layout.Columns + "×" + layout.Rows + ")";
+            Assert(ConfigSettings.FormatGridDensity(SupportedLanguages.Chinese, value) == chinese[layout.Rows - 4],
+                "Chinese density names must match the actual layout");
             Assert((ChefGridDensity)ConfigSettings.ParseGridDensity(value.ToString()) == value,
                 "ParseGridDensity must accept raw enum name " + value);
             foreach (SupportedLanguages lang in I18n.AllLanguages)
             {
                 string label = ConfigSettings.FormatGridDensity(lang, value);
-                Assert(!string.IsNullOrEmpty(label) && label.Trim().Length > 0, "Blank density label for " + lang + "." + value);
+                Assert(label.EndsWith(dimensions, StringComparison.Ordinal), "Wrong grid size for " + lang + "." + value);
                 Assert((ChefGridDensity)ConfigSettings.ParseGridDensity(label) == value,
                     "ParseGridDensity must round-trip " + lang + "." + value + " (" + label + ")");
             }

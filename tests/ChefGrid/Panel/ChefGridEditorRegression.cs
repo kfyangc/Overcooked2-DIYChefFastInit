@@ -20,8 +20,7 @@ static class ChefGridEditorRegression
         CheckLayout();
         CheckRoster();
         CheckHoverPreview();
-        CheckReorder(ChefGridDensity.Comfortable);
-        CheckReorder(ChefGridDensity.Compact);
+        CheckReorder();
         return checks;
     }
 
@@ -54,9 +53,9 @@ static class ChefGridEditorRegression
             "click and drag pin immediately");
     }
 
-    static void CheckReorder(ChefGridDensity density)
+    static void CheckReorder()
     {
-        var l = ChefGridPanelLayout.EditorColumn(0, density);
+        var l = ChefGridPanelLayout.EditorColumn(0);
         var items = new List<ChefGridEntry>();
         for (int i = 0; i < 107; i++) items.Add(new ChefGridEntry());
         var drag = new ChefGridReorder();
@@ -106,32 +105,31 @@ static class ChefGridEditorRegression
             Check(titleEnd < edit.X && edit.X + edit.Width < random.X && edit.Y == random.Y &&
                 edit.Height == random.Height && edit.Width >= 200, "edit and random pills fit alongside the longest banner");
         }
-        foreach (var density in new[] { ChefGridDensity.Comfortable, ChefGridDensity.Compact })
+        var left = ChefGridPanelLayout.EditorColumn(0);
+        var right = ChefGridPanelLayout.EditorColumn(1);
+        Check(left.Columns == 5 && right.Columns == 5 && left.Rows == 6 && right.Rows == 6 &&
+            left.Side == 110 && right.Side == 110, "both editor columns always use the fixed 5x6 layout");
+        var preview = new ChefGridPanelLayout(0, 1);
+        Check(left.CardLeft + left.CardWidth < right.CardLeft &&
+            right.CardLeft + right.CardWidth < preview.CardLeft, "editor cards do not cover the live preview");
+        foreach (var l in new[] { left, right })
         {
-            var left = ChefGridPanelLayout.EditorColumn(0, density);
-            var right = ChefGridPanelLayout.EditorColumn(1, density);
-            var preview = new ChefGridPanelLayout(0, 1);
-            Check(left.CardLeft + left.CardWidth < right.CardLeft &&
-                right.CardLeft + right.CardWidth < preview.CardLeft, "editor cards do not cover the live preview");
-            foreach (var l in new[] { left, right })
+            Check(l.GridTop > l.CardTop + l.HeaderHeight && l.GridTop + l.GridHeight + 5 < l.CardTop + l.CardHeight - 68 &&
+                l.GridLeft > l.CardLeft && l.ScrollLeft + ChefGridPanelLayout.ScrollWidth < l.CardLeft + l.CardWidth,
+                "visible portraits stay clear of headers, footer controls and neighbor cards");
+            const int count = 133;
+            int row = l.LastFirstRow(count);
+            for (int i = 0; i < l.VisibleCount; i++)
             {
-                Check(l.GridTop > l.CardTop + l.HeaderHeight && l.GridTop + l.GridHeight + 5 < l.CardTop + l.CardHeight - 68 &&
-                    l.GridLeft > l.CardLeft && l.ScrollLeft + ChefGridPanelLayout.ScrollWidth < l.CardLeft + l.CardWidth,
-                    "visible portraits stay clear of headers, footer controls and neighbor cards");
-                const int count = 133;
-                int row = l.LastFirstRow(count);
-                for (int i = 0; i < l.VisibleCount; i++)
-                {
-                    var r = l.Cell(i);
-                    int index = row * l.Columns + i;
-                    Check(l.HitTest(r.X + 0.25f, r.Y + 0.25f, row, count) == (index < count ? index : -1),
-                        "each portrait points at its own entry even on the last partial page");
-                    Check(l.HitTest(r.X + r.Size, r.Y + 2, row, count) == -1, "no selection inside cell gaps");
-                }
-                Check(l.BeginScroll(l.ScrollLeft + 3, l.GridTop + 5, 0, count) &&
-                    l.DragScroll(l.GridTop + l.GridHeight, count) == row, "large lists can reach the last chef by dragging");
-                l.EndScroll();
+                var r = l.Cell(i);
+                int index = row * l.Columns + i;
+                Check(l.HitTest(r.X + 0.25f, r.Y + 0.25f, row, count) == (index < count ? index : -1),
+                    "each portrait points at its own entry even on the last partial page");
+                Check(l.HitTest(r.X + r.Size, r.Y + 2, row, count) == -1, "no selection inside cell gaps");
             }
+            Check(l.BeginScroll(l.ScrollLeft + 3, l.GridTop + 5, 0, count) &&
+                l.DragScroll(l.GridTop + l.GridHeight, count) == row, "large lists can reach the last chef by dragging");
+            l.EndScroll();
         }
     }
 

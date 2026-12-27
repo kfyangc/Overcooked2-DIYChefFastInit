@@ -92,7 +92,7 @@ namespace OC2DIYChef
 
         void BuildColumn(EditColumn column, int index, Sprite artwork)
         {
-            var l = column.Layout = ChefGridPanelLayout.EditorColumn(index, Density);
+            var l = column.Layout = ChefGridPanelLayout.EditorColumn(index);
             var ui = column.UI;
             string id = index == 0 ? "Active" : "Inactive";
             BuildCard(editor.Root, ui, l, id);

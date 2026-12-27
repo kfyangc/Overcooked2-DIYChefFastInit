@@ -37,7 +37,7 @@
 
 ### 厨师网格、预览与 `[CancelTrace]`
 
-- `Chef grid opened entries=<n> layout=<single-split-Comfortable|single-split-Compact|parallel-cards> parallelPlayers=<n>` / `Chef grid opened from own player name menu`：前端与街机大厅网格打开记录。
+- `Chef grid opened entries=<n> layout=<single-split-Spacious|single-split-Cozy|single-split-Standard|parallel-cards> parallelPlayers=<n>` / `Chef grid opened from own player name menu` 记录前端与街机大厅的网格打开情况。
 - `Chef grid unavailable; original menu retained: ...` / `Chef grid closed after an error; original menu retained: ...` / `Portrait studio unavailable; ...` / `Live preview unavailable: ...`：网格或预览降级告警。
 - `[CancelTrace] Restoring missing native FrontendRootMenu.Update after chef grid.`：关闭主菜单网格后检测到原版根菜单停摆并自动补调。
 - `[CancelTrace] frame=... <reason> focus=... dialogs=... grid=... lobbyBlocking=... stack={...}`：由 [Diagnostics/FrontendCancelTrace.cs](../Diagnostics/FrontendCancelTrace.cs) 输出的前端取消链只读诊断（**注**：当前版本在正式构建中始终启用，不受 `Diagnostics` 开关控制）。
@@ -74,7 +74,7 @@
 离线托管与 Mono 回归（见 [tests/README.md](../tests/README.md)）无法覆盖 Unity 渲染管线、原生 UI 布局、真实设备输入与双人 Steam 联机。发布或改动原生边界前，按影响范围核对以下实机项，并在汇报中严格区分“已实测项”与“未实测项”：
 
 - [ ] **读档启动与冷/热缓存**：冷启清空 `BepInEx/cache/DIYChefFastInit/` 与二次热启，核对 `Disk cache checksum backend=windows-native`、`Texture cache compression=LZ4HC level=9` 及后台压缩无报错
-- [ ] **主菜单网格布局与 1–4 人并行选人**：验证单人宽松 9×6 和紧凑 10×7 布局，2–4 人分别为 6、4、3 列，每列 4 行。检查半透明背景、玩家围巾色高亮、悬停/单击确认、再确认重编、仅 P1 返回取消还原、副玩家不被 `Esc`/`B` 踢出，以及关闭网格后故事/设置页返回键正常
+- [ ] 在 **主菜单选人网格** 验证单人宽松 6×4、舒适 7×5 和标准 9×6。切换档位后选中项保持可见，编辑列表每栏固定 5×6，2–4 人分别为 6、4、3 列，每列 4 行。检查半透明背景、玩家围巾色高亮、悬停/单击确认、再确认重编、仅 P1 返回取消还原、副玩家不被 `Esc`/`B` 踢出，以及关闭网格后故事/设置页返回键正常。
 - [ ] **主菜单首次显示**分别检查固定首选 DIY、启动随机选中其他 DIY、官方首选。冷启动与热启动时本地玩家第一帧应直接显示所选厨师。随机模式下核对未选中的首位 DIY 没有提前占用预热任务，并记录 `FrontEnd synchronous compatibility waitMs`（已就绪时无需等待）。
 - [ ] **未解锁官方厨师占位**：`prefer.txt` 包含未解锁 DLC/关卡厨师时，原位显示“未解锁”/“LOCKED”、不加载头像、鼠标不可点且方向键/翻页自动跳过
 - [ ] **512×512 实时预览与 256×256 缩略图**：核对透明背景无黑边/白边、固定朝向 −21.64° 且头部水平对齐、眨眼/眼睛/眼镜无穿模、缩略图加载旋转动画与二次打开缓存命中
