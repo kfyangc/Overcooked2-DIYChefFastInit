@@ -58,6 +58,13 @@ static class PlayerHatRegression
         DIYChefCustomisation.preferredChefs = new[] { new System.Collections.Generic.KeyValuePair<string, string>("Chef_Fox", "Santa") };
         Check(PlayerHats.Resolve(thumbnail, "Chef_Fox") == "Santa", "a live prefer.txt default hat edit reaches the thumbnail actor");
         DIYChefCustomisation.preferredChefs = previousDefaults;
+        PlayerHats.BindThumbnail(thumbnail, "Baseballcap");
+        Check(PlayerHats.Resolve(thumbnail, "Chef_Other") == "Baseballcap" && PlayerHats.Get(p1) == "Santa",
+            "preview can restore a disabled chef's hat without changing the player");
+        PlayerHats.BindThumbnail(thumbnail, "");
+        Check(PlayerHats.Resolve(thumbnail, "Chef_Fox") == "", "native default can override an old active hat during refresh");
+        PlayerHats.Bind(thumbnail, p1);
+        Check(PlayerHats.Resolve(thumbnail, "Chef_Fox") == "Santa", "leaving the editor restores the player's slot override");
         PlayerHats.Set(p1, "巫师帽");
         PlayerHats.Shutdown(); PlayerHats.Configure(config);
         Check(PlayerHats.Get(Local(EngagementSlot.One)) == "巫师帽" && PlayerHats.Get(Local(EngagementSlot.Two)) == "Santa",

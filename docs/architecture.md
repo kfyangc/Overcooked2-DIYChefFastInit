@@ -92,6 +92,12 @@
 - 网格初始化或运行期遇到未处理异常时自动关闭并退回原版轮播菜单（当前宿主菜单会话内锁存降级）。
 - **统一 12 语种本地化与动态字体（`Infrastructure/I18n.cs`）**：全部玩家可见文本（警告弹窗、厨师网格、街机大厅名字栏按钮）收敛为强类型 `TextKey` 与 `I18n.Get` / `I18n.Format`，实时跟随 `Localization.GetLanguage()` 并在缺失或异常时回退 `English`（12 语种独立词条表，简繁分开）。`ChefGridMenu` 经 `I18n.GetUiOsFontCandidates` 按语种选择系统清晰动态字体，并为 `ui.Player`、`ui.Kind`、`ui.Status` 与按钮标签启用 `BestFit` 防止窄面板长文案截断。
 
+### 选人网格内的偏好编辑（`ChefGridEditor` / `ChefGridEditRoster`）
+
+- 编辑器在同一根画布切换内容，保留标题栏和返回键。左右两组头像沿用玩家网格的单元格和滚动逻辑，右侧复用单人详情卡和帽子控件。悬停 120 毫秒触发临时预览，点击直接固定选中，不调用 `ChefGridRoster.Select`。
+- 通过本地目录键匹配已安装的 DIY 厨师。未启用列表只包含本地可用的厨师，`# DIYChef-OFF` 注释中的帽子只用于预览和恢复。复用首位本地玩家的预览场景和共享缩略图场景，显式绑定列表帽子，退出后恢复玩家绑定。只请求当前预览及可见格子的资源。
+- 写入前检查文件内容是否与编辑快照一致。保存后立即调用偏好刷新，沿用未换帽厨师的缩略图。移动、启用或停用后按厨师对象跟随选中项，玩家实际选角与编辑器选中项相互独立。
+
 ### 512×512 实时预览与 256×256 静态缩略图（`ChefGrid/Portraits/`）
 
 - **实时预览（`ChefGridLivePreview` / `ChefGridHeading` / `ChefGridAlphaMask`）**：

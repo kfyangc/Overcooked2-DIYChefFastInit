@@ -11,6 +11,9 @@ namespace OC2DIYChef
     {
         internal User User;
         internal bool DefaultOnly;
+        // Null follows the current file. A preview may explicitly show a disabled
+        // row's saved hat, including the empty string for a native default.
+        internal string PreviewHat;
         // The bound user selected a DIY chef this machine does not have, so the rendered
         // avatar is that user's default chef: its hat follows that user's prefer.txt
         // entry and must ignore the per-player slot override.
@@ -182,7 +185,8 @@ namespace OC2DIYChef
         internal static string Resolve(GameObject actor, string head)
         {
             var owner = actor.GetComponent<PlayerHatOwner>();
-            if (owner == null || owner.DefaultOnly) return Prefer(head);
+            if (owner == null) return Prefer(head);
+            if (owner.DefaultOnly) return owner.PreviewHat ?? Prefer(head);
             User user = owner.User;
             if (owner.DefaultFallback)
                 return user != null && !user.IsLocal ? PeerHat(user, true) : Prefer(head);
@@ -191,12 +195,14 @@ namespace OC2DIYChef
             return user != null && !user.IsLocal ? PeerHat(user, false) : Prefer(head);
         }
 
-        internal static void Bind(GameObject actor, User user, bool defaultOnly = false)
+        internal static void Bind(GameObject actor, User user, bool defaultOnly = false, string previewHat = null)
         {
             var owner = actor.GetComponent<PlayerHatOwner>();
             if (owner == null) { owner = actor.AddComponent<PlayerHatOwner>(); owners.Add(owner); }
             owner.User = user;
+            if (owner.DefaultOnly != defaultOnly) owner.AppliedModel = null;
             owner.DefaultOnly = defaultOnly;
+            owner.PreviewHat = previewHat;
             owner.DefaultFallback = !defaultOnly && user != null && MissingSelectedDIYChef(user);
         }
 
@@ -206,9 +212,9 @@ namespace OC2DIYChef
             if (!applying && owner != null) owner.DefaultState = state;
         }
 
-        internal static void BindThumbnail(GameObject actor)
+        internal static void BindThumbnail(GameObject actor, string hat = null)
         {
-            Bind(actor, null, true);
+            Bind(actor, null, true, hat);
         }
 
         static void Invalidate()

@@ -10,6 +10,7 @@ namespace OC2DIYChef
         const string LobbySwitchPrefix = "LOBBYSWITCHCHEF=";
         const string PrivateHatPrefix = "PRIVATE_HAT=";
         const string PrivateToken = "PRIVATE";
+        const string DisabledPrefix = "# DIYChef-OFF ";
 
         internal KeyValuePair<string, string>[] Chefs;
         internal bool LobbySwitch;
@@ -121,11 +122,25 @@ namespace OC2DIYChef
             return trailingNewLine ? joined + newLine : joined;
         }
 
+        // Only the editor's own comments carry restorable outfits. Ordinary
+        // comments must never become active preferences or preview requests.
+        internal static ChefPreferenceDocument ParseDisabled(string text)
+        {
+            var saved = new StringBuilder();
+            using (var reader = new StringReader(text ?? ""))
+            {
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                    if (line.StartsWith(DisabledPrefix, StringComparison.Ordinal))
+                        saved.AppendLine(line.Substring(DisabledPrefix.Length));
+            }
+            return Parse(saved.ToString());
+        }
+
         // Move complete rows so privacy flags and unrecognised options travel with the chef.
         internal static string Edit(string text, string key = null, string before = null, string hat = null,
             bool disable = false, bool? lobby = null)
         {
-            const string disabled = "# DIYChef-OFF ";
             bool trailing;
             var lines = SplitLines(text, out trailing);
             if (lobby.HasValue)
@@ -142,8 +157,8 @@ namespace OC2DIYChef
                 for (int i = 0; i < lines.Count; i++)
                 {
                     string raw = lines[i];
-                    bool off = raw.StartsWith(disabled, StringComparison.Ordinal);
-                    string content = off ? raw.Substring(disabled.Length) : raw;
+                    bool off = raw.StartsWith(DisabledPrefix, StringComparison.Ordinal);
+                    string content = off ? raw.Substring(DisabledPrefix.Length) : raw;
                     var parsed = Parse(content);
                     if (parsed.Chefs.Length == 0) continue;
                     string name = parsed.Chefs[0].Key;
@@ -151,7 +166,7 @@ namespace OC2DIYChef
                     if (name != key && !(off && string.Equals(name, key, StringComparison.OrdinalIgnoreCase))) continue;
                     if (disable)
                     {
-                        if (!off) lines[i] = disabled + raw;
+                        if (!off) lines[i] = DisabledPrefix + raw;
                         continue;
                     }
                     if (off && (before != null || row != null)) continue;
@@ -165,7 +180,7 @@ namespace OC2DIYChef
                         lines[i] = string.Join(" ", tokens.ToArray());
                         break;
                     }
-                    if (row != null) { lines[i] = disabled + raw; continue; }
+                    if (row != null) { lines[i] = DisabledPrefix + raw; continue; }
                     row = content;
                     lines.RemoveAt(i--);
                 }

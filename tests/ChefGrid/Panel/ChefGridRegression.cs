@@ -18,6 +18,7 @@ static class ChefGridRegression
     static void Main()
     {
         checks += ChefGridParallelRegression.Run();
+        checks += ChefGridEditorRegression.Run();
         checks += ChefGridFramingRegression.Run();
         checks += ChefGridTransparencyRegression.Run();
         checks += ChefGridVisibilityRegression.Run();

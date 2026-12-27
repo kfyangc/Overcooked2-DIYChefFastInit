@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Team17.Online;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,214 +8,400 @@ namespace OC2DIYChef
 {
     public sealed partial class ChefGridMenu
     {
-        ChefGridActionRect EditButton
+        sealed class EditColumn
         {
-            get { return new ChefGridActionRect(864, 66, ChefGridPanelLayout.RandomMode(cursors.Count).X - 876, 54); }
+            internal readonly Panel UI = new Panel();
+            internal ChefGridPanelLayout Layout;
+            internal List<ChefGridEntry> Items = new List<ChefGridEntry>();
+            internal int FirstRow;
+            internal GridButton Previous, Next;
+            internal Text Count, Range, Empty;
+            internal bool Scrollable = true;
         }
-        const int PageSize = 10;
-        RectTransform editor;
+
+        sealed class Editor
+        {
+            internal RectTransform Root;
+            internal readonly EditColumn Active = new EditColumn(), Inactive = new EditColumn();
+            internal readonly Panel Detail = new Panel();
+            internal readonly ChefGridPanelLayout Layout = new ChefGridPanelLayout(0, 1);
+            internal GridButton Reload, Lobby, Earlier, Later, First, Toggle;
+            internal RectTransform SwitchKnob;
+            internal ChefGridGraphic Star;
+            internal Text Message;
+            internal ChefGridEditRoster Roster;
+            internal ChefGridEntry Selected, Hovered;
+            internal int Revision;
+            internal TextKey Status;
+            internal float StatusUntil, HoverStart;
+        }
+
+        Editor editor;
         bool editorCancel;
         int editorClosedFrame = -1;
-        string source;
-        int activePage, inactivePage, editorRevision;
-        readonly List<EditAction> actions = new List<EditAction>();
 
-        sealed class EditAction
+        void OpenEditor()
         {
-            internal ChefGridActionRect Bounds;
-            internal Action Run;
-            internal ChefGridGraphic Face;
-            internal bool Hover;
+            hoverBack = hoverEdit = false;
+            selectionRoot.gameObject.SetActive(false);
+            editor = new Editor();
+            var e = editor;
+            var root = e.Root = Rect(frame, "Preferences", 0, 0, ChefGridPanelLayout.CanvasWidth, ChefGridPanelLayout.CanvasHeight);
+            e.Message = FittedLabel(root, "Status", 868, 66, 296, 54, 21, Ink);
+            e.Reload = BuildButton(root, "Reload", new ChefGridActionRect(1178, 66, 204, 54));
+            e.Lobby = BuildButton(root, "Lobby", new ChefGridActionRect(1402, 66, 434, 54));
+            PlaceRect(e.Lobby.Label.rectTransform, 14, 0, 330, 54);
+            var track = Box(e.Lobby.Face.transform, "Switch", 354, 11, 62, 32, 16, ChefGridTheme.ButtonDepth);
+            e.SwitchKnob = Box(track.transform, "Knob", 4, 4, 24, 24, 12, Color.white).rectTransform;
+
+            var artwork = ChefGridLoadingIndicator.FindArtwork();
+            BuildColumn(e.Active, 0, artwork);
+            BuildColumn(e.Inactive, 1, artwork);
+            var badge = Box(e.Active.UI.Cells[0].Root.transform, "Default", 4, 4, 30, 30, 15,
+                ChefGridTheme.HoverTop, ChefGridTheme.HoverBottom);
+            Box(badge.transform, "Star", 3, 3, 24, 24, 0, Color.white, Color.white, ChefGridGraphic.ShapeKind.Star);
+            e.Star = badge;
+
+            var l = e.Layout;
+            var ui = e.Detail;
+            BuildCard(root, ui, l, "Preview");
+            ui.Player = FittedLabel(ui.HeaderFill.transform, "PreviewTitle", 18, 0, l.CardWidth - 36, l.HeaderHeight, 26, Color.white);
+            BuildDetail(root, ui, l, "Preview");
+            ui.KindIcon.gameObject.SetActive(false);
+            ui.KindDepth.gameObject.SetActive(false);
+            ui.Name.supportRichText = ui.Hat.supportRichText = false;
+            float y = l.HintTop + 10;
+            float x = l.DetailTextLeft;
+            e.Earlier = BuildButton(root, "Earlier", new ChefGridActionRect(x, y, 98, 54), size: 20, radius: 15);
+            e.First = BuildButton(root, "First", new ChefGridActionRect(x + 106, y, l.DetailTextWidth - 212, 54),
+                ChefGridGraphic.ShapeKind.Star, 20, 15);
+            e.Later = BuildButton(root, "Later", new ChefGridActionRect(x + l.DetailTextWidth - 98, y, 98, 54), size: 20, radius: 15);
+            e.Toggle = BuildButton(root, "Toggle", new ChefGridActionRect(x, l.Confirm.Y, l.DetailTextWidth, l.Confirm.Height),
+                size: 30, radius: 18);
+            PlaceRect(ui.Hint.rectTransform, x, y, l.DetailTextWidth, 54);
+            ReloadEditor(TextKey.Count);
+            TickEditor(false, false);
+            GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
         }
 
-        ChefGridGraphic EditorLabel(Transform parent, string value, float x, float y, float w, float h, bool button)
+        void BuildColumn(EditColumn column, int index, Sprite artwork)
         {
-            var box = Box(parent, "Preference", x, y, w, h, 14,
-                button ? ChefGridTheme.ButtonTop : ChefGridTheme.BoardRim,
-                button ? ChefGridTheme.ButtonBottom : ChefGridTheme.BoardRim);
-            var label = Label(box.transform, "Label", value, 8, 0, w - 16, h, 24,
-                button ? Color.white : Ink, false);
-            label.supportRichText = false;
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 11;
-            label.resizeTextMaxSize = 24;
-            return box;
-        }
+            var l = column.Layout = ChefGridPanelLayout.EditorColumn(index, Density);
+            var ui = column.UI;
+            string id = index == 0 ? "Active" : "Inactive";
+            BuildCard(editor.Root, ui, l, id);
+            if (index == 0) ui.HeaderFill.Fill(ChefGridTheme.ReadyTop, ChefGridTheme.ReadyBottom);
+            var header = ui.HeaderFill.transform;
+            ui.Player = FittedLabel(header, "Title", 22, 0, l.CardWidth - 150, l.HeaderHeight, 26, Color.white, TextAnchor.MiddleLeft);
+            AddShadow(ui.Player);
+            var count = Box(header, "Count", l.CardWidth - 102, 9, 84, 34, 17, new Color(0, 0, 0, 0.18f));
+            column.Count = FittedLabel(count.transform, "Number", 6, 0, 72, 34, 21, Color.white);
+            BuildCells(editor.Root, ui, l, id, artwork);
+            foreach (var cell in ui.Cells)
+            {
+                cell.Failure.supportRichText = false;
+                cell.Failure.resizeTextForBestFit = true;
+                cell.Failure.resizeTextMinSize = 10;
+                cell.Failure.resizeTextMaxSize = 17;
+                PlaceRect(cell.Failure.rectTransform, 6, 6, l.Side - 12, l.Side - 12);
+            }
+            column.Empty = FittedLabel(editor.Root, "Empty", l.GridLeft, l.GridTop, l.GridWidth, l.GridHeight, 23, ChefGridTheme.SubInk);
 
-        void Control(string value, float x, float y, float width, Action run = null, int arrow = 0)
-        {
-            var face = EditorLabel(editor, value, x, y, width, 56, run != null);
-            if (arrow != 0)
-                Box(face.transform, "Arrow", (width - 30) / 2, 15, 30, 26, 0, Color.white, Color.white,
-                    ChefGridGraphic.ShapeKind.BackArrow).transform.localRotation = Quaternion.Euler(0, 0, arrow);
-            if (run != null) actions.Add(new EditAction {
-                Bounds = new ChefGridActionRect(x, y, width, 56), Run = run, Face = face });
+            float y = l.CardTop + l.CardHeight - 68;
+            float center = l.CardLeft + l.CardWidth * 0.5f;
+            column.Previous = BuildButton(editor.Root, id + "Previous", new ChefGridActionRect(center - 166, y, 58, 46),
+                ChefGridGraphic.ShapeKind.ChevronLeft, radius: 15, iconOnly: true);
+            column.Next = BuildButton(editor.Root, id + "Next", new ChefGridActionRect(center + 108, y, 58, 46),
+                ChefGridGraphic.ShapeKind.ChevronRight, radius: 15, iconOnly: true);
+            column.Range = FittedLabel(editor.Root, "Range", center - 104, y, 208, 46, 20, Ink);
         }
 
         void CloseEditor()
         {
-            actions.Clear();
-            if (editor != null)
-            {
-                editorClosedFrame = Time.frameCount;
-                editorCancel = false;
-                editor.gameObject.SetActive(false);
-                UnityEngine.Object.Destroy(editor.gameObject);
-                editor = null;
-            }
+            if (editor == null) return;
+            editorClosedFrame = Time.frameCount;
+            editorCancel = hoverBack = false;
+            lastMouse = Input.mousePosition;
+            editor.Root.gameObject.SetActive(false);
+            UnityEngine.Object.Destroy(editor.Root.gameObject);
+            editor = null;
+            if (portraits != null) portraits.Refresh(entries);
+            selectionRoot.gameObject.SetActive(true);
         }
 
-        void TickEditor(bool back)
+        void ReportEdit(TextKey status)
         {
-            if (editorCancel || back || Input.GetKeyDown(KeyCode.Escape)) { CloseEditor(); return; }
-            if (editorRevision != DIYChefCustomisation.PreferenceRevision) { OpenEditor(TextKey.EditChanged); return; }
-            Vector2 p;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, Input.mousePosition, null, out p)) return;
-            float x = p.x + 960, y = 540 - p.y;
-            foreach (var a in actions)
-            {
-                bool hit = a.Bounds.Contains(x, y);
-                if (hit && Input.GetMouseButtonDown(0)) { a.Run(); return; }
-                if (hit == a.Hover) continue;
-                a.Hover = hit;
-                a.Face.Fill(hit ? ChefGridTheme.HoverTop : ChefGridTheme.ButtonTop,
-                    hit ? ChefGridTheme.HoverBottom : ChefGridTheme.ButtonBottom);
-            }
+            editor.Status = status;
+            editor.StatusUntil = Time.unscaledTime + 3f;
         }
 
-        void SavePreference(string updated)
+        void ReloadEditor(TextKey status)
         {
+            var e = editor;
+            e.Revision = DIYChefCustomisation.PreferenceRevision;
+            var selected = e.Selected != null ? e.Selected.Avatar :
+                IsSelectable(focused.Index) ? entries[focused.Index].Avatar : null;
+            e.Hovered = null;
             try
             {
-                if (!DIYChefCustomisation.Preferences.SaveEdit(source, updated))
+                var existing = new List<ChefGridEntry>(e.Active.Items);
+                existing.AddRange(e.Inactive.Items);
+                existing.AddRange(entries);
+                var hats = PlayerHats.Choices();
+                hats[0] = "";
+                hats.RemoveAll(h => h.IndexOfAny(new[] { ' ', '\t' }) >= 0);
+                e.Roster = new ChefGridEditRoster(DIYChefCustomisation.Preferences.ReadForEdit(),
+                    GameUtils.GetAvatarDirectoryData().Avatars, GameUtils.GetMetaGameProgress().GetUnlockedAvatars(),
+                    DIYChefCustomisation.Catalog.Installed, hats, existing);
+                e.Active.Items = e.Roster.Enabled;
+                e.Inactive.Items = e.Roster.Disabled;
+                e.Selected = e.Roster.Find(selected);
+                FollowSelection(e.Active);
+                FollowSelection(e.Inactive);
+                if (portraits != null)
                 {
-                    OpenEditor(TextKey.EditChanged);
-                    return;
+                    var keep = new List<ChefGridEntry>(entries);
+                    keep.AddRange(e.Active.Items);
+                    keep.AddRange(e.Inactive.Items);
+                    portraits.Refresh(keep);
                 }
-                int revision = DIYChefCustomisation.PreferenceRevision;
-                DIYChefCustomisation.UpdatePreferences();
-                OpenEditor(revision == DIYChefCustomisation.PreferenceRevision ? TextKey.EditError : TextKey.EditSaved);
-            }
-            catch (Exception ex)
-            {
-                DIYChefPlugin.Warn("prefer.txt edit failed: " + ex);
-                OpenEditor(TextKey.EditError);
-            }
-        }
-
-        void OpenEditor(TextKey status = TextKey.Count)
-        {
-            CloseEditor();
-            editorRevision = DIYChefCustomisation.PreferenceRevision;
-            editor = Rect(frame, "Preferences", 0, 0, 1920, 1080);
-            Box(editor, "Shade", -1600, -800, 5120, 2680, 0, new Color(0, 0.1f, 0.2f, 0.85f));
-            Box(editor, "Board", 50, 52, 1820, 976, 32, ChefGridTheme.BoardTop, ChefGridTheme.BoardBottom);
-            Control(I18n.Get(TextKey.GridBack), 90, 84, 200, CloseEditor);
-            Control(I18n.Get(TextKey.EditReload), 1600, 84, 220, () => OpenEditor());
-            try
-            {
-                source = DIYChefCustomisation.Preferences.ReadForEdit();
-                BuildLists();
+                ReportEdit(status);
             }
             catch (Exception ex)
             {
                 DIYChefPlugin.Warn("Cannot read preferences: " + ex);
-                status = TextKey.EditError;
-            }
-            Control(status == TextKey.Count ? "prefer.txt" : I18n.Get(status), 310, 84, 780);
-        }
-
-        void BuildLists()
-        {
-            var doc = ChefPreferenceDocument.Parse(source);
-            Control(I18n.Get(TextKey.EditLobby) + (doc.LobbySwitch ? "  [+]" : "  [-]"), 1110, 84, 470,
-                () => SavePreference(ChefPreferenceDocument.Edit(source, lobby: !doc.LobbySwitch)));
-            var available = new List<string>();
-            var official = new HashSet<string>();
-            var installed = DIYChefCustomisation.Catalog.Installed;
-            foreach (var chef in GameUtils.GetMetaGameProgress().GetUnlockedAvatars())
-                if (!installed.ContainsKey(chef.HeadName) && official.Add(chef.HeadName)) available.Add(chef.HeadName);
-            var all = GameUtils.GetAvatarDirectoryData().Avatars;
-            foreach (var key in installed.Keys)
-                if (!Array.Exists(all, a => a.HeadName == key) &&
-                    key.IndexOfAny(new[] { ' ', '\t' }) < 0 && ChefPreferenceDocument.Parse(key).Chefs.Length == 1)
-                    available.Add(key);
-
-            var active = new List<string>();
-            var hats = new Dictionary<string, string>();
-            string baseline = source;
-            int originals = 0;
-            foreach (var pair in doc.Chefs)
-            {
-                int index = available.FindIndex(k => k == pair.Key ||
-                    (installed.ContainsKey(k) && string.Equals(k, pair.Key, StringComparison.OrdinalIgnoreCase)));
-                if (index < 0) continue;
-                if (official.Contains(pair.Key)) originals++;
-                active.Add(pair.Key);
-                hats.Add(pair.Key, pair.Value);
-                available.RemoveAt(index);
-            }
-            if (doc.Chefs.Length == 0)
-            {
-                foreach (var key in available)
-                    if (official.Contains(key)) { active.Add(key); hats.Add(key, ""); originals++; }
-                available.RemoveAll(official.Contains);
-                baseline += Environment.NewLine + string.Join(Environment.NewLine, active.ToArray());
-            }
-            activePage = Page(activePage, active.Count, 90, 1110, TextKey.EditActive, p => activePage = p);
-            inactivePage = Page(inactivePage, available.Count, 1230, 590, TextKey.EditInactive, p => inactivePage = p);
-            var choices = PlayerHats.Choices();
-            choices[0] = "";
-            choices.RemoveAll(h => h.IndexOfAny(new[] { ' ', '\t' }) >= 0);
-            for (int r = 0; r < PageSize; r++)
-            {
-                int y = 242 + 68 * r;
-                int j = inactivePage * PageSize + r;
-                if (j < available.Count)
-                {
-                    string add = available[j];
-                    Control(add, 1230, y, 506);
-                    Control("+", 1746, y, 74, () => SavePreference(ChefPreferenceDocument.Edit(baseline, add)));
-                }
-                int i = activePage * PageSize + r;
-                if (i >= active.Count) continue;
-                string key = active[i], hat = hats[key];
-                Control((i + 1) + "   " + key, 90, y, 390);
-                Control(HatLabel(hat.Length == 0 ? PlayerHats.Inherit : hat), 490, y, 284, () =>
-                    SavePreference(ChefPreferenceDocument.Edit(baseline, key,
-                        hat: choices[(choices.IndexOf(hat) + 1) % choices.Count])));
-                if (i > 0)
-                {
-                    Control(I18n.Get(TextKey.EditFirst), 784, y, 170, () => {
-                        activePage = 0;
-                        SavePreference(ChefPreferenceDocument.Edit(baseline, key, before: active[0]));
-                    });
-                    Control("", 964, y, 72, () => {
-                        activePage = (i - 1) / PageSize;
-                        SavePreference(ChefPreferenceDocument.Edit(baseline, key, before: active[i - 1]));
-                    }, -90);
-                }
-                if (i + 1 < active.Count)
-                    Control("", 1046, y, 72, () => {
-                        activePage = (i + 1) / PageSize;
-                        SavePreference(ChefPreferenceDocument.Edit(baseline, active[i + 1], before: key));
-                    }, 90);
-                Control("-", 1128, y, 72, () => {
-                    if (active.Count == 1 || (originals == 1 && official.Contains(key))) OpenEditor(TextKey.EditKeep);
-                    else SavePreference(ChefPreferenceDocument.Edit(baseline, key, disable: true));
-                });
+                ReportEdit(TextKey.EditReadError);
             }
         }
 
-        int Page(int page, int count, int x, int width, TextKey title, Action<int> change)
+        void FollowSelection(EditColumn column)
         {
-            int last = Math.Max(0, (count - 1) / PageSize);
-            page = Math.Min(last, page);
-            Control(I18n.Get(title) + "  " + count, x, 166, width);
-            if (page > 0) Control("<", x, 936, 86, () => { change(page - 1); OpenEditor(); });
-            Control((page + 1) + " / " + (last + 1), x + 96, 936, width - 192);
-            if (page < last) Control(">", x + width - 86, 936, 86, () => { change(page + 1); OpenEditor(); });
-            return page;
+            var layout = column.Layout;
+            layout.EndScroll();
+            int i = column.Items.IndexOf(editor.Selected);
+            column.FirstRow = Math.Min(column.FirstRow, layout.LastFirstRow(column.Items.Count));
+            if (i >= 0) column.FirstRow = layout.Follow(column.FirstRow, i, column.Items.Count);
+        }
+
+        void SavePreference(string updated)
+        {
+            var roster = editor.Roster;
+            if (updated == roster.Source) return;
+            try
+            {
+                if (!DIYChefCustomisation.Preferences.SaveEdit(roster.Source, updated))
+                {
+                    ReloadEditor(TextKey.EditChanged);
+                    return;
+                }
+                int revision = DIYChefCustomisation.PreferenceRevision;
+                DIYChefCustomisation.UpdatePreferences();
+                RefreshPreferences();
+                if (editor != null)
+                    ReloadEditor(revision == DIYChefCustomisation.PreferenceRevision ? TextKey.EditApplyError : TextKey.EditSaved);
+            }
+            catch (Exception ex)
+            {
+                DIYChefPlugin.Warn("prefer.txt edit failed: " + ex);
+                if (editor != null) ReloadEditor(TextKey.EditError);
+                return;
+            }
+            GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
+        }
+
+        void TickEditor(bool enabled, bool back)
+        {
+            var e = editor;
+            if (enabled && (editorCancel || back || Input.GetKeyDown(KeyCode.Escape))) { CloseEditor(); return; }
+            if (e.Revision != DIYChefCustomisation.PreferenceRevision)
+            {
+                ReloadEditor(TextKey.EditChanged);
+                enabled = false;
+            }
+
+            float x = -1, y = -1;
+            Vector2 p;
+            if (enabled && RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, Input.mousePosition, null, out p))
+            {
+                x = p.x + ChefGridPanelLayout.CanvasWidth * 0.5f;
+                y = ChefGridPanelLayout.CanvasHeight * 0.5f - p.y;
+            }
+            hoverBack = ChefGridPanelLayout.Back.Contains(x, y);
+            var previouslyHovered = e.Hovered;
+            e.Hovered = null;
+            if (enabled)
+            {
+                bool click = Input.GetMouseButtonDown(0);
+                if (click && hoverBack) { CloseEditor(); return; }
+                if (e.Inactive.Layout.Dragging) HandleColumn(e.Inactive, x, y, click);
+                else if (!HandleColumn(e.Active, x, y, click) && !HandleColumn(e.Inactive, x, y, click) && click)
+                    EditAction(x, y);
+                if (editor == null) return;
+            }
+
+            // Highlight immediately, but only start a model load when the pointer
+            // rests on a portrait. Clicking pins it without any delay.
+            if (previouslyHovered != e.Hovered) e.HoverStart = Time.unscaledTime;
+            var shown = e.Hovered != null && Time.unscaledTime - e.HoverStart >= 0.12f ? e.Hovered : e.Selected;
+            if (shown != null && focused.Preview != null)
+                focused.Preview.Select(shown.Avatar, ClientUserSystem.m_Users._items[focused.Player], shown.Hat);
+            if (portraits != null)
+            {
+                wanted.Clear();
+                if (shown != null) wanted.Add(shown);
+                WantColumn(e.Active, shown);
+                WantColumn(e.Inactive, shown);
+                portraits.Tick(wanted);
+            }
+            heading.text = I18n.Get(TextKey.EditList);
+            RefreshBack();
+            bool transient = e.Status == TextKey.EditSaved || e.Status == TextKey.EditKeep;
+            e.Message.text = e.Status == TextKey.Count || (transient && Time.unscaledTime > e.StatusUntil) ? "" : I18n.Get(e.Status);
+            e.Reload.Paint(I18n.Get(TextKey.EditReload), e.Reload.Bounds.Contains(x, y));
+            bool lobby = e.Roster != null && e.Roster.Lobby;
+            e.Lobby.Paint(I18n.Get(TextKey.EditLobby), e.Lobby.Bounds.Contains(x, y), e.Roster != null, lobby);
+            PlaceRect(e.SwitchKnob, lobby ? 34 : 4, 4, 24, 24);
+            var swatch = ChefGridTheme.DerivePlayerSwatch(PlayerColour(focused));
+            PaintColumn(e.Active, swatch, x, y);
+            PaintColumn(e.Inactive, swatch, x, y);
+            e.Star.gameObject.SetActive(e.Active.FirstRow == 0 && e.Active.Items.Count > 0);
+            PaintEditorDetail(shown, swatch, x, y);
+        }
+
+        void WantColumn(EditColumn column, ChefGridEntry shown)
+        {
+            int start = column.FirstRow * column.Layout.Columns;
+            int end = Math.Min(start + column.Layout.VisibleCount, column.Items.Count);
+            for (int i = start; i < end; i++)
+                if (column.Items[i] != shown) wanted.Add(column.Items[i]);
+        }
+
+        bool HandleColumn(EditColumn column, float x, float y, bool click)
+        {
+            var l = column.Layout;
+            int count = column.Items.Count;
+            if (l.Dragging)
+            {
+                if (Input.GetMouseButton(0)) column.FirstRow = l.DragScroll(y, count);
+                else l.EndScroll();
+                return true;
+            }
+            if (x < l.Left || x >= l.Left + l.Width || y < l.Top || y >= l.Top + l.Height) return false;
+            if (click && l.BeginScroll(x, y, column.FirstRow, count))
+            {
+                column.FirstRow = l.DragScroll(y, count);
+                return true;
+            }
+            int rows = -Math.Sign(Input.mouseScrollDelta.y);
+            if (click && column.Previous.Bounds.Contains(x, y)) rows = -l.Rows;
+            if (click && column.Next.Bounds.Contains(x, y)) rows = l.Rows;
+            column.FirstRow = Math.Max(0, Math.Min(l.LastFirstRow(count), column.FirstRow + rows));
+            int hit = l.HitTest(x, y, column.FirstRow, count);
+            if (hit >= 0)
+            {
+                editor.Hovered = column.Items[hit];
+                if (click)
+                {
+                    editor.Selected = editor.Hovered;
+                    GameUtils.TriggerAudio(GameOneShotAudioTag.UIButtonDown, LayerMask.NameToLayer("Administration"));
+                }
+            }
+            return true;
+        }
+
+        void EditAction(float x, float y)
+        {
+            var e = editor;
+            var roster = e.Roster;
+            if (e.Reload.Bounds.Contains(x, y)) { ReloadEditor(TextKey.Count); return; }
+            if (roster == null) return;
+            if (e.Lobby.Bounds.Contains(x, y))
+            {
+                SavePreference(ChefPreferenceDocument.Edit(roster.Source, lobby: !roster.Lobby));
+                return;
+            }
+            var selected = e.Selected;
+            if (selected == null) return;
+            int i = e.Active.Items.IndexOf(selected);
+            if (e.Toggle.Bounds.Contains(x, y))
+            {
+                if (i >= 0 && !roster.CanDisable(selected)) ReportEdit(TextKey.EditKeep);
+                else SavePreference(roster.Toggle(selected));
+                return;
+            }
+            if (i < 0) return;
+            int hat = e.Layout.HatAction(x, y);
+            if (hat >= 0) SavePreference(roster.ChangeHat(selected, hat - 1));
+            else if (e.First.Bounds.Contains(x, y)) SavePreference(roster.Move(selected, 0));
+            else if (e.Earlier.Bounds.Contains(x, y)) SavePreference(roster.Move(selected, i - 1));
+            else if (e.Later.Bounds.Contains(x, y)) SavePreference(roster.Move(selected, i + 1));
+        }
+
+        void PaintColumn(EditColumn column, ChefGridPlayerSwatch swatch, float x, float y)
+        {
+            var l = column.Layout;
+            int count = column.Items.Count;
+            column.UI.Player.text = I18n.Get(column == editor.Active ? TextKey.EditActive : TextKey.EditInactive);
+            column.Count.text = count.ToString();
+            column.Empty.text = count == 0 ? I18n.Get(TextKey.GridNoAvailableChefs) : "";
+            RefreshCells(column.UI, l, column.Items, column.FirstRow, column.Items.IndexOf(editor.Selected),
+                swatch, l.ContainsScrollTrack(x, y), editor.Hovered);
+            int start = column.FirstRow * l.Columns;
+            bool scrollable = l.LastFirstRow(count) > 0;
+            if (column.Scrollable != scrollable)
+            {
+                column.Scrollable = scrollable;
+                column.UI.ScrollTrack.gameObject.SetActive(scrollable);
+                column.UI.ScrollThumb.gameObject.SetActive(scrollable);
+                column.Previous.Show(scrollable);
+                column.Next.Show(scrollable);
+                float width = scrollable ? 208 : l.CardWidth - 40;
+                PlaceRect(column.Range.rectTransform, l.CardLeft + (l.CardWidth - width) * 0.5f, l.CardTop + l.CardHeight - 68, width, 46);
+            }
+            if (!scrollable)
+            {
+                column.Range.text = count == 0 ? "" : I18n.Get(TextKey.EditHover);
+                return;
+            }
+            column.Previous.Paint(null, column.Previous.Bounds.Contains(x, y), column.FirstRow > 0);
+            column.Next.Paint(null, column.Next.Bounds.Contains(x, y), column.FirstRow < l.LastFirstRow(count));
+            column.Range.text = (start + 1) + " - " + Math.Min(count, start + l.VisibleCount) + " / " + count;
+        }
+
+        void PaintEditorDetail(ChefGridEntry shown, ChefGridPlayerSwatch swatch, float x, float y)
+        {
+            var e = editor;
+            var ui = e.Detail;
+            ui.HeaderFill.Fill(swatch.Top, swatch.Bottom);
+            ui.Player.color = swatch.Text;
+            ui.Player.text = I18n.Get(shown == e.Selected ? TextKey.EditPreview : TextKey.EditHover);
+            bool custom = shown != null && shown.CustomID != ChefIdentity.Official;
+            RefreshDetail(ui, shown, focused.Preview, portraits == null || shown == null ? null : portraits.Get(shown),
+                CustomChefDirectoryKey(shown));
+            ui.KindPill.Fill(custom ? ChefGridTheme.TagCustomTop : ChefGridTheme.TagOfficialTop,
+                custom ? ChefGridTheme.TagCustomBottom : ChefGridTheme.TagOfficialBottom);
+            ui.Kind.color = custom ? ChefGridTheme.TagCustomInk : Ink;
+            ui.Kind.text = shown == null ? "" : I18n.Get(custom ? TextKey.GridKindCustom : TextKey.GridKindOriginal);
+            int index = e.Active.Items.IndexOf(shown);
+            bool active = index >= 0;
+            ui.Position.text = shown == null ? "" : active ? (index + 1) + " / " + e.Active.Items.Count : I18n.Get(TextKey.EditInactive);
+            int hat = e.Layout.HatAction(x, y);
+            ui.Hat.text = shown == null ? "" : HatLabel(shown.Hat.Length == 0 ? PlayerHats.Inherit : shown.Hat);
+            PaintHatArrow(ui.HatPrevDepth, ui.HatPrevFace, ui.HatPrevIcon, active, hat == 0);
+            PaintHatArrow(ui.HatNextDepth, ui.HatNextFace, ui.HatNextIcon, active, hat == 2);
+            PaintHatLabel(ui, active, hat == 1);
+            ui.Hint.text = shown != null && !active ? I18n.Get(TextKey.EditInactiveHint) : "";
+            e.Earlier.Show(active);
+            e.First.Show(active);
+            e.Later.Show(active);
+            if (active)
+            {
+                e.Earlier.Paint(I18n.Get(TextKey.EditEarlier), e.Earlier.Bounds.Contains(x, y), index > 0);
+                e.First.Paint(I18n.Get(index == 0 ? TextKey.EditDefault : TextKey.EditFirst), e.First.Bounds.Contains(x, y), index > 0);
+                e.Later.Paint(I18n.Get(TextKey.EditLater), e.Later.Bounds.Contains(x, y), index + 1 < e.Active.Items.Count);
+            }
+            e.Toggle.Paint(I18n.Get(active ? TextKey.EditDisable : TextKey.EditEnable), e.Toggle.Bounds.Contains(x, y),
+                shown != null && (!active || e.Roster.CanDisable(shown)), !active);
         }
     }
 }

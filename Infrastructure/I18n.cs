@@ -21,6 +21,8 @@ namespace OC2DIYChef
         GridTitle,
         GridBack,
         EditList, EditActive, EditInactive, EditFirst, EditLobby, EditReload, EditError, EditChanged, EditSaved, EditKeep,
+        EditPreview, EditHover, EditDefault, EditEnable, EditDisable, EditEarlier, EditLater,
+        EditInactiveHint, EditReadError, EditApplyError,
         GridPlayerReady,
         GridPlayerSelecting,
         GridLocked,
@@ -233,6 +235,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "File changed";
             t[(int)TextKey.EditSaved] = "Saved";
             t[(int)TextKey.EditKeep] = "Keep one unlocked official chef";
+            t[(int)TextKey.EditPreview] = "Chef preview";
+            t[(int)TextKey.EditHover] = "Click a portrait to select";
+            t[(int)TextKey.EditDefault] = "Default";
+            t[(int)TextKey.EditEnable] = "Enable chef";
+            t[(int)TextKey.EditDisable] = "Disable chef";
+            t[(int)TextKey.EditEarlier] = "Earlier";
+            t[(int)TextKey.EditLater] = "Later";
+            t[(int)TextKey.EditInactiveHint] = "Enable to change order and hat";
+            t[(int)TextKey.EditReadError] = "Could not read file";
+            t[(int)TextKey.EditApplyError] = "Saved, refresh failed";
             t[(int)TextKey.GridPlayerReady] = "P{0} READY";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} SELECTING";
             t[(int)TextKey.GridLocked] = "LOCKED";
@@ -326,6 +338,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "文件已更改";
             t[(int)TextKey.EditSaved] = "已保存";
             t[(int)TextKey.EditKeep] = "请保留一位已解锁的官方厨师";
+            t[(int)TextKey.EditPreview] = "厨师预览";
+            t[(int)TextKey.EditHover] = "点击头像选中厨师";
+            t[(int)TextKey.EditDefault] = "默认厨师";
+            t[(int)TextKey.EditEnable] = "启用厨师";
+            t[(int)TextKey.EditDisable] = "停用厨师";
+            t[(int)TextKey.EditEarlier] = "前移";
+            t[(int)TextKey.EditLater] = "后移";
+            t[(int)TextKey.EditInactiveHint] = "启用后可调整顺序和帽子";
+            t[(int)TextKey.EditReadError] = "读取文件失败";
+            t[(int)TextKey.EditApplyError] = "已保存，刷新失败";
             t[(int)TextKey.GridPlayerReady] = "P{0} 已确认";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} 选择中";
             t[(int)TextKey.GridLocked] = "未解锁";
@@ -419,6 +441,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "檔案已變更";
             t[(int)TextKey.EditSaved] = "已儲存";
             t[(int)TextKey.EditKeep] = "請保留一位已解鎖的官方廚師";
+            t[(int)TextKey.EditPreview] = "廚師預覽";
+            t[(int)TextKey.EditHover] = "點擊頭像選取廚師";
+            t[(int)TextKey.EditDefault] = "預設廚師";
+            t[(int)TextKey.EditEnable] = "啟用廚師";
+            t[(int)TextKey.EditDisable] = "停用廚師";
+            t[(int)TextKey.EditEarlier] = "前移";
+            t[(int)TextKey.EditLater] = "後移";
+            t[(int)TextKey.EditInactiveHint] = "啟用後可調整順序和帽子";
+            t[(int)TextKey.EditReadError] = "讀取檔案失敗";
+            t[(int)TextKey.EditApplyError] = "已儲存，重新整理失敗";
             t[(int)TextKey.GridPlayerReady] = "P{0} 已確認";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} 選擇中";
             t[(int)TextKey.GridLocked] = "未解鎖";
@@ -512,6 +544,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "ファイル変更あり";
             t[(int)TextKey.EditSaved] = "保存済み";
             t[(int)TextKey.EditKeep] = "解放済みの公式シェフを1人残してください";
+            t[(int)TextKey.EditPreview] = "シェフのプレビュー";
+            t[(int)TextKey.EditHover] = "アイコンをクリックして選択";
+            t[(int)TextKey.EditDefault] = "初期シェフ";
+            t[(int)TextKey.EditEnable] = "シェフを有効化";
+            t[(int)TextKey.EditDisable] = "シェフを無効化";
+            t[(int)TextKey.EditEarlier] = "前へ";
+            t[(int)TextKey.EditLater] = "後へ";
+            t[(int)TextKey.EditInactiveHint] = "有効にすると順番と帽子を変更できます";
+            t[(int)TextKey.EditReadError] = "読み込み失敗";
+            t[(int)TextKey.EditApplyError] = "保存完了、反映に失敗";
             t[(int)TextKey.GridPlayerReady] = "P{0} 準備完了";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} 選択中";
             t[(int)TextKey.GridLocked] = "未解放";
@@ -605,6 +647,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "파일 변경됨";
             t[(int)TextKey.EditSaved] = "저장됨";
             t[(int)TextKey.EditKeep] = "잠금 해제된 공식 셰프를 한 명 남겨 주세요";
+            t[(int)TextKey.EditPreview] = "셰프 미리보기";
+            t[(int)TextKey.EditHover] = "초상화를 클릭해 선택";
+            t[(int)TextKey.EditDefault] = "기본 셰프";
+            t[(int)TextKey.EditEnable] = "셰프 활성화";
+            t[(int)TextKey.EditDisable] = "셰프 비활성화";
+            t[(int)TextKey.EditEarlier] = "앞으로";
+            t[(int)TextKey.EditLater] = "뒤로";
+            t[(int)TextKey.EditInactiveHint] = "활성화하면 순서와 모자를 바꿀 수 있습니다";
+            t[(int)TextKey.EditReadError] = "파일 읽기 실패";
+            t[(int)TextKey.EditApplyError] = "저장 완료, 적용 실패";
             t[(int)TextKey.GridPlayerReady] = "P{0} 준비 완료";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} 선택 중";
             t[(int)TextKey.GridLocked] = "잠김";
@@ -698,6 +750,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "Fichier modifié";
             t[(int)TextKey.EditSaved] = "Enregistré";
             t[(int)TextKey.EditKeep] = "Gardez un chef officiel débloqué";
+            t[(int)TextKey.EditPreview] = "Aperçu du chef";
+            t[(int)TextKey.EditHover] = "Cliquez sur un portrait pour choisir";
+            t[(int)TextKey.EditDefault] = "Par défaut";
+            t[(int)TextKey.EditEnable] = "Activer le chef";
+            t[(int)TextKey.EditDisable] = "Désactiver le chef";
+            t[(int)TextKey.EditEarlier] = "Avancer";
+            t[(int)TextKey.EditLater] = "Reculer";
+            t[(int)TextKey.EditInactiveHint] = "Activez le chef pour changer son rang et son chapeau";
+            t[(int)TextKey.EditReadError] = "Lecture impossible";
+            t[(int)TextKey.EditApplyError] = "Enregistré, actualisation impossible";
             t[(int)TextKey.GridPlayerReady] = "P{0} PRÊT";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} SÉLECTION";
             t[(int)TextKey.GridLocked] = "VERROUILLÉ";
@@ -791,6 +853,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "File modificato";
             t[(int)TextKey.EditSaved] = "Salvato";
             t[(int)TextKey.EditKeep] = "Mantieni uno chef ufficiale sbloccato";
+            t[(int)TextKey.EditPreview] = "Anteprima chef";
+            t[(int)TextKey.EditHover] = "Clicca sul ritratto per selezionare";
+            t[(int)TextKey.EditDefault] = "Predefinito";
+            t[(int)TextKey.EditEnable] = "Attiva chef";
+            t[(int)TextKey.EditDisable] = "Disattiva chef";
+            t[(int)TextKey.EditEarlier] = "Anticipa";
+            t[(int)TextKey.EditLater] = "Posticipa";
+            t[(int)TextKey.EditInactiveHint] = "Attiva lo chef per cambiare posizione e cappello";
+            t[(int)TextKey.EditReadError] = "Lettura non riuscita";
+            t[(int)TextKey.EditApplyError] = "Salvato, aggiornamento fallito";
             t[(int)TextKey.GridPlayerReady] = "P{0} PRONTO";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} SCELTA";
             t[(int)TextKey.GridLocked] = "BLOCCATO";
@@ -884,6 +956,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "Datei geändert";
             t[(int)TextKey.EditSaved] = "Gespeichert";
             t[(int)TextKey.EditKeep] = "Einen freigeschalteten offiziellen Koch behalten";
+            t[(int)TextKey.EditPreview] = "Kochvorschau";
+            t[(int)TextKey.EditHover] = "Porträt zum Auswählen anklicken";
+            t[(int)TextKey.EditDefault] = "Standard";
+            t[(int)TextKey.EditEnable] = "Koch aktivieren";
+            t[(int)TextKey.EditDisable] = "Koch deaktivieren";
+            t[(int)TextKey.EditEarlier] = "Vor";
+            t[(int)TextKey.EditLater] = "Zurück";
+            t[(int)TextKey.EditInactiveHint] = "Zum Ändern von Reihenfolge und Hut aktivieren";
+            t[(int)TextKey.EditReadError] = "Lesen fehlgeschlagen";
+            t[(int)TextKey.EditApplyError] = "Gespeichert, Aktualisierung fehlgeschlagen";
             t[(int)TextKey.GridPlayerReady] = "P{0} BEREIT";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} AUSWAHL";
             t[(int)TextKey.GridLocked] = "GESPERRT";
@@ -977,6 +1059,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "Archivo modificado";
             t[(int)TextKey.EditSaved] = "Guardado";
             t[(int)TextKey.EditKeep] = "Conserva un chef oficial desbloqueado";
+            t[(int)TextKey.EditPreview] = "Vista previa";
+            t[(int)TextKey.EditHover] = "Haz clic en un retrato para elegir";
+            t[(int)TextKey.EditDefault] = "Inicial";
+            t[(int)TextKey.EditEnable] = "Activar chef";
+            t[(int)TextKey.EditDisable] = "Desactivar chef";
+            t[(int)TextKey.EditEarlier] = "Adelantar";
+            t[(int)TextKey.EditLater] = "Atrasar";
+            t[(int)TextKey.EditInactiveHint] = "Activa el chef para cambiar el orden y el gorro";
+            t[(int)TextKey.EditReadError] = "Error de lectura";
+            t[(int)TextKey.EditApplyError] = "Guardado, error al actualizar";
             t[(int)TextKey.GridPlayerReady] = "P{0} LISTO";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} ELIGIENDO";
             t[(int)TextKey.GridLocked] = "BLOQUEADO";
@@ -1070,6 +1162,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "Файл изменён";
             t[(int)TextKey.EditSaved] = "Сохранено";
             t[(int)TextKey.EditKeep] = "Оставьте одного открытого официального повара";
+            t[(int)TextKey.EditPreview] = "Просмотр повара";
+            t[(int)TextKey.EditHover] = "Нажмите на портрет для выбора";
+            t[(int)TextKey.EditDefault] = "Основной";
+            t[(int)TextKey.EditEnable] = "Включить повара";
+            t[(int)TextKey.EditDisable] = "Отключить повара";
+            t[(int)TextKey.EditEarlier] = "Выше";
+            t[(int)TextKey.EditLater] = "Ниже";
+            t[(int)TextKey.EditInactiveHint] = "Включите повара, чтобы изменить порядок и шляпу";
+            t[(int)TextKey.EditReadError] = "Ошибка чтения";
+            t[(int)TextKey.EditApplyError] = "Сохранено, ошибка обновления";
             t[(int)TextKey.GridPlayerReady] = "P{0} ГОТОВ";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} ВЫБОР";
             t[(int)TextKey.GridLocked] = "ЗАКРЫТ";
@@ -1163,6 +1265,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "Plik zmieniony";
             t[(int)TextKey.EditSaved] = "Zapisano";
             t[(int)TextKey.EditKeep] = "Zostaw jednego odblokowanego oficjalnego kucharza";
+            t[(int)TextKey.EditPreview] = "Podgląd kucharza";
+            t[(int)TextKey.EditHover] = "Kliknij portret, aby wybrać";
+            t[(int)TextKey.EditDefault] = "Domyślny";
+            t[(int)TextKey.EditEnable] = "Włącz kucharza";
+            t[(int)TextKey.EditDisable] = "Wyłącz kucharza";
+            t[(int)TextKey.EditEarlier] = "Wcześniej";
+            t[(int)TextKey.EditLater] = "Później";
+            t[(int)TextKey.EditInactiveHint] = "Włącz kucharza, aby zmienić kolejność i czapkę";
+            t[(int)TextKey.EditReadError] = "Błąd odczytu";
+            t[(int)TextKey.EditApplyError] = "Zapisano, błąd odświeżania";
             t[(int)TextKey.GridPlayerReady] = "P{0} GOTOWY";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} WYBIERA";
             t[(int)TextKey.GridLocked] = "ZABLOK.";
@@ -1256,6 +1368,16 @@ namespace OC2DIYChef
             t[(int)TextKey.EditChanged] = "Arquivo alterado";
             t[(int)TextKey.EditSaved] = "Salvo";
             t[(int)TextKey.EditKeep] = "Mantenha um chef oficial desbloqueado";
+            t[(int)TextKey.EditPreview] = "Prévia do chef";
+            t[(int)TextKey.EditHover] = "Clique no retrato para escolher";
+            t[(int)TextKey.EditDefault] = "Padrão";
+            t[(int)TextKey.EditEnable] = "Ativar chef";
+            t[(int)TextKey.EditDisable] = "Desativar chef";
+            t[(int)TextKey.EditEarlier] = "Adiantar";
+            t[(int)TextKey.EditLater] = "Adiar";
+            t[(int)TextKey.EditInactiveHint] = "Ative o chef para mudar a ordem e o chapéu";
+            t[(int)TextKey.EditReadError] = "Erro de leitura";
+            t[(int)TextKey.EditApplyError] = "Salvo, erro ao atualizar";
             t[(int)TextKey.GridPlayerReady] = "P{0} PRONTO";
             t[(int)TextKey.GridPlayerSelecting] = "P{0} ESCOLHENDO";
             t[(int)TextKey.GridLocked] = "BLOQUEADO";

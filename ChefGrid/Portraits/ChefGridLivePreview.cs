@@ -18,6 +18,7 @@ namespace OC2DIYChef
         readonly Mesh measure = new Mesh();
         readonly List<Vector3> vertices = new List<Vector3>();
         ChefAvatarData requested;
+        string previewHat;
         GameObject prepared;
         GameObject animated;
         int changedFrame;
@@ -44,14 +45,17 @@ namespace OC2DIYChef
             catch { Dispose(); throw; }
         }
 
-        internal void Select(ChefAvatarData avatar, User user)
+        internal void Select(ChefAvatarData avatar, User user, string defaultHat = null)
         {
-            if (failed && requested == avatar) return;
+            bool changed = requested != avatar || previewHat != defaultHat;
+            if (failed && !changed) return;
             try
             {
-                PlayerHats.Bind(scene.Actor, user);
-                if (requested != avatar)
+                if (defaultHat == null) PlayerHats.Bind(scene.Actor, user);
+                else if (changed) PlayerHats.BindThumbnail(scene.Actor, defaultHat);
+                if (changed)
                 {
+                    previewHat = defaultHat;
                     failed = false;
                     requested = avatar; ready = false; prepared = null; animated = null;
                     changedFrame = Time.frameCount;
@@ -72,7 +76,9 @@ namespace OC2DIYChef
             try
             {
                 var data = scene.Replacer.GetChefData();
-                if (data == null || data.Character != requested || scene.View.ChefModel == null)
+                // A hat-only edit can leave the same character on stage until the
+                // new hat finishes loading. Never frame the previous outfit as ready.
+                if (data == null || data.Character != requested || scene.View.ChefModel == null || ChefLoading.IsPending(scene.Replacer))
                 {
                     var custom = requested as DIYChefAvatarData;
                     if ((custom != null && custom.Resources.Failed(ChefMeshReplacer.ChefModelType.FrontEnd)) ||

@@ -64,6 +64,18 @@ namespace OC2DIYChef
             return new ChefGridActionRect(info.X - 12f - 252f, info.Y, 252f, info.Height);
         }
 
+        internal static ChefGridActionRect EditList(int count)
+        {
+            var random = RandomMode(count);
+            return new ChefGridActionRect(random.X - 228f, random.Y, 216f, random.Height);
+        }
+
+        internal static float BannerWidth(int players, int titleLength)
+        {
+            float room = EditList(players).X - (Back.X + Back.Width + 32f);
+            return Math.Min(room, Math.Max(440f, Math.Min(560f, 220f + titleLength * 26f)));
+        }
+
         internal readonly bool SinglePlayer;
         internal readonly ChefGridDensity Density;
 
@@ -98,6 +110,31 @@ namespace OC2DIYChef
 
         internal bool Dragging { get; private set; }
         float grab;
+
+        // Two independently scrollable portrait lists occupy the 1P grid zone.
+        // The editor keeps the exact same right-hand detail card as 1P.
+        internal static ChefGridPanelLayout EditorColumn(int index, ChefGridDensity density)
+        {
+            return new ChefGridPanelLayout(index, density);
+        }
+
+        ChefGridPanelLayout(int index, ChefGridDensity density)
+        {
+            Density = density;
+            Left = CardLeft = ContentLeft + index * 654f;
+            Top = CardTop = ContentTop;
+            Width = CardWidth = 640f;
+            Height = CardHeight = ContentBottom - ContentTop;
+            HeaderHeight = 52f;
+            bool compact = density == ChefGridDensity.Compact;
+            Columns = compact ? 6 : 5;
+            Rows = compact ? 7 : 6;
+            Side = compact ? 91f : 110f;
+            Gap = compact ? 8f : 10f;
+            GridLeft = CardLeft + (CardWidth - GridWidth - 10f - ScrollWidth) * 0.5f;
+            GridTop = CardTop + HeaderHeight + (CardHeight - HeaderHeight - 74f - GridHeight) * 0.5f;
+            ScrollLeft = GridLeft + GridWidth + 10f;
+        }
 
         internal ChefGridPanelLayout(int index, int count, ChefGridDensity density = ChefGridDensity.Comfortable)
         {

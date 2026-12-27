@@ -34,7 +34,6 @@ namespace OC2DIYChef
             try
             {
                 scene = new ChefGridPreviewScene(source, new Vector3(10000, -10000, 10000), Color.clear);
-                PlayerHats.BindThumbnail(scene.Actor);
                 target = scene.CreateTarget(Size, RenderTextureFormat.ARGB32);
                 scene.Camera.targetTexture = target;
             }
@@ -136,7 +135,8 @@ namespace OC2DIYChef
                     return;
                 }
                 var data = scene.Replacer.GetChefData();
-                if (data != null && data.Character == pending.Avatar && scene.View.ChefModel != null)
+                if (data != null && data.Character == pending.Avatar && scene.View.ChefModel != null &&
+                    !ChefLoading.IsPending(scene.Replacer))
                 {
                     scene.SilenceModel();
                     // Allow one update for skinned bounds after the asynchronous setter completes.
@@ -206,6 +206,7 @@ namespace OC2DIYChef
                 pending = entry;
                 started = Time.realtimeSinceStartup;
                 readyFrame = 0;
+                PlayerHats.BindThumbnail(scene.Actor, entry.Hat);
                 scene.View.SetChefData(new GameSession.SelectedChefData(entry.Avatar, colour), true);
             }
             catch (Exception ex) { Fail(entry, ex.Message); pending = null; }

@@ -174,6 +174,11 @@ namespace OC2DIYChef
             if (!preparingUI && active != null && !Wants(active)) CancelWork();
         }
 
+        internal static bool IsPending(ChefMeshReplacer replacer)
+        {
+            return pending.ContainsKey(replacer.GetInstanceID());
+        }
+
         internal static bool HasPendingExcept(ChefMeshReplacer replacer)
         {
             foreach (var request in pending.Values)

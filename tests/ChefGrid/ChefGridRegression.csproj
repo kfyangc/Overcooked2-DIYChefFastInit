@@ -19,6 +19,8 @@
     <Compile Include="../../ChefGrid/Portraits/ChefGridPortraitColour.cs" />
     <Compile Include="../../ChefGrid/Layout/ChefGridNavigation.cs" />
     <Compile Include="../../ChefGrid/ChefGridRoster.cs" />
+    <Compile Include="../../ChefGrid/ChefGridEditRoster.cs" />
+    <Compile Include="../../Customisation/ChefPreferenceFile.cs" />
     <Compile Include="../../ChefGrid/Portraits/ChefGridFraming.cs" />
     <Compile Include="../../ChefGrid/Portraits/ChefGridTransparency.cs" />
   </ItemGroup>

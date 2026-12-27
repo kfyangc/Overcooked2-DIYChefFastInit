@@ -17,6 +17,8 @@ namespace OC2DIYChef
             ChevronLeft,
             ChevronRight,
             BackArrow,
+            List,
+            Star,
             Dice
         }
 
@@ -86,6 +88,25 @@ namespace OC2DIYChef
                     return;
                 case ShapeKind.BackArrow:
                     PopulateBackArrow(vh, box);
+                    return;
+                case ShapeKind.List:
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        float unit = box.width / 8f;
+                        float y = box.center.y + (i * 2.5f - 0.5f) * unit;
+                        AddQuadRect(vh, new Rect(box.xMin, y, unit, unit), color);
+                        AddQuadRect(vh, new Rect(box.xMin + 2 * unit, y, 6 * unit, unit), color);
+                    }
+                    return;
+                case ShapeKind.Star:
+                    vh.AddVert(box.center, color, Vector2.zero);
+                    for (int i = 0; i < 10; i++)
+                    {
+                        float angle = i * Mathf.PI / 5f;
+                        float radius = box.width * (i % 2 == 0 ? 0.5f : 0.255f);
+                        vh.AddVert(box.center + new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * radius, color, Vector2.zero);
+                    }
+                    for (int i = 0; i < 10; i++) vh.AddTriangle(0, i + 1, (i + 1) % 10 + 1);
                     return;
                 case ShapeKind.Dice:
                     PopulateDice(vh, box);
