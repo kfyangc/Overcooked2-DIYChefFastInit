@@ -7,6 +7,7 @@
     <Compile Include="../../AssetPipeline/Native/NativePixelBuffer.cs" />
     <Compile Include="../../AssetPipeline/Import/ObjImporter.cs" />
     <Compile Include="../../AssetPipeline/Import/ImportWorker.cs" />
+    <Compile Include="../../AssetPipeline/Import/MeshCompaction.cs" />
     <Compile Include="../../AssetPipeline/Cache/*.cs" />
     <Reference Include="$(ManagedDir)/UnityEngine*.dll" Private="false" />
   </ItemGroup>
