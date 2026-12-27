@@ -121,6 +121,60 @@ namespace OC2DIYChef
             return trailingNewLine ? joined + newLine : joined;
         }
 
+        // Move complete rows so privacy flags and unrecognised options travel with the chef.
+        internal static string Edit(string text, string key = null, string before = null, string hat = null,
+            bool disable = false, bool? lobby = null)
+        {
+            const string disabled = "# DIYChef-OFF ";
+            bool trailing;
+            var lines = SplitLines(text, out trailing);
+            if (lobby.HasValue)
+            {
+                string directive = LobbySwitchPrefix + (lobby.Value ? "TRUE" : "FALSE");
+                int i = lines.FindLastIndex(line => line.TrimStart().StartsWith(LobbySwitchPrefix));
+                if (i < 0) lines.Add(directive);
+                else lines[i] = directive;
+            }
+            else
+            {
+                string row = null;
+                int target = -1;
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    string raw = lines[i];
+                    bool off = raw.StartsWith(disabled, StringComparison.Ordinal);
+                    string content = off ? raw.Substring(disabled.Length) : raw;
+                    var parsed = Parse(content);
+                    if (parsed.Chefs.Length == 0) continue;
+                    string name = parsed.Chefs[0].Key;
+                    if (name == before && !off && target < 0) target = i;
+                    if (name != key && !(off && string.Equals(name, key, StringComparison.OrdinalIgnoreCase))) continue;
+                    if (disable)
+                    {
+                        if (!off) lines[i] = disabled + raw;
+                        continue;
+                    }
+                    if (off && (before != null || row != null)) continue;
+                    if (hat != null)
+                    {
+                        if (off) continue;
+                        var tokens = new List<string>(content.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries));
+                        for (int j = tokens.Count - 1; j > 0; j--)
+                            if (tokens[j].StartsWith("HAT=", StringComparison.Ordinal)) tokens.RemoveAt(j);
+                        if (hat.Length > 0) tokens.Insert(1, "HAT=" + hat);
+                        lines[i] = string.Join(" ", tokens.ToArray());
+                        break;
+                    }
+                    if (row != null) { lines[i] = disabled + raw; continue; }
+                    row = content;
+                    lines.RemoveAt(i--);
+                }
+                if (!disable && hat == null)
+                    lines.Insert(target < 0 ? lines.Count : target, row ?? key);
+            }
+            return JoinLines(lines, DetectNewLine(text), trailing);
+        }
+
         internal static string SetChefPrivateInText(string text, string chefKey, bool isPrivate, out bool changed)
         {
             changed = false;
@@ -228,6 +282,34 @@ namespace OC2DIYChef
         internal ChefPreferenceFile(string directory) { this.directory = directory; }
 
         internal void RetryNextCheck() { observed = false; }
+
+        internal string ReadForEdit()
+        {
+            string path = ResolveExistingPath();
+            return path == null ? "" : File.ReadAllText(path);
+        }
+
+        internal bool SaveEdit(string expected, string updated)
+        {
+            string path = ResolveExistingPath();
+            bool bom = path != null && HasUtf8Bom(File.ReadAllBytes(path));
+            if ((path == null ? "" : File.ReadAllText(path)) != expected) return false;
+            string destination = path ?? Path.Combine(directory, "prefer.txt");
+            string temp = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, updated, new UTF8Encoding(bom));
+                if (path == null) File.Move(temp, destination);
+                else File.Replace(temp, destination, null);
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
+            nextCheck = double.NegativeInfinity;
+            observed = false;
+            return true;
+        }
 
         string ResolveExistingPath()
         {

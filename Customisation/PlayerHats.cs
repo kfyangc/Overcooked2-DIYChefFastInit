@@ -103,7 +103,7 @@ namespace OC2DIYChef
             Set(user, choices[(index + step % choices.Count + choices.Count) % choices.Count]);
         }
 
-        static List<string> Choices()
+        internal static List<string> Choices()
         {
             var result = new List<string> { Inherit, "None", "Fancy", "Santa", "Baseballcap" };
             foreach (var hat in DIYChefCustomisation.diyHats)

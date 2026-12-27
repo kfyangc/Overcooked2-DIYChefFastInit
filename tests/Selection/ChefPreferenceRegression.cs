@@ -108,6 +108,24 @@ static class ChefPreferenceRegression
                 "TryUpdateChefPrivate clears PRIVATE cleanly");
             Check(file.TryUpdateHatPrivate("巫师帽", false, out document) && !document.PrivateHats.Contains("巫师帽"),
                 "TryUpdateHatPrivate removes PRIVATE_HAT cleanly");
+
+            string start = "# note\r\nA\r\nB HAT=Fancy PRIVATE EXTRA\r\nPRIVATE_HAT=Mine\r\n";
+            string moved = ChefPreferenceDocument.Edit(start, "B", "A", null, false, null);
+            Check(moved == "# note\r\nB HAT=Fancy PRIVATE EXTRA\r\nA\r\nPRIVATE_HAT=Mine\r\n", "move whole row");
+            string off = ChefPreferenceDocument.Edit(moved, "B", null, null, true, null);
+            Check(ChefPreferenceDocument.Parse(off).Chefs.Length == 1, "disable");
+            string on = ChefPreferenceDocument.Edit(off, "B", null, null, false, null);
+            Check(on.EndsWith("B HAT=Fancy PRIVATE EXTRA\r\n"), "restore flags");
+            string changedHat = ChefPreferenceDocument.Edit(on, "B", null, "None", false, null);
+            string updated = ChefPreferenceDocument.Edit(changedHat, null, null, null, false, true);
+            Check(updated.Contains("B HAT=None PRIVATE EXTRA") && ChefPreferenceDocument.Parse(updated).LobbySwitch, "hat and lobby");
+            string snapshot = file.ReadForEdit();
+            File.WriteAllText(path, start);
+            Check(!file.SaveEdit(snapshot, updated) && file.ReadForEdit() == start, "reject stale edit");
+            File.Delete(path);
+            File.WriteAllText(legacy, start, new System.Text.UTF8Encoding(true));
+            Check(file.SaveEdit(start, updated) && !File.Exists(path) && File.ReadAllBytes(legacy)[0] == 0xef, "legacy path and BOM");
+            Check(file.TryRead(65, out document) && document.LobbySwitch, "immediate refresh");
         }
         finally
         {

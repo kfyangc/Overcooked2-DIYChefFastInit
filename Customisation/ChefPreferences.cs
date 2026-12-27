@@ -107,6 +107,8 @@ namespace OC2DIYChef
             catch (IOException error) { DIYChefPlugin.Warn("prefer.txt read will retry: " + error.Message); }
         }
 
+        internal static ChefPreferenceFile Preferences { get { return preferenceFile; } }
+
         internal static void UpdatePreferences()
         {
             if (!registered || preferenceFile == null) return;

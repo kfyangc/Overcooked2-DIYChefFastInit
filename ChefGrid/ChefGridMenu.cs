@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace OC2DIYChef
 {
-    public sealed class ChefGridMenu : MonoBehaviour
+    public sealed partial class ChefGridMenu : MonoBehaviour
     {
         static ConfigEntry<bool> configured;
         static ConfigEntry<ChefGridDensity> densityConfig;
@@ -301,6 +301,11 @@ namespace OC2DIYChef
             bool enabled = !modalBlocking && Time.frameCount > openedFrame && Application.isFocused &&
                 !T17DialogBoxManager.HasAnyOpenDialogs() && exitRequest == ExitRequest.None;
             bool goBack = PollControls(enabled);
+            if (editor != null && exitRequest == ExitRequest.None)
+            {
+                if (enabled) TickEditor(goBack);
+                return;
+            }
             if (exitRequest != ExitRequest.None)
             {
                 FinishExit();
@@ -478,6 +483,8 @@ namespace OC2DIYChef
 
         internal void RequestCancel()
         {
+            if (editor != null) { editorCancel = true; return; }
+            if (Time.frameCount == editorClosedFrame) return;
             if (open && exitRequest == ExitRequest.None) RequestExit(ExitRequest.Cancel);
         }
 
@@ -523,6 +530,11 @@ namespace OC2DIYChef
             bool moved = (Input.mousePosition - lastMouse).sqrMagnitude > 0.1f;
             lastMouse = Input.mousePosition;
             bool click = Input.GetMouseButtonDown(0);
+            if (click && EditButton.Contains(x, y))
+            {
+                OpenEditor();
+                return;
+            }
 
             // A drag belongs to its original panel even while crossing another one.
             foreach (var cursor in cursors)
@@ -747,6 +759,8 @@ namespace OC2DIYChef
             heading.resizeTextMinSize = 22;
             heading.resizeTextMaxSize = 40;
             AddShadow(heading);
+            var edit = EditButton;
+            EditorLabel(frame, I18n.Get(TextKey.EditList), edit.X, edit.Y, edit.Width, edit.Height, true);
 
             // Top-right random-chef mode cycle pill sitting left of ShareInfo.
             var randomRect = ChefGridPanelLayout.RandomMode(cursors.Count);
@@ -1443,6 +1457,7 @@ namespace OC2DIYChef
 
         void DestroyUI()
         {
+            CloseEditor();
             if (canvasObject != null) { canvasObject.SetActive(false); Object.Destroy(canvasObject); canvasObject = null; }
             frame = null;
             heading = null;
