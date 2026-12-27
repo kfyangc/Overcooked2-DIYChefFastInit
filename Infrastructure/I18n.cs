@@ -16,6 +16,8 @@ namespace OC2DIYChef
         ShareDecodedLimit,
         ShareTransferLimit,
         ShareProtocolV1Limit,
+        MigrationTitle, MigrationPrompt, MigrationAccept, MigrationNext, MigrationLater,
+        MigrationProgress, MigrationDone, MigrationFailed,
 
         // Chef grid overlay
         GridTitle,
@@ -224,6 +226,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "Cannot share {0}. Models and textures exceed {1} MiB.";
             t[(int)TextKey.ShareTransferLimit] = "Cannot share {0}. The package exceeds {1} MiB.";
             t[(int)TextKey.ShareProtocolV1Limit] = "{0} exceeds the limits for older clients. Teammates can update or install it locally.";
+            t[(int)TextKey.MigrationTitle] = "Migrate chefs";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\nMigrate chefs, hats and preferences from this folder? The old files will move to BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationAccept] = "Migrate";
+            t[(int)TextKey.MigrationNext] = "Next";
+            t[(int)TextKey.MigrationLater] = "Later";
+            t[(int)TextKey.MigrationProgress] = "Copying your chefs and hats. Please keep the game open.";
+            t[(int)TextKey.MigrationDone] = "Migration complete. The original files are in BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationFailed] = "Migration could not finish. Check your current list and file permissions before restarting the game.";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";
             t[(int)TextKey.GridBack] = "BACK P1";
@@ -329,6 +339,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "无法分享「{0}」。模型与贴图合计超过 {1} MiB。";
             t[(int)TextKey.ShareTransferLimit] = "无法分享「{0}」。联机包超过 {1} MiB。";
             t[(int)TextKey.ShareProtocolV1Limit] = "「{0}」超出旧版接收限制。旧版队友可更新插件或在本地安装同款。";
+            t[(int)TextKey.MigrationTitle] = "迁移旧版厨师";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\n要迁移这里的厨师、帽子和偏好设置吗？旧版文件将移至 BepInEx/plugin-backups。";
+            t[(int)TextKey.MigrationAccept] = "迁移";
+            t[(int)TextKey.MigrationNext] = "下一个";
+            t[(int)TextKey.MigrationLater] = "稍后";
+            t[(int)TextKey.MigrationProgress] = "正在迁移厨师和帽子，请勿关闭游戏。";
+            t[(int)TextKey.MigrationDone] = "迁移完成。旧版文件已备份到 BepInEx/plugin-backups。";
+            t[(int)TextKey.MigrationFailed] = "未完成迁移。请检查新版厨师列表和文件读写权限，再重启游戏。";
 
             t[(int)TextKey.GridTitle] = "选择厨师 · {0} 位厨师";
             t[(int)TextKey.GridBack] = "返回 P1";
@@ -434,6 +452,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "無法分享「{0}」。模型與貼圖合計超過 {1} MiB。";
             t[(int)TextKey.ShareTransferLimit] = "無法分享「{0}」。連線套件超過 {1} MiB。";
             t[(int)TextKey.ShareProtocolV1Limit] = "「{0}」超出舊版接收限制。舊版隊友可更新外掛或在本機安裝同款。";
+            t[(int)TextKey.MigrationTitle] = "移轉舊版廚師";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\n要移轉這裡的廚師、帽子和偏好設定嗎？舊版檔案將移至 BepInEx/plugin-backups。";
+            t[(int)TextKey.MigrationAccept] = "移轉";
+            t[(int)TextKey.MigrationNext] = "下一個";
+            t[(int)TextKey.MigrationLater] = "稍後";
+            t[(int)TextKey.MigrationProgress] = "正在移轉廚師和帽子，請勿關閉遊戲。";
+            t[(int)TextKey.MigrationDone] = "移轉完成。舊版檔案已備份至 BepInEx/plugin-backups。";
+            t[(int)TextKey.MigrationFailed] = "移轉未完成。請檢查新版廚師清單和檔案讀寫權限，再重新啟動遊戲。";
 
             t[(int)TextKey.GridTitle] = "選擇廚師 · {0} 位廚師";
             t[(int)TextKey.GridBack] = "返回 P1";
@@ -539,6 +565,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "「{0}」はモデルとテクスチャの合計が {1} MiB を超えるため共有できません。";
             t[(int)TextKey.ShareTransferLimit] = "「{0}」はパッケージが {1} MiB を超えるため共有できません。";
             t[(int)TextKey.ShareProtocolV1Limit] = "「{0}」は旧版の上限を超えています。旧版の仲間は更新するか、同じ外見を個別に導入してください。";
+            t[(int)TextKey.MigrationTitle] = "シェフの移行";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\nこのフォルダーのシェフ、帽子、設定を移行しますか？ 元のファイルは BepInEx/plugin-backups に移動します。";
+            t[(int)TextKey.MigrationAccept] = "移行する";
+            t[(int)TextKey.MigrationNext] = "次へ";
+            t[(int)TextKey.MigrationLater] = "後で";
+            t[(int)TextKey.MigrationProgress] = "シェフと帽子を移行しています。ゲームを終了しないでください。";
+            t[(int)TextKey.MigrationDone] = "移行しました。元のファイルは BepInEx/plugin-backups にあります。";
+            t[(int)TextKey.MigrationFailed] = "移行できませんでした。現在のシェフ一覧とファイルのアクセス権を確認し、ゲームを再起動してください。";
 
             t[(int)TextKey.GridTitle] = "シェフ選択 · {0} 人";
             t[(int)TextKey.GridBack] = "戻る P1";
@@ -644,6 +678,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "{0} 공유 불가. 모델과 텍스처의 합계가 {1} MiB를 초과합니다.";
             t[(int)TextKey.ShareTransferLimit] = "{0} 공유 불가. 패키지가 {1} MiB를 초과합니다.";
             t[(int)TextKey.ShareProtocolV1Limit] = "{0}은 구버전의 제한을 초과합니다. 구버전 팀원은 플러그인을 업데이트하거나 같은 외형을 직접 설치하세요.";
+            t[(int)TextKey.MigrationTitle] = "요리사 이전";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\n이 폴더의 요리사, 모자, 설정을 옮길까요? 원본 파일은 BepInEx/plugin-backups로 이동합니다.";
+            t[(int)TextKey.MigrationAccept] = "이전";
+            t[(int)TextKey.MigrationNext] = "다음";
+            t[(int)TextKey.MigrationLater] = "나중에";
+            t[(int)TextKey.MigrationProgress] = "요리사와 모자를 옮기고 있습니다. 게임을 종료하지 마세요.";
+            t[(int)TextKey.MigrationDone] = "이전이 완료되었습니다. 원본 파일은 BepInEx/plugin-backups에 있습니다.";
+            t[(int)TextKey.MigrationFailed] = "이전하지 못했습니다. 현재 요리사 목록과 파일 권한을 확인한 후 게임을 다시 시작하세요.";
 
             t[(int)TextKey.GridTitle] = "셰프 선택 · {0}명";
             t[(int)TextKey.GridBack] = "뒤로 P1";
@@ -749,6 +791,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "Partage de {0} impossible. Les modèles et textures dépassent {1} MiB.";
             t[(int)TextKey.ShareTransferLimit] = "Partage de {0} impossible. Le paquet dépasse {1} MiB.";
             t[(int)TextKey.ShareProtocolV1Limit] = "{0} dépasse les limites des anciennes versions. Vos coéquipiers peuvent mettre à jour le mod ou installer cette apparence.";
+            t[(int)TextKey.MigrationTitle] = "Migration des chefs";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\nTransférer les chefs, chapeaux et réglages de ce dossier ? Les fichiers d’origine seront déplacés vers BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationAccept] = "Transférer";
+            t[(int)TextKey.MigrationNext] = "Suivant";
+            t[(int)TextKey.MigrationLater] = "Plus tard";
+            t[(int)TextKey.MigrationProgress] = "Transfert des chefs et des chapeaux en cours. Gardez le jeu ouvert.";
+            t[(int)TextKey.MigrationDone] = "Transfert terminé. Les fichiers d’origine se trouvent dans BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationFailed] = "Transfert interrompu. Vérifiez la liste actuelle et les droits d’accès aux fichiers avant de relancer le jeu.";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";
             t[(int)TextKey.GridBack] = "RETOUR P1";
@@ -854,6 +904,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "Impossibile condividere {0}. Modelli e texture superano {1} MiB.";
             t[(int)TextKey.ShareTransferLimit] = "Impossibile condividere {0}. Il pacchetto supera {1} MiB.";
             t[(int)TextKey.ShareProtocolV1Limit] = "{0} supera i limiti delle versioni precedenti. I compagni possono aggiornare la mod o installare l’aspetto in locale.";
+            t[(int)TextKey.MigrationTitle] = "Trasferisci gli chef";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\nTrasferire chef, cappelli e preferenze da questa cartella? I file originali verranno spostati in BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationAccept] = "Trasferisci";
+            t[(int)TextKey.MigrationNext] = "Avanti";
+            t[(int)TextKey.MigrationLater] = "Più tardi";
+            t[(int)TextKey.MigrationProgress] = "Trasferimento di chef e cappelli in corso. Lascia aperto il gioco.";
+            t[(int)TextKey.MigrationDone] = "Trasferimento completato. I file originali sono in BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationFailed] = "Trasferimento non completato. Controlla l’elenco attuale e i permessi dei file, poi riavvia il gioco.";
 
             t[(int)TextKey.GridTitle] = "CHEF · {0}";
             t[(int)TextKey.GridBack] = "INDIETRO P1";
@@ -959,6 +1017,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "{0} kann nicht geteilt werden. Modelle und Texturen überschreiten {1} MiB.";
             t[(int)TextKey.ShareTransferLimit] = "{0} kann nicht geteilt werden. Das Paket überschreitet {1} MiB.";
             t[(int)TextKey.ShareProtocolV1Limit] = "{0} ist für ältere Versionen zu groß. Teammitglieder können die Mod aktualisieren oder das Aussehen lokal installieren.";
+            t[(int)TextKey.MigrationTitle] = "Köche übernehmen";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\nKöche, Hüte und Einstellungen aus diesem Ordner übernehmen? Die alten Dateien werden nach BepInEx/plugin-backups verschoben.";
+            t[(int)TextKey.MigrationAccept] = "Übernehmen";
+            t[(int)TextKey.MigrationNext] = "Weiter";
+            t[(int)TextKey.MigrationLater] = "Später";
+            t[(int)TextKey.MigrationProgress] = "Köche und Hüte werden kopiert. Bitte lass das Spiel geöffnet.";
+            t[(int)TextKey.MigrationDone] = "Übernahme abgeschlossen. Die alten Dateien liegen in BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationFailed] = "Übernahme fehlgeschlagen. Prüfe die aktuelle Kochliste und die Dateiberechtigungen und starte das Spiel neu.";
 
             t[(int)TextKey.GridTitle] = "KÖCHE · {0}";
             t[(int)TextKey.GridBack] = "ZURÜCK P1";
@@ -1064,6 +1130,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "No se puede compartir {0}. Los modelos y las texturas superan {1} MiB.";
             t[(int)TextKey.ShareTransferLimit] = "No se puede compartir {0}. El paquete supera {1} MiB.";
             t[(int)TextKey.ShareProtocolV1Limit] = "{0} supera el límite de las versiones anteriores. Tus compañeros pueden actualizar el mod o instalar la apariencia localmente.";
+            t[(int)TextKey.MigrationTitle] = "Migrar chefs";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\n¿Quieres migrar los chefs, gorros y ajustes de esta carpeta? Los archivos originales se moverán a BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationAccept] = "Migrar";
+            t[(int)TextKey.MigrationNext] = "Siguiente";
+            t[(int)TextKey.MigrationLater] = "Más tarde";
+            t[(int)TextKey.MigrationProgress] = "Migrando chefs y gorros. No cierres el juego.";
+            t[(int)TextKey.MigrationDone] = "Migración completada. Los archivos originales están en BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationFailed] = "No se completó la migración. Comprueba la lista actual y los permisos de los archivos antes de reiniciar el juego.";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";
             t[(int)TextKey.GridBack] = "ATRÁS P1";
@@ -1169,6 +1243,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "Не удалось отправить {0}. Модели и текстуры занимают более {1} МиБ.";
             t[(int)TextKey.ShareTransferLimit] = "Не удалось отправить {0}. Размер пакета превышает {1} МиБ.";
             t[(int)TextKey.ShareProtocolV1Limit] = "{0} превышает лимит старых версий. Другие игроки могут обновить мод или установить этот облик локально.";
+            t[(int)TextKey.MigrationTitle] = "Перенос поваров";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\nПеренести поваров, головные уборы и настройки из этой папки? Исходные файлы переместятся в BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationAccept] = "Перенести";
+            t[(int)TextKey.MigrationNext] = "Далее";
+            t[(int)TextKey.MigrationLater] = "Позже";
+            t[(int)TextKey.MigrationProgress] = "Идёт перенос поваров и головных уборов. Не закрывайте игру.";
+            t[(int)TextKey.MigrationDone] = "Перенос завершён. Исходные файлы находятся в BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationFailed] = "Перенос не завершён. Проверьте текущий список поваров и права доступа к файлам, затем перезапустите игру.";
 
             t[(int)TextKey.GridTitle] = "ШЕФЫ · {0}";
             t[(int)TextKey.GridBack] = "НАЗАД P1";
@@ -1274,6 +1356,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "Nie można udostępnić {0}. Modele i tekstury przekraczają łącznie {1} MiB.";
             t[(int)TextKey.ShareTransferLimit] = "Nie można udostępnić {0}. Pakiet przekracza {1} MiB.";
             t[(int)TextKey.ShareProtocolV1Limit] = "{0} przekracza limity starszych wersji. Inni gracze mogą zaktualizować mod lub zainstalować ten wygląd lokalnie.";
+            t[(int)TextKey.MigrationTitle] = "Przenieś kucharzy";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\nPrzenieść kucharzy, czapki i ustawienia z tego folderu? Oryginalne pliki trafią do BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationAccept] = "Przenieś";
+            t[(int)TextKey.MigrationNext] = "Dalej";
+            t[(int)TextKey.MigrationLater] = "Później";
+            t[(int)TextKey.MigrationProgress] = "Trwa przenoszenie kucharzy i czapek. Nie zamykaj gry.";
+            t[(int)TextKey.MigrationDone] = "Przenoszenie zakończone. Oryginalne pliki znajdują się w BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationFailed] = "Nie udało się zakończyć przenoszenia. Sprawdź bieżącą listę kucharzy i uprawnienia do plików, a następnie uruchom grę ponownie.";
 
             t[(int)TextKey.GridTitle] = "SZEFOWIE · {0}";
             t[(int)TextKey.GridBack] = "WRÓĆ P1";
@@ -1379,6 +1469,14 @@ namespace OC2DIYChef
             t[(int)TextKey.ShareDecodedLimit] = "Não é possível compartilhar {0}. Os modelos e texturas excedem {1} MiB.";
             t[(int)TextKey.ShareTransferLimit] = "Não é possível compartilhar {0}. O pacote excede {1} MiB.";
             t[(int)TextKey.ShareProtocolV1Limit] = "{0} excede o limite das versões antigas. Os colegas podem atualizar o mod ou instalar a aparência localmente.";
+            t[(int)TextKey.MigrationTitle] = "Migrar chefs";
+            t[(int)TextKey.MigrationPrompt] = "{0}   {1}\nMigrar chefs, chapéus e preferências desta pasta? Os arquivos originais serão movidos para BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationAccept] = "Migrar";
+            t[(int)TextKey.MigrationNext] = "Próxima";
+            t[(int)TextKey.MigrationLater] = "Mais tarde";
+            t[(int)TextKey.MigrationProgress] = "Migrando chefs e chapéus. Não feche o jogo.";
+            t[(int)TextKey.MigrationDone] = "Migração concluída. Os arquivos originais estão em BepInEx/plugin-backups.";
+            t[(int)TextKey.MigrationFailed] = "Não foi possível concluir a migração. Confira a lista atual de chefs e as permissões dos arquivos antes de reiniciar o jogo.";
 
             t[(int)TextKey.GridTitle] = "CHEFS · {0}";
             t[(int)TextKey.GridBack] = "VOLTAR P1";

@@ -89,7 +89,7 @@ namespace OC2DIYChef
             }
         }
 
-        static bool CanPresent()
+        internal static bool CanPresent()
         {
             if (!DIYChefCustomisation.Registered) return false;
             var flow = T17FrontendFlow.Instance;

@@ -58,7 +58,7 @@ dotnet build -c Release "-p:GameDir=<Overcooked! 2 安装目录>"
 | `ChefGrid/Layout/` | 横排面板几何（`ChefGridPanelLayout`）、程序化矢量图形原语（`ChefGridGraphic`）、网格导航（`ChefGridNavigation`）与主题色板/字体（`ChefGridTheme`） |
 | `ChefGrid/Lobby/` | 街机大厅本地玩家名字栏入口（`ChefGridPlayerMenu`）、大厅网格会话与焦点恢复、世界地图暂停菜单接管与暂停键保护、`FrontendRootMenu.Update` 恢复补丁 |
 | `ChefGrid/Portraits/` | 离屏影棚（`ChefGridPreviewScene`）、512×512 实时动画预览与 Alpha 通道修复、固定朝向修正、256×256 静态缩略图构图/姿势/透明还原与二进制缓存迁移 |
-| `Compatibility/` | 可选 `ModelTest` 粒子兼容桥接（无编译期程序集引用） |
+| `Compatibility/` | 旧版厨师迁移与备份（使用 BepInEx 自带的 `core/Mono.Cecil.dll` 识别插件），可选 `ModelTest` 粒子兼容桥接（不引用 ModelTest 程序集） |
 | `Diagnostics/` | Windows `GetProcessMemoryInfo` 进程内存采样（`ProcessMemory`）、前端取消链只读观测器（`FrontendCancelTrace`） |
 | `assets/` | 手动安装示意图和官方厨师名称对照表 |
 | `tests/` | 按功能分组的托管与 Mono 回归，以及统一入口 `Run-Tests.ps1`（见 [tests/README.md](../tests/README.md)） |

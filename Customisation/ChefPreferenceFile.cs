@@ -298,6 +298,12 @@ namespace OC2DIYChef
 
         internal void RetryNextCheck() { observed = false; }
 
+        internal void RefreshNow()
+        {
+            nextCheck = double.NegativeInfinity;
+            observed = false;
+        }
+
         internal string ReadForEdit()
         {
             string path = ResolveExistingPath();
@@ -321,8 +327,7 @@ namespace OC2DIYChef
             {
                 if (File.Exists(temp)) File.Delete(temp);
             }
-            nextCheck = double.NegativeInfinity;
-            observed = false;
+            RefreshNow();
             return true;
         }
 

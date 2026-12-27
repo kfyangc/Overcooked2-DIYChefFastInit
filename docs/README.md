@@ -8,12 +8,21 @@
 
 1. 退出游戏，安装 [BepInEx 5 x86](https://github.com/BepInEx/BepInEx/releases)。将图中选中的三项复制到游戏根目录。
 2. 从 [最新正式版](https://github.com/kfyangc/Overcooked2-DIYChefFastInit/releases/latest) 下载 `DIYChefFastInit.zip`，把其中的 `OC2DIYChef-FastInit` 文件夹放入 `BepInEx/plugins/`。
-3. 首次使用可以将插件目录里的 `prefer.example.txt` 复制为 `prefer.txt`。已有偏好时保留原文件。
+3. 首次使用可以将插件目录里的 `prefer.example.txt` 复制为 `prefer.txt`。已有偏好时保留原文件。如果要从另一个目录迁移旧版厨师，先不要复制示例名单。
 
 ![](<../assets/bepinex.png>)
 [查看原图](<../assets/bepinex.png>)
 
-**升级时只需替换插件 DLL。** 退出游戏，将旧的 `OC2DIYChef.dll` 或 `DIYChefFastInit.dll` 备份到 `BepInEx/plugins/` 之外，再把新版 `DIYChefFastInit.dll` 放回原目录。保留 `Resources/` 与 `prefer.txt`，确保插件目录中只有一份暖暖。回退时关闭游戏并换回备份。
+**在原目录升级时只需替换插件 DLL。** 退出游戏，将旧的 `OC2DIYChef.dll` 或 `DIYChefFastInit.dll` 备份到 `BepInEx/plugins/` 之外，再把新版 `DIYChefFastInit.dll` 放回原目录。保留 `Resources/` 与 `prefer.txt`，确保插件目录中只有一份暖暖。回退时关闭游戏并换回备份。
+
+## 从另一个目录迁移旧版厨师
+
+如果新版和旧版分开放在 `BepInEx/plugins/` 下，进入主菜单时会提示 **迁移旧版厨师**。先核对弹窗中的路径。找到多份旧数据时，用 **下一个** 切换，只对想导入的那份点 **迁移**。点 **稍后** 或取消会保留原状，下次启动再提示。
+
+- 新版 `prefer.txt` 或 `prefer.txt.txt` 里已有一名启用的厨师，就跳过整次迁移。空文件、注释、停用记录、帽子隐私设置和大厅开关都不算启用的厨师。
+- 旧目录可以改名。即使管理器已经移除了旧 DLL，插件仍能根据厨师名单或模型文件识别旧目录。只迁移所选目录里实际存在的文件。
+- 厨师、帽子和偏好会导入新版目录，列表立即刷新。相同的模型只保留一份。遇到同名但内容不同的资源，会给迁入的副本加上 `_legacy` 等后缀，同时更新名单里的搭配。
+- 原文件保存在 `BepInEx/plugin-backups/OC2DIYChef-…/`。若替换了新版没有启用厨师的 `prefer.txt`，其原件会保存在同一备份目录旁，文件名以 `.prefer.txt` 结尾。其他安装目录和无关文件留在原处。
 
 ## 调整单人选人网格
 

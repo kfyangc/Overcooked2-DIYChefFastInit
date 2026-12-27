@@ -13,6 +13,8 @@
 
 ### 启动、配置与热刷新
 
+- `Imported legacy chefs.` 记录迁移备份路径。遇到 `Legacy chef detection failed`、`Legacy chef migration failed` 或 `Legacy chef dialog failed` 时，分别检查扫描、文件迁移和对话框阶段的异常。
+
 - `Version <ver>; <assemblyLocation>` / `Patched: <method>`：核对实际加载的 DLL 路径、版本与 Harmony 补丁清单。
 - `Register chefs=<n> hats=<n> elapsedMs=<ms> (metadata only)`：读档后轻量元数据登记耗时；失败时输出 `Registration failed <path>: <ex>`。
 - `Skipping built-in hat: missing Hat_...` 表示厨师模板缺少对应的原版帽子节点。检查后面是否有 `Register chefs=`，确认登记流程走完。若缺少 `Hat_Baseballcap`，依赖该节点的自定义帽子也无法构建。
@@ -73,6 +75,7 @@
 
 离线托管与 Mono 回归（见 [tests/README.md](../tests/README.md)）无法覆盖 Unity 渲染管线、原生 UI 布局、真实设备输入与双人 Steam 联机。发布或改动原生边界前，按影响范围核对以下实机项，并在汇报中严格区分“已实测项”与“未实测项”：
 
+- [ ] 用临时副本验证旧版迁移。让两个改名目录同时可用，其中一份没有 DLL。检查主菜单先显示迁移提示，切换来源、取消、再次启动后确认，核对路径、手柄焦点、分享提示顺序、厨师和帽子刷新以及备份。新版名单已有厨师时应跳过。
 - [ ] **读档启动与冷/热缓存**：冷启清空 `BepInEx/cache/DIYChefFastInit/` 与二次热启，核对 `Disk cache checksum backend=windows-native`、`Texture cache compression=LZ4HC level=9` 及后台压缩无报错
 - [ ] 在 **主菜单选人网格** 验证单人宽松 6×4、舒适 7×5 和标准 9×6。切换档位后选中项保持可见，编辑列表每栏固定 5×6，2–4 人分别为 6、4、3 列，每列 4 行。检查半透明背景、玩家围巾色高亮、悬停/单击确认、再确认重编、仅 P1 返回取消还原、副玩家不被 `Esc`/`B` 踢出，以及关闭网格后故事/设置页返回键正常。
 - [ ] **主菜单首次显示**分别检查固定首选 DIY、启动随机选中其他 DIY、官方首选。冷启动与热启动时本地玩家第一帧应直接显示所选厨师。随机模式下核对未选中的首位 DIY 没有提前占用预热任务，并记录 `FrontEnd synchronous compatibility waitMs`（已就绪时无需等待）。

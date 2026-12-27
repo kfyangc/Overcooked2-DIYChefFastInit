@@ -2,6 +2,7 @@
 using BepInEx.Configuration;
 using HarmonyLib;
 using System.Collections;
+using System.IO;
 
 namespace OC2DIYChef
 {
@@ -13,6 +14,7 @@ namespace OC2DIYChef
         internal static DIYChefPlugin Instance { get { return pluginInstance; } }
         static Harmony patcher;
         ConfigSettings configSettings;
+        LegacyChefMigrationDialog migration;
 
         public void Awake()
         {
@@ -90,13 +92,19 @@ namespace OC2DIYChef
                 configSettings.SyncLanguage();
             }
             ModelTestCompatibility.Initialize();
+            string plugins = Paths.PluginPath;
+            string directory = Path.GetDirectoryName(typeof(DIYChefPlugin).Assembly.Location);
+            migration = new LegacyChefMigrationDialog(
+                () => LegacyChefMigration.FindAll(plugins, directory, LegacyChefIdentity.IsLegacyPlugin, Warn),
+                () => DIYChefCustomisation.Preferences.RefreshNow());
         }
 
         void Update()
         {
             if (configSettings != null) configSettings.SyncIfLanguageChanged();
-            DIYChefCustomisation.UpdatePreferences();
-            ShareConsentDialog.Tick();
+            if (migration != null && !migration.Tick()) migration = null;
+            if (migration == null || !migration.Importing) DIYChefCustomisation.UpdatePreferences();
+            if (migration == null || ShareConsentDialog.IsOpen) ShareConsentDialog.Tick();
             SteamAppearance.Tick();
             ChefUiCache.Tick(ChefLoading.Idle);
             ChefLoading.Update();
@@ -118,6 +126,7 @@ namespace OC2DIYChef
         void OnDestroy()
         {
             AppearanceNoticeView.Close();
+            if (migration != null) migration.Shutdown();
             ShareConsentDialog.Shutdown();
             ChefGridLobby.ShutdownActive();
             if (ChefGridMenu.Active != null) ChefGridMenu.Active.CloseGrid();

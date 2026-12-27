@@ -31,6 +31,7 @@
     <Reference Include="$(ManagedDir)/UnityEngine*.dll" Private="false" />
     <Reference Include="$(GameDir)/BepInEx/core/0Harmony20.dll" Private="false" />
     <Reference Include="$(GameDir)/BepInEx/core/BepInEx.dll" Private="false" />
+    <Reference Include="$(GameDir)/BepInEx/core/Mono.Cecil.dll" Private="false" />
     <Reference Include="$(GameDir)/BepInEx/core/BepInEx.Harmony.dll" Private="false" />
   </ItemGroup>
   <Target Name="CheckGameDirectory" BeforeTargets="ResolveReferences">

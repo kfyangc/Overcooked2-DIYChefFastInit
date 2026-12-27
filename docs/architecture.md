@@ -13,6 +13,12 @@
 - `Start()` 在 BepInEx Chainloader 创建完全部插件后再次尝试连接 `OC2ModSettings`、同步当前语言并初始化 `ModelTestCompatibility`；`Update()` 监测语言切换刷新配置元数据。
 - `OnDestroy()` 逆序安全释放大厅会话、网格菜单、主题贴图、输入屏蔽器、头像缓存、ModelTest 桥接、加载器、帽子事务与 `OC2ModSettings` 租约。
 
+### 旧版厨师迁移
+
+- [LegacyChefMigration](../Compatibility/LegacyChefMigration.cs) 在后台检查插件目录。新版两个偏好文件中任一个能解析出启用的厨师时，直接跳过。旧 DLL 存在时，用 BepInEx 自带的 Mono.Cecil 读取 `BepInPlugin` 的 GUID 和版本。DLL 已移除时，识别标准目录、带 `Chef_` 或 `HAT=` 的名单、厨师模型及自制帽子的文件组合。
+- [LegacyChefMigrationDialog](../ChefGrid/LegacyChefMigrationDialog.cs) 等到主菜单稳定，再用原生对话框确认来源。它先于首次联机分享提示显示。发现和浏览阶段只读，玩家确认后重新判断来源和目标是否符合条件。
+- [LegacyChefResources](../Compatibility/LegacyChefMigrationResources.cs) 在插件扫描范围外准备资源，先放入完整的模型目录，归档所选旧文件，最后发布名单。重名帽子的 OBJ、材质、贴图和偏好引用一起改名。出错时撤回本次放入的目录并尝试还原旧文件。成功后主线程立即触发一次目录和偏好刷新，后续仍只用当前 DLL 所在目录。
+
 ### 轻量登记、默认厨师与联机替代（`DIYChefCustomisation` / `ChefDefaults`）
 
 - 读档成功后仅登记 `INFO`（`ID`、`BODY`）、选择顺序、帽子清单与资源文件路径，登记完成后再按选择预热模型；重复读档不得重复登记或重复订阅事件。
