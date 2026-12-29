@@ -73,7 +73,7 @@ namespace OC2DIYChef
         {
             string path;
             if (paths.TryGetValue(entry, out path)) return path;
-            var key = new StringBuilder("portrait-v14-256-default-hat|" + entry.Avatar.HeadName + "|" + entry.Hat + "|" +
+            var key = new StringBuilder("portrait-v15-256-default-hat|" + entry.Avatar.HeadName + "|" + entry.Hat + "|" +
                 scene.Actor.transform.localEulerAngles.y + "|" + colour.name);
             var game = new FileInfo(typeof(ChefAvatarData).Assembly.Location);
             key.Append('|').Append(game.Length).Append('|').Append(game.LastWriteTimeUtc.Ticks);

@@ -1,6 +1,7 @@
 using System;
 using OC2DIYChef;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 static class ChefGridPreviewRegression
 {
@@ -40,6 +41,38 @@ static class ChefGridPreviewRegression
         sun.enabled = hat.enabled = false;
     }
 
+    static void CheckBackgroundSwitch(ChefGridPreviewScene scene)
+    {
+        Color? studio = null;
+        foreach (var mode in new[] { AmbientMode.Flat, AmbientMode.Trilight, AmbientMode.Skybox, AmbientMode.Flat })
+        {
+            var sky = mode == AmbientMode.Flat ? Color.white : new Color(0.05f, 0.2f, 1);
+            var middle = new Color(0.12f, 0.25f, 0.7f);
+            var ground = new Color(0.2f, 0.15f, 0.3f);
+            RenderSettings.ambientMode = mode;
+            RenderSettings.ambientSkyColor = sky;
+            RenderSettings.ambientEquatorColor = middle;
+            RenderSettings.ambientGroundColor = ground;
+            RenderSettings.reflectionIntensity = 1.5f;
+            RenderSettings.fog = true;
+            bool fail = mode == AmbientMode.Trilight;
+            scene.Camera.OnRender = () => {
+                var color = RenderSettings.ambientSkyColor;
+                Check(RenderSettings.ambientMode == AmbientMode.Flat && color.r == color.g && color.g == color.b &&
+                    color.r > 0 && (!studio.HasValue || studio.Value.Equals(color)), "stable neutral ambient across menu backgrounds");
+                studio = color;
+                Check(RenderSettings.ambientEquatorColor.Equals(color) && RenderSettings.ambientGroundColor.Equals(color) &&
+                    RenderSettings.reflectionIntensity == 0 && !RenderSettings.fog, "no gradient, reflection or fog tint");
+                if (fail) throw new InvalidOperationException("DLC render");
+            };
+            try { scene.Render(); Check(!fail, "DLC render failure must propagate"); }
+            catch (InvalidOperationException ex) { Check(fail && ex.Message == "DLC render", "unexpected exception"); }
+            Check(RenderSettings.ambientMode == mode && RenderSettings.ambientSkyColor.Equals(sky) &&
+                RenderSettings.ambientEquatorColor.Equals(middle) && RenderSettings.ambientGroundColor.Equals(ground) &&
+                RenderSettings.reflectionIntensity == 1.5f && RenderSettings.fog, "restore each background after preview");
+        }
+    }
+
     static FrontendChefCustomisation Source()
     {
         var actor = new GameObject("Original chef");
@@ -54,7 +87,13 @@ static class ChefGridPreviewRegression
         return source;
     }
 
-    static void Main()
+    static int Main()
+    {
+        try { Run(); return 0; }
+        catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
+    }
+
+    static void Run()
     {
         checks += ChefGridHeadingRegression.Run();
         var source = Source();
@@ -62,6 +101,8 @@ static class ChefGridPreviewRegression
         var live = new ChefGridPreviewScene(source, new Vector3(10100, -10000, 10000), new Color(1, 0.9f, 0.9f));
         CheckLighting(thumbnail, false);
         CheckLighting(live, true);
+        CheckBackgroundSwitch(thumbnail);
+        CheckBackgroundSwitch(live);
         Check(thumbnail.Stage != live.Stage && thumbnail.Actor != live.Actor && thumbnail.Camera != live.Camera,
             "thumbnail and animated renderers own independent scenes");
         Check(thumbnail.Actor.transform.localRotation.Equals(Quaternion.Euler(0, -21.6362f, 0)) &&

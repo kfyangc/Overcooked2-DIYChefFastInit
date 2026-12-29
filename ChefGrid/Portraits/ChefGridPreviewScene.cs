@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace OC2DIYChef
@@ -114,8 +115,23 @@ namespace OC2DIYChef
 
         internal void Render()
         {
+            // StartScreenFlow changes global lighting when returning from a DLC.
+            // Capture it per draw, since the active background can change between frames.
+            var mode = RenderSettings.ambientMode;
+            var sky = RenderSettings.ambientSkyColor;
+            var equator = RenderSettings.ambientEquatorColor;
+            var ground = RenderSettings.ambientGroundColor;
+            float reflection = RenderSettings.reflectionIntensity;
+            bool fog = RenderSettings.fog;
             try
             {
+                var neutral = new Color(0.45f, 0.45f, 0.45f, 1);
+                RenderSettings.ambientMode = AmbientMode.Flat;
+                RenderSettings.ambientSkyColor = neutral;
+                RenderSettings.ambientEquatorColor = neutral;
+                RenderSettings.ambientGroundColor = neutral;
+                RenderSettings.reflectionIntensity = 0;
+                RenderSettings.fog = false;
                 ExcludeDirectionalLights(Actor.layer);
                 ExcludeDirectionalLights(HatData.hatLayer);
                 keyLight.enabled = true;
@@ -123,6 +139,12 @@ namespace OC2DIYChef
             }
             finally
             {
+                RenderSettings.fog = fog;
+                RenderSettings.reflectionIntensity = reflection;
+                RenderSettings.ambientSkyColor = sky;
+                RenderSettings.ambientEquatorColor = equator;
+                RenderSettings.ambientGroundColor = ground;
+                RenderSettings.ambientMode = mode;
                 if (keyLight != null) keyLight.enabled = false;
                 foreach (var pair in savedMasks)
                     if (pair.Key != null) pair.Key.cullingMask = pair.Value;

@@ -165,6 +165,13 @@ namespace UnityEngine
         public void Create() { if (FailCreate) throw new InvalidOperationException("GPU allocation failed"); }
         public void Release() { Releases++; }
     }
+    public static class RenderSettings
+    {
+        public static Rendering.AmbientMode ambientMode;
+        public static Color ambientSkyColor, ambientEquatorColor, ambientGroundColor;
+        public static float reflectionIntensity;
+        public static bool fog;
+    }
     public enum LightType { Point, Directional }
     public enum LightShadows { None }
     public sealed class Light : Component
@@ -207,6 +214,7 @@ namespace UnityEngine
 
 namespace UnityEngine.Rendering
 {
+    public enum AmbientMode { Flat, Trilight, Skybox }
     public enum CameraEvent { AfterEverything }
     public enum ColorWriteMask { Alpha = 1 }
     public sealed class CommandBuffer
