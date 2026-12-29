@@ -80,7 +80,7 @@ namespace OC2DIYChef
                 var light = lamp.AddComponent<Light>();
                 light.type = LightType.Point;
                 light.range = 12;
-                light.intensity = 2;
+                light.intensity = 1.35f;
                 light.shadows = LightShadows.None;
                 var key = new GameObject("Preview key light");
                 key.transform.SetParent(Stage.transform, false);
@@ -89,7 +89,8 @@ namespace OC2DIYChef
                 keyLight.enabled = false;
                 keyLight.type = LightType.Directional;
                 keyLight.color = Color.white;
-                keyLight.intensity = 0.8f;
+                // Leave headroom for highlights on white hats and fur where both lamps overlap.
+                keyLight.intensity = 0.4f;
                 keyLight.shadows = LightShadows.None;
                 keyLight.cullingMask = Camera.cullingMask;
             }

@@ -24,7 +24,12 @@ static class ChefGridPreviewRegression
                 var lights = Light.GetLights(LightType.Directional, layer);
                 Check(lights.Length == 1 && lights[0] != sun && lights[0] != hat && lights[0].color.Equals(Color.white),
                     "only a neutral studio light reaches the chef and hat");
+                Check(lights[0].intensity > 0 && lights[0].intensity <= 0.4f,
+                    "limit the key light while retaining directional shading");
             }
+            var fill = GameObject.Created.Find(item => item.name == "Preview light" &&
+                item.transform.parent == scene.Stage.transform).GetComponent<Light>();
+            Check(fill.intensity > 0 && fill.intensity <= 1.35f, "keep the local fill below the old brightness");
             Check(sun.cullingMask == ~scene.Camera.cullingMask, "unrelated layers keep their light");
             if (fail) throw new InvalidOperationException("render failure");
         };
