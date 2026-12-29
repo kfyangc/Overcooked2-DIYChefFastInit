@@ -115,7 +115,7 @@ namespace OC2DIYChef
                 }
                 var previous = RenderTexture.active;
                 alpha.Prepare(model);
-                try { scene.Camera.Render(); }
+                try { scene.Render(); }
                 finally { RenderTexture.active = previous; }
                 ready = true;
             }

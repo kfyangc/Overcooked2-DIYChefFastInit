@@ -121,6 +121,8 @@ namespace UnityEngine
     public enum CameraClearFlags { SolidColor }
     public sealed class Camera : Component
     {
+        public System.Action OnRender;
+        public void Render() { OnRender(); }
         public bool enabled, orthographic, useOcclusionCulling;
         public float nearClipPlane, farClipPlane;
         public int cullingMask;
@@ -163,10 +165,24 @@ namespace UnityEngine
         public void Create() { if (FailCreate) throw new InvalidOperationException("GPU allocation failed"); }
         public void Release() { Releases++; }
     }
-    public enum LightType { Point }
+    public enum LightType { Point, Directional }
     public enum LightShadows { None }
     public sealed class Light : Component
     {
+        public bool enabled = true;
+        public int cullingMask = -1;
+        public Color color = Color.white;
+        public static Light[] GetLights(LightType type, int layer)
+        {
+            var result = new System.Collections.Generic.List<Light>();
+            foreach (var obj in GameObject.Created)
+            {
+                var light = obj.GetComponent<Light>();
+                if (light != null && light.enabled && light.type == type && (light.cullingMask & (1 << layer)) != 0)
+                    result.Add(light);
+            }
+            return result.ToArray();
+        }
         public LightType type;
         public LightShadows shadows;
         public float range, intensity;

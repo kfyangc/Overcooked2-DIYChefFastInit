@@ -7,6 +7,34 @@ static class ChefGridPreviewRegression
     static int checks;
     static void Check(bool condition, string message) { if (!condition) throw new Exception(message); checks++; }
 
+    static void CheckLighting(ChefGridPreviewScene scene, bool fail)
+    {
+        var sun = new GameObject("Menu background").AddComponent<Light>();
+        sun.type = LightType.Directional;
+        sun.color = fail ? new Color(0.73f, 0.39f, 0.21f) : new Color(0, 0.38f, 1);
+        sun.intensity = 3.31f;
+        var hat = new GameObject("Hat light").AddComponent<Light>();
+        hat.type = LightType.Directional;
+        hat.cullingMask = 1 << HatData.hatLayer;
+        bool rendered = false;
+        scene.Camera.OnRender = () => {
+            rendered = true;
+            foreach (int layer in new[] { scene.Actor.layer, HatData.hatLayer })
+            {
+                var lights = Light.GetLights(LightType.Directional, layer);
+                Check(lights.Length == 1 && lights[0] != sun && lights[0] != hat && lights[0].color.Equals(Color.white),
+                    "only a neutral studio light reaches the chef and hat");
+            }
+            Check(sun.cullingMask == ~scene.Camera.cullingMask, "unrelated layers keep their light");
+            if (fail) throw new InvalidOperationException("render failure");
+        };
+        try { scene.Render(); Check(!fail, "render error must propagate"); }
+        catch (InvalidOperationException ex) { Check(fail && ex.Message == "render failure", "unexpected error"); }
+        Check(rendered && sun.cullingMask == -1 && hat.cullingMask == (1 << HatData.hatLayer) &&
+            Light.GetLights(LightType.Directional, scene.Actor.layer).Length == 1, "restore lights after render");
+        sun.enabled = hat.enabled = false;
+    }
+
     static FrontendChefCustomisation Source()
     {
         var actor = new GameObject("Original chef");
@@ -27,6 +55,8 @@ static class ChefGridPreviewRegression
         var source = Source();
         var thumbnail = new ChefGridPreviewScene(source, new Vector3(10000, -10000, 10000), new Color(0, 0, 0, 0));
         var live = new ChefGridPreviewScene(source, new Vector3(10100, -10000, 10000), new Color(1, 0.9f, 0.9f));
+        CheckLighting(thumbnail, false);
+        CheckLighting(live, true);
         Check(thumbnail.Stage != live.Stage && thumbnail.Actor != live.Actor && thumbnail.Camera != live.Camera,
             "thumbnail and animated renderers own independent scenes");
         Check(thumbnail.Actor.transform.localRotation.Equals(Quaternion.Euler(0, -21.6362f, 0)) &&

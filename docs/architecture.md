@@ -113,9 +113,10 @@
   - 每位本地玩家独立在空间隔离坐标 `(10000 + (slot + 1) * 100, -10000, 10000)` 维护一个 512×512 `ARGB32` `RenderTexture`（**不写入磁盘缓存**），使用 `UnscaledTime` / `AlwaysAnimate` 播放原版选人动画；离屏 `FrontendChef` 清空缓存以确保原版 `SetCorrectAnimations` + `TrigChooseChef` 正确触发，避免眼镜/眼睛错位。
   - `ChefGridHeading` 在原版动画更新后将 `Jnt_Body` 水平朝向锁定为 `−21.6362°`，再修正 `Head` 水平朝向与身体对齐，同时保留点头/歪头/眨眼动作。
   - `ChefGridAlphaMask` 通过 `CommandBuffer`（`CameraEvent.AfterEverything`，`UI/Default` 仅写 `_ColorMask = Alpha`）为可见厨师渲染器补写透明通道（排除隐藏节点与粒子），解决原版 UI 厨师 Shader 只写 RGB 的问题。
+- **预览光照**：实时预览和静态缩略图的黑白两次绘制都经由 `ChefGridPreviewScene.Render`。绘制期间从外部方向光的照射范围中临时排除厨师和帽子图层，启用影棚白色方向光，结束时在 `finally` 中关闭影棚方向光并恢复外部灯光的原始掩码。影棚点光源仍通过距离与其他场景隔离。
 - **静态缩略图（`ChefGridPortraits` / `ChefGridPortraitCache`）**：
   - 统一使用中性 `No_Team` 服装与厨师在 `prefer.txt` 中的默认帽，跨玩家与场景共享 256×256 高清缓存；离屏影棚采用单位缩放（1×），恢复中性预制体姿势并按骨骼主导权重剔除 `Eyes2_Blinks` 面片，结合脸部/眼睛/下巴标尺与烘焙顶点取景，经黑+白双底渲染由 `ChefGridTransparency.Combine` 数学还原透明通道，采样模式为 `Clamp` + `Bilinear`。
-  - 磁盘缓存键格式为 `"portrait-v12-256-default-hat|<headName>|<hat>|<yaw>|<colour>|<Assembly-CSharp.dll Size/Ticks>|<resourceFiles>"`（注意：程序集戳取自游戏 `Assembly-CSharp.dll`，修改插件构图时需手动递增 `portrait-vN` 版本前缀）。
+  - 磁盘缓存键格式为 `"portrait-v13-256-default-hat|<headName>|<hat>|<yaw>|<colour>|<Assembly-CSharp.dll Size/Ticks>|<resourceFiles>"`（注意：程序集戳取自游戏 `Assembly-CSharp.dll`，修改插件构图或光照时需手动递增 `portrait-vN` 版本前缀）。
   - 生产查找顺序为 `.texture` → 同键旧 `.png`（通过上限 **16 MiB**、礼让模型写的 `TextureCacheWriteQueue` 异步迁移为 `.texture` 并入 LZ4HC 队列）→ 离屏渲染生成（直接读取 `GetRawTextureData`，不在主线程 `EncodeToPNG`）。当前生产代码 `ChefGridPortraits.TryLoad` 固定传入 `supplied = null`，**不加载作者 `preview.png`**。
   - 预热批量读取预算 `6 ms/帧`，内存 LRU 上限 `Max(96, wanted.Count)`。
 

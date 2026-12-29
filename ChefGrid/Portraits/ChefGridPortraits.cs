@@ -73,7 +73,7 @@ namespace OC2DIYChef
         {
             string path;
             if (paths.TryGetValue(entry, out path)) return path;
-            var key = new StringBuilder("portrait-v12-256-default-hat|" + entry.Avatar.HeadName + "|" + entry.Hat + "|" +
+            var key = new StringBuilder("portrait-v13-256-default-hat|" + entry.Avatar.HeadName + "|" + entry.Hat + "|" +
                 scene.Actor.transform.localEulerAngles.y + "|" + colour.name);
             var game = new FileInfo(typeof(ChefAvatarData).Assembly.Location);
             key.Append('|').Append(game.Length).Append('|').Append(game.LastWriteTimeUtc.Ticks);
@@ -309,10 +309,10 @@ namespace OC2DIYChef
             {
                 camera.targetTexture = target;
                 camera.backgroundColor = Color.black;
-                camera.Render();
+                scene.Render();
                 result = ReadTarget(target, Size);
                 camera.backgroundColor = Color.white;
-                camera.Render();
+                scene.Render();
                 white = ReadTarget(target, Size);
                 byte[] pixels = result.GetRawTextureData();
                 ChefGridTransparency.Combine(pixels, white.GetRawTextureData());

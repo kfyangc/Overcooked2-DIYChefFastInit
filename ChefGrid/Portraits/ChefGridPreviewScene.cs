@@ -25,6 +25,8 @@ namespace OC2DIYChef
         internal readonly ChefMeshReplacer Replacer;
         internal readonly Camera Camera;
         readonly List<RenderTexture> targets = new List<RenderTexture>();
+        readonly Light keyLight;
+        readonly List<KeyValuePair<Light, int>> savedMasks = new List<KeyValuePair<Light, int>>();
         bool disposed;
 
         internal ChefGridPreviewScene(FrontendChefCustomisation source, Vector3 position, Color background)
@@ -80,8 +82,51 @@ namespace OC2DIYChef
                 light.range = 12;
                 light.intensity = 2;
                 light.shadows = LightShadows.None;
+                var key = new GameObject("Preview key light");
+                key.transform.SetParent(Stage.transform, false);
+                key.transform.localRotation = Quaternion.Euler(35, 150, 0);
+                keyLight = key.AddComponent<Light>();
+                keyLight.enabled = false;
+                keyLight.type = LightType.Directional;
+                keyLight.color = Color.white;
+                keyLight.intensity = 0.8f;
+                keyLight.shadows = LightShadows.None;
+                keyLight.cullingMask = Camera.cullingMask;
             }
             catch { Dispose(); throw; }
+        }
+
+        // Distance isolates local lamps, but DLC menu suns reach the entire stage.
+        // Query both layers for each draw so background changes and hat-only lights
+        // are handled without scanning every object or retaining scene references.
+        void ExcludeDirectionalLights(int layer)
+        {
+            foreach (var light in Light.GetLights(LightType.Directional, layer))
+            {
+                if (light == null || light == keyLight) continue;
+                int mask = light.cullingMask;
+                if ((mask & Camera.cullingMask) == 0) continue;
+                savedMasks.Add(new KeyValuePair<Light, int>(light, mask));
+                light.cullingMask = mask & ~Camera.cullingMask;
+            }
+        }
+
+        internal void Render()
+        {
+            try
+            {
+                ExcludeDirectionalLights(Actor.layer);
+                ExcludeDirectionalLights(HatData.hatLayer);
+                keyLight.enabled = true;
+                Camera.Render();
+            }
+            finally
+            {
+                if (keyLight != null) keyLight.enabled = false;
+                foreach (var pair in savedMasks)
+                    if (pair.Key != null) pair.Key.cullingMask = pair.Value;
+                savedMasks.Clear();
+            }
         }
 
         internal RenderTexture CreateTarget(int size, RenderTextureFormat format)
